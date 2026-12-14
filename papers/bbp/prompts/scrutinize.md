@@ -37,6 +37,16 @@ If you need to run python, use the `ocean14` conda environment.
 
 ## Prompts
 
+### O25
+
+1. I have added a new radiative transfer option `Rrs_o25_nadir` in the Retrieve or Bust code base.  I wish to examine how this affects the retrieval of bbp(700).
+We are going to run it on 50 matchups with Argo bbp(700) approximately 1.0e-3 m-1 
+and with PACE bbp(700) ranging from 2x to 1/2 that value.
+To do so, we will create a new module named `python/PAB/papers/bbp/Analysis/py/check_o25.py` that will be used to run the retrievals.
+Before doing so, discuss this with me in the `Q&A/O25` section below.
+If needed, I will run this code on my `profx` workstation instead of my laptop.
+Use Fable.  Log your work.
+
 ### CDOM
 
 1.  I wish to examine whether CDOM fluorescence could affect our retrieval of bbp(700).
@@ -129,6 +139,132 @@ If you have any questions or concerns, discuss them with me in the `Q&A/Plot L1B
 Use Fable.  Log your work.
 
 ## Q&A
+
+### O25
+
+#### 1. Plan for `check_o25.py`, and what must be decided first (2026-12-13)
+
+No module has been written and no fit has been run. I read the O25 code, the
+BING and PAB fit path, and ran one forward-only comparison (below).
+
+**Three things in the way of a straight swap:**
+
+- **BING has no O25 backend.** `robust.rt.forward` accepts
+  `mode='o25_nadir'`, but BING's `RT_BACKENDS` are `gordon`, `robust_ztt`,
+  `robust_hybrid` and `robust_baseline`. PAB reaches the RT model only
+  through BING, so `rt_backend='robust_o25_nadir'` is rejected today.
+- **O25 is elastic only.** `forward(mode='o25_nadir')` raises if any
+  inelastic term is requested. The v2.1 fits have Raman and Chl fluorescence
+  on. At the stored v2.1 medians those two terms are 6–11 % of Rrs across
+  400–650 nm and 9–39 % at 700 nm, so an elastic-only O25 fit would differ
+  from v2.1 mainly because the inelastic terms are missing, not because of
+  O25.
+- **O25 has no phase-function input.** `B_p` is accepted and ignored, and the
+  Raman and fluorescence terms do not use it either. A free `B_p` would be
+  unconstrained, so the O25 fits must run with `fit_Bp=False`: five
+  parameters where v2.1 has six.
+
+One correction to the Context: the v2 fits used `robust_hybrid` (ZTT plus the
+learned emulator correction), not bare ZTT. All 15,971 v2.1 rows in `pab.db`
+say so.
+
+The geometry is not a problem. v2.1 fits run at (θ_s, θ_v, Δφ) = (0, 0, 0),
+which is inside the O25 nadir domain (nadir view, θ_s ≤ 70°).
+
+**Forward-only comparison (no refit).** I took the stored v2.1 posterior
+median of five matchups with Argo bbp(700) ≈ 1e-3 and PACE/Argo ratios from
+0.6 to 2, and evaluated the elastic Rrs at θ_s = 0 with each model. Range
+over the five matchups:
+
+| λ (nm) | O25 / hybrid | O25 / bare ZTT |
+|---|---|---|
+| 400 | 0.983–1.007 | 1.012–1.040 |
+| 440 | 0.985–1.004 | 1.025–1.056 |
+| 490 | 0.984–0.991 | 1.040–1.083 |
+| 550 | 0.982–0.998 | 1.052–1.133 |
+| 588 | 0.984–0.999 | 1.030–1.096 |
+| 650 | 0.979–0.995 | 1.002–1.049 |
+| 700 | 0.978–0.989 | 0.992–1.029 |
+
+- O25 sits 0–2 % below the hybrid elastic model at the fitted IOPs, and up to
+  13 % above bare ZTT in the green.
+- **My expectation, before any refit:** replacing the hybrid with O25 moves
+  bbp(700) up by a few percent, not by the factor of two we are trying to
+  explain. A 1–2 % lower model Rrs in the red needs roughly 2 % more bbp to
+  compensate. This is a prediction from five medians at the fitted `B_p`
+  (0.017–0.026); the refit could differ because the spectral shape changes
+  and `B_p` is no longer free.
+
+**Proposed design of `papers/bbp/Analysis/py/check_o25.py`:**
+
+1. **Select** 50 matchups from v2.1 (see Q3–Q4) and save the list as a CSV.
+2. **Refit** each with O25 plus the same Raman and Chl-fluorescence terms as
+   v2.1, at the normalized geometry, with the v2.1 priors, window
+   (400–700 nm) and chain length, and `B_p` fixed. The inputs (wave, Rrs,
+   variance, Chl seed) are read from the stored v2.1 chain NPZ files, so the
+   data are identical to the v2.1 fit.
+3. **Write** the new chains and a summary CSV to `$PAB_DATA_DIR/scrutinize/o25/`.
+   `pab.db` is opened read-only and is not modified.
+4. **Plot** to `papers/bbp/figs/`: bbp(700) from O25 against the v2.1 value,
+   and the PACE/Argo ratio before and after as a function of the v2.1 ratio.
+
+**Cost.** The v2.1 run took about 300 s per fit per worker. Fifty O25 fits
+are about 4 core-hours, and each control set (Q2) adds the same again. That
+is under an hour on 8 cores; `profx` is the better place if we add controls.
+
+**Questions:**
+
+- Q1. **How should the inelastic terms be put on O25?** The composition is
+  the one the hybrid uses: `Rrs = Rrs_O25 × f_Raman + φ_C · K_fl`.
+  - (a) *In the script (my recommendation for a first look).* `check_o25.py`
+    registers a `robust_o25_nadir` backend with BING at import time and
+    builds the composition from retrieve-or-bust's Raman factor and
+    fluorescence kernel. No change to BING or retrieve-or-bust. The cost is
+    that it patches two BING internals, so it is fragile against BING
+    changes.
+  - (b) *In BING.* Add `robust_o25_nadir` to `RT_BACKENDS` with the same
+    composition. Cleaner, and needed anyway if O25 becomes a release option,
+    but it is a change to BING (currently on branch `rob_cdom`).
+  - (c) *Elastic only.* Fit O25 with no inelastic terms and compare against
+    an elastic-only hybrid refit. No new code path, but neither fit is the
+    v2.1 physics and it doubles the fits.
+>A.
+- Q2. **What is the reference?** Comparing O25 against the stored v2.1 value
+  mixes two changes: the RT model, and `B_p` fixed instead of free. Options:
+  - (a) Stored v2.1 only (no extra fits).
+  - (b) Add a hybrid refit with `B_p` fixed at the same value, so the O25
+    effect is isolated (50 more fits). I recommend this.
+  - (c) Also refit v2.1 unchanged on a few matchups to measure the scatter
+    between two MCMC runs of the same fit.
+>A.
+- Q3. **What value for the fixed `B_p`?** It does not affect the O25 model at
+  all; it matters only for the control in Q2 (b). Candidates: the PAB default
+  0.01, or each matchup's v2.1 posterior median.
+>A.
+- Q4. **Selection.** My proposal:
+  - Argo bbp(700) within ±10 % of 1.0e-3 m⁻¹ and |Δt| ≤ 3 h: 218 matchups
+    from 138 floats have a ratio between 0.5 and 2.
+  - Ten equal bins in log ratio from 0.5 to 2, five matchups per bin, one
+    matchup per float, drawn with a fixed random seed. The sparsest bin
+    (ratio 0.50–0.57) has 9 candidates.
+  - No cloud cut. With cloud < 50 % only 52 matchups remain, too few to
+    spread over the ratio range.
+  
+  Is even coverage in log ratio what you want, or should the sample follow
+  the natural distribution (which leans to ratios above 1)? And do you want
+  a cut on χ²_ν or on flagged pixels?
+>A.
+- Q5. **Running on `profx`.** The script needs `pab.db`, the 50 chain files
+  from `$PAB_DATA_DIR/v2/fit_chains/`, and retrieve-or-bust at the commit
+  that has `Rrs_o25_nadir` (branch `fit-pb24`, "M9 done"). Does `profx` have
+  all three, or should I write the selection step so it packs the 50 inputs
+  into one file that you copy over?
+>A.
+- Q6. **Folder.** The prompt names `papers/bbp/Analysis/py/check_o25.py`; the
+  earlier scripts of this doc are in `papers/bbp/py/`. I will use
+  `Analysis/py/` as written, and import `find_examples.py` from `py/` for the
+  matchup query. Say if you would rather keep everything in one folder.
+>A.
 
 ### Find examples
 
@@ -1053,3 +1189,42 @@ At the user's request, `DEFAULT_OUT_DIR` in `papers/bbp/py/plot_L1B.py` and
 absent) instead of the script folder. Both scripts were rerun and rewrote
 `fig_L1B_5906209_224.png` and `fig_explore_cdom_5906209_224.png` there. The
 L1B data location (`$PAB_DATA_DIR/scrutinize/<wmo>_<cycle>/l1b/`) is unchanged.
+
+### 2026-12-13 (O25 prompt 1: plan for `check_o25.py`, discussion only)
+
+No module written and no fit run; plan and six questions are in Q&A/O25 1.
+pab.db and the chains were only read.
+
+- **Read:** `robust/rt/o25.py` (`Rrs_o25_nadir`: four G coefficients, each a
+  cubic in cos θs_w, fitted at nadir on PB24, θ_s ≤ 70°, elastic only, no
+  phase-function or wavelength input) and its wiring as
+  `forward(mode='o25_nadir')` in `robust/rt/hybrid.py`.
+- **Learned 1:** BING cannot select it. `bing.rt.defs.RT_BACKENDS` is
+  `('gordon', 'robust_ztt', 'robust_hybrid', 'robust_baseline')`; the mode
+  string is derived as `rt_backend[len('robust_'):]` in
+  `bing.evaluate._robust_forward_from_inputs`, so a `robust_o25_nadir` entry
+  would map onto the mode, but `validate_rt_dict` rejects it today.
+- **Learned 2:** `forward(mode='o25_nadir')` raises on any `Inelastic`
+  (`_check_o25_elastic`). v2.1 has Raman and Chl fluorescence on; at stored
+  medians they are 6–11 % of Rrs over 400–650 nm and 9–39 % at 700 nm. The
+  terms must be composed onto O25 outside `forward`.
+- **Learned 3:** `B_p` is ignored by O25 and by the inelastic terms, so the
+  O25 fits need `fit_Bp=False` (5 parameters against 6 in v2.1).
+- **Learned 4:** the v2 fits are `robust_hybrid`, not bare ZTT as the Context
+  says.
+- **Forward-only probe** (scratch script, not kept in the repo): elastic Rrs
+  at θ_s = 0 from the stored v2.1 medians of 5906209/224, 2903797/160,
+  5906473/89, 6904186/106 and 5907146/80. O25/hybrid = 0.978–1.007 over
+  400–700 nm; O25/ZTT = 0.992–1.133. Expectation: bbp(700) shifts by a few
+  percent, upward.
+- **Selection counts (v2.1, ratio 0.5–2):** Argo bbp(700) within ±10 % of
+  1e-3: 945 matchups (386 floats); with Δt ≤ 3 h: 218 (138 floats); with
+  cloud < 50 % as well: 52. Counts per log-ratio bin (10 bins, Δt ≤ 3 h):
+  9, 14, 21, 19, 22, 27, 27, 30, 21, 28.
+- **Environment:** `ocean14` imports `robust` from the local retrieve-or-bust
+  checkout (branch `fit-pb24`), which has the `o25_nadir` mode; BING is on
+  branch `rob_cdom`. v2.1 fits ran at about 300 s per fit per worker
+  (`HOWTO.md`).
+- **Open:** where the inelastic composition lives (script, BING, or
+  elastic-only), the reference fit, the fixed `B_p`, the sampling of the 50,
+  and what `profx` has on disk.
