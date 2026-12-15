@@ -1468,3 +1468,24 @@ file.)
   by 0.3–4.9 %.
 - **Noted:** cycle 17 (`back` 31.5°) has depressed blue Rrs (2.3e-3 at
   400 nm), likely an atmospheric-correction residual.
+
+### 2026-12-14 (Scan figures prompt 7: red_scan_report.md)
+
+Wrote `papers/bbp/Analysis/red_scan_report.md`. It covers all six Scan
+figures (figures 1–5 and the viewing-geometry figure), the equations
+(power-law bbp, R, red/555, the zone ratio, back, glint, M and the band
+index D), the findings so far on the elevated bbp ratio and its `iy`
+dependence, and the agreed next steps. The figures are linked from
+`../figs/`. Model: Opus 5.5.
+
+- **New in the report:** a split of the median ratio by zone into
+  amplitude and slope, using bb_nw(λ) = B_nw (600/λ)^β (confirmed in
+  `bing/models/bbnw.py`, `bbNWPow`).
+  - From the low edge to mid-swath, R rises ×1.67. B_nw/Argo bbp(700)
+    accounts for ×1.52 and the slope term (6/7)^β for ×1.13.
+  - So most of the excess is in the amplitude, not in the flattening of
+    β.
+  - The stored bbp700, B_nw and β are separate posterior medians, so
+    log R = log(B_nw/Argo) + β log(6/7) holds only to 0.01 dex.
+- **Checked:** all figure files exist under `papers/bbp/figs/`. Numbers
+  in the report are copied from Q&A/Prep 2 and Q&A/Scan figures 1–7.
