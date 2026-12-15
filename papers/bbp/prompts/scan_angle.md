@@ -1,10 +1,9 @@
-# Examining the red excess in PACE Rrs spectra
+# Examining the PACE/Argo bbp(700) ratio as a function of cross-track pixel `iy`
 
 ## Goals
 
-This prompt doc will be used to examine an apparent red excess in the 
-PACE Rrs spectra.
-
+This prompt doc will be used to examine an apparent excess in the PACE/Argo bbp(700) 
+ratio as a function of cross-track pixel `iy`.
 
 ## Context
 
@@ -225,7 +224,554 @@ Include equations and include our findings thus far as regards the
 elevated bbp ratio and the origin of its dependence on cross-track pixel `iy`.
 Use Opus 5.5.  Log your work
 
+### Next steps
+
+1. Thanks for the report on the work from this prompt doc.
+Given what we have found thus far (you should read the report), 
+I think we should pause and
+discuss the next steps.  We will then create a new prompt doc to
+continue the analysis.  Discuss with me the best steps to determine
+the origin of the dependence of the bbp excess (PACE/Argo bbp(700) ratio) 
+viewing geometry.  Put your comments and questions in the
+`Q&A/Next steps` section below.
+Use Fable.  Log your work
+
+2. Thanks for your exploration in the Q&A/Next steps section.  I have read
+your comments and questions.  And I have provided answers to your first
+round of questions.  Let's continue to discuss the next steps.
+Read my responses and continue the conversation in the Q&A/Next steps section.
+Use Fable.  Log your work
+
+3.  Ok, thanks for the discussion.  We can now proceed to the next step.
+Please generate a new prompt doc named `additive_offset.md` which should
+be modeled after this one.  Include Context, Goals, etc.
+Also, draft the first few prompts.  If there are any lingering questions,
+put them in a `Q&A/Prep` section of that new doc.  
+Use Fable.  Log your work
+
 ## Q&A
+
+### Next steps
+
+#### 1. How to find the origin of the geometry dependence (2026-12-14)
+
+I read `Analysis/red_scan_report.md`. No module, figure or download was
+made. For this entry I ran one scratch calculation on the cached table and
+read the ZTT code in `retrieve-or-bust/robust/rt/ztt.py`.
+
+**Summary.** The report leaves two families of explanation: something in
+the water-leaving signal and how we model it (BRDF), or something in the
+atmosphere or instrument. Two new facts sharpen the choice:
+
+- **The excess looks like extra flat backscatter in the water.** In absolute
+  Rrs, the mid-swath excess is what about 3–6 × 10⁻⁴ m⁻¹ of added,
+  spectrally flat bb would produce. That is the size of Argo bbp(700)
+  itself. In the blue–green the same spectrum is also Rayleigh-like (λ⁻⁴),
+  so the spectrum alone cannot separate water from atmosphere.
+- **The fits assume a phase function that is extrapolated exactly where the
+  excess appears.** BING fits at the normalized geometry, which is
+  scattering angle ψ = 180°. ZTT takes the particulate backward phase
+  function from Sullivan & Twardowski (2009), measured only to 170°.
+
+I recommend three cheap tests on data we already hold before any `l2gen`
+run. The first decides between the two families.
+
+**1. The excess in absolute units.** For the 24 floats with at least 3
+matchups in both the mid-swath and low-edge zones (median Argo bbp(700)
+5.5 × 10⁻⁴ m⁻¹), the median over floats of each float's mid − low-edge Rrs,
+at gas-free bands:
+
+| λ (nm) | excess (10⁻⁵ sr⁻¹) | 16–84 % | low-edge Rrs (10⁻⁵ sr⁻¹) | relative |
+|---|---|---|---|---|
+| 413 | 54 | 44–83 | 957 | 0.06 |
+| 442 | 56 | 46–68 | 841 | 0.07 |
+| 490 | 34 | 19–48 | 581 | 0.06 |
+| 530 | 27 | 25–32 | 231 | 0.12 |
+| 555 | 26 | 20–28 | 149 | 0.18 |
+| 586 | 15 | 10–20 | 68 | 0.22 |
+| 620 | 10 | 8–14 | 27 | 0.38 |
+| 640 | 8 | 7–11 | 24 | 0.33 |
+| 672 | 5 | 3–7 | 19 | 0.26 |
+
+- **Not a multiplicative error.** The excess falls 11-fold from 442 to
+  672 nm while Rrs falls 44-fold. A gain error or a single BRDF factor
+  would track Rrs.
+- **Not flat, and not aerosol-like.** A residual glint, whitecap or
+  λ⁻¹ aerosol term would fall by less than a factor of 2.
+- **Rayleigh-like in the blue–green.** The power-law index over 413–586 nm
+  is −4.0. In the red the excess falls faster than λ⁻⁴: at 672 nm it is
+  half the λ⁻⁴ extrapolation from 442 nm.
+- **Or flat extra backscatter.** With Rrs ≈ 0.05 bb/a and clear-water
+  absorption (my rough values: a = 0.025, 0.065, 0.28 and 0.44 m⁻¹ at 442,
+  555, 620 and 672 nm), the excess corresponds to Δbb of about 2.8, 3.4,
+  5.8 and 4.4 × 10⁻⁴ m⁻¹. That is flat to within a factor of 2, and equal
+  in size to the Argo bbp. It is why BING answers with a doubled B_nw and
+  β → 0.
+- **The two readings are degenerate in the blue–green,** because 1/a(λ) of
+  clear water also falls like λ⁻⁴ there. They differ only in the red, and
+  the data lie between them.
+
+**2. What the fit assumes near backscatter.** From `ztt.py`:
+
+- BING fits at the normalized geometry (sun at zenith, nadir view). In the
+  water that is ψ = 180° exactly.
+- ZTT uses the Sullivan & Twardowski average particulate backward phase
+  function β̃p(ψ) = βp(ψ)/bbp:
+
+  | ψ | β̃p (sr⁻¹) | source |
+  |---|---|---|
+  | 140° | 0.137 | measured |
+  | 160° | 0.141 | measured |
+  | 170° | 0.146 | measured |
+  | 180° | 0.153 | polynomial extrapolation |
+
+- The L2 Rrs was already normalized by NASA with the Morel f/Q tables
+  (`brdf_opt = 7`), which carry their own assumed phase function.
+
+In-water scattering angles of the zones (my hand calculation with Snell's
+law from the median angles; approximate):
+
+| zone | in-water ψ | median R |
+|---|---|---|
+| low edge | ≈ 139° | 1.14 |
+| high edge | ≈ 158° | 1.46 |
+| mid-swath, near anti-solar | ≈ 167–175° | 2.0–2.3 |
+
+**Hypothesis A: the particulate VSF rises towards 180° more than assumed.**
+
+- *For:*
+  - The Rrs excess has the size and spectrum of extra flat bb.
+  - R rises monotonically with ψ.
+  - The low edge views near 140°, close to the angles the Argo sensors
+    measure (124° or 142°), and there PACE and Argo agree.
+  - From memory, not checked: ocean-lidar work uses βp(180°)/bbp about
+    twice the Sullivan & Twardowski extrapolation. If right, that factor
+    matches R ≈ 2.
+- *Against:*
+  - Sullivan & Twardowski *measured* 0.146 ± 0.008 at 170°, with no rise.
+  - Our excess is already at full size at ψ ≈ 167–175° and half size at
+    ≈ 158°. A narrow peak at 180° would not do that.
+  - For A to hold, either those in situ VSFs miss a broad rise beyond
+    about 150°, or the Morel normalization adds to it.
+- *Consequence if true:* the "excess" is ocean optics, not a PACE error.
+  The fix is in the phase function and the normalization, and PACE + Argo
+  would measure β̃p(ψ) from 140° to 175°.
+
+**Hypothesis B: a Rayleigh-scale atmospheric or instrument term.**
+
+- *For:*
+  - The λ⁻⁴ shape in the blue–green.
+  - The molecular path radiance is 10–50 times the water signal, so a
+    sub-percent error is enough.
+- *Geometry-dependent candidates:*
+  - the polarization correction (`pol_opt = 3`): Rayleigh light is
+    unpolarized at backscatter and strongly polarized at the edges;
+  - the Rayleigh tables with their sky-glint term;
+  - the aerosol phase function near backscatter.
+- *Against:* the excess falls faster than λ⁻⁴ in the red.
+- *The V3.2 release notes mention a BRDF relative-azimuth fix across the
+  scan (Prep 1, from the sub-agent's search, not re-read).* So this part
+  of the processing has had a geometry bug before.
+
+**Hypothesis C: instrument response against scan angle.** Already
+disfavoured: mid-swath matchups at θ_s > 50°, where `back` is 34°, have
+R = 1.36. A fixed function of `iy` would not drop there.
+
+**3. Proposed steps, cheapest and most decisive first.**
+
+1. **Does the Rrs excess scale with particle load?** (Cached table only.)
+   - *Prediction of A:* the mid − edge excess in Rrs(555) is proportional
+     to Argo bbp(700).
+   - *Prediction of B:* it is independent of bbp.
+   - *Method:* use the full sample, not only 3–8 × 10⁻⁴ m⁻¹. Argo bbp spans
+     more than a decade, so the two predictions differ by a factor of 10.
+     Work per float, or as residuals against `back` at fixed bbp.
+   - This is the one test that separates the families without new data.
+2. **The excess against in-water scattering angle.** (Cached table plus the
+   OCSSW f/Q table.)
+   - Convert each matchup to ψ with Snell's law.
+   - Express R as an effective phase function, β̃p,eff(ψ) ≈ 0.153 × R(ψ)
+     to first order, and overlay the Sullivan & Twardowski values.
+   - Read `morel_fq_hyperspectral_2026.nc` directly to compute the
+     normalization factor NASA applied at each matchup geometry. That
+     shows how large the applied BRDF correction is, by wavelength,
+     without running `l2gen`.
+3. **Literature check.** (A sub-agent search, then I read the sources.)
+   - measured particulate VSFs beyond 170°, and the lidar βp(180°)/bbp;
+   - the OCI polarization sensitivity and its validation;
+   - any reported dependence of OCI Rrs validation on scattering angle,
+     including the Ibrahim et al. report if you obtain it.
+4. **Box time series** (agreed in Q5 and Q9–Q10 of Prep): the same water
+   against ψ with no fit. Under A the excess at a site scales with that
+   site's bbp; under B it does not. Box B (gyre, low bbp) against box A
+   (Adriatic, higher bbp) is then a second form of test 1.
+5. **`l2gen` runs** on the 3902641 pair (cycles 33 and 32):
+   - the baseline first;
+   - then one switch at a time: `brdf_opt = 0`, `pol_opt = 0`, and the
+     Rayleigh, aerosol and glint radiances written out;
+   - the O₂ and gas options later (Q14).
+   - Under A only `brdf_opt` changes the mid/edge difference, and only
+     modestly. Under B one of the atmospheric switches removes it.
+6. **A fit-side test, if A survives:** refit a subset with bbp tied to Argo
+   and the phase-function amplitude free (the Argo-pinned fit of Q6), or
+   refit un-normalized Rrs (`brdf_opt = 0`) at the true geometry.
+
+**Concerns:**
+
+- C7. Step 1 mixes floats from different waters. Rrs(555) also responds to
+  absorption, which co-varies with bbp. I would run it at two wavelengths
+  (555 and the 665–672 nm continuum) and per float where possible.
+- C8. I have not verified the lidar factor or the Morel phase function. The
+  "for" list of hypothesis A leans on one unchecked recollection.
+- C9. `l2gen` has still never been run on this Mac (C4). Steps 1–3 do not
+  depend on it.
+
+**Questions:**
+
+- Q15. Do you agree to run steps 1 and 2 (no new data) before the box time
+  series and `l2gen`? They take one session, and their outcome decides
+  which `l2gen` switches matter.
+> A. Yes, we shall run steps 1 and 2 before the box time series and `l2gen`.
+- Q16. Is the 180° extrapolation of the Sullivan & Twardowski shape, with
+  the fit at the normalized geometry, what you intend BING to assume? Do
+  you know of VSF measurements beyond 170° that you would trust?
+> A. For v2.1 of PAB, we should have used a ZTT model for nadir viewing geometry.
+I'm not sure I understand the 180° extrapolation of the Sullivan & Twardowski shape
+that you are referring to.  
+- Q17. For step 1, may I widen the sample to all Argo bbp(700) values? The
+  3–8 × 10⁻⁴ m⁻¹ cut was chosen to hold water type fixed; here the spread is
+  the point.
+> A. Yes, you should widen the sample to all Argo bbp(700) values.
+- Q18. May a sub-agent run the literature search of step 3? No personal or
+  project details would go into the queries.
+> A.  Yes, you can launch a sub-agent to do the literature search as we continue
+to discuss the next steps.
+- Q19. For the new prompt doc: one doc for the tests on existing data
+  (steps 1–3) and a second for the `l2gen` and box work, or a single doc?
+  And what name do you want?
+> A. I haven't decided yet.  We are still discussing the next steps.
+
+#### 2. After your answers: the excess is an additive offset in Rrs (2026-12-14)
+
+No module, figure or download. I ran three scratch calculations on the
+cached table and traced the v2.1 forward model in `pab/fit/models.py` and
+`retrieve-or-bust/robust/rt/ztt.py`. The literature search (Q18) is running
+in the background; its results will go in a separate entry.
+
+**Your answers, as I read them:**
+
+- Steps 1 and 2 run before the box time series and `l2gen` (Q15).
+- v2.1 was meant to fit at the nadir geometry, and you asked what I meant
+  by the 180° extrapolation (Q16). Explained in section 1 below.
+- Step 1 uses all Argo bbp(700) values (Q17).
+- A sub-agent may run the literature search now (Q18).
+- The new doc is undecided (Q19).
+
+**Summary.** I ran a preliminary version of step 1, because its answer
+decides everything after it. The mid-swath Rrs excess does **not** grow
+with Argo bbp. It is an additive offset in Rrs, about the same size over a
+six-fold range of bbp. That argues against the in-water phase-function
+idea (hypothesis A) and for an atmospheric term (hypothesis B). A second
+check shows the offset follows the sun–view geometry at a fixed scan zone,
+which argues against a fixed instrument response across the scan
+(hypothesis C).
+
+**1. The "180° extrapolation" (Q16).** v2.1 did what you intended:
+
+- All 15,971 v2.1 fits use `rt_backend = robust_hybrid` (the ZTT analytic
+  model plus the learned correction) with `geom_mode = normalized`, i.e.
+  (θ_s, θ_v, Δφ) = (0, 0, 0).
+- In ZTT the particle contribution to Rrs is proportional to βp(ψ)/bbp, the
+  particulate phase function at the scattering angle ψ between the sun's
+  ray in the water and the view direction. For a zenith sun and a nadir
+  view the light is scattered straight back, so ψ = 180°.
+- The code takes βp(ψ)/bbp from Sullivan & Twardowski (2009) Table 1, which
+  lists nine angles from 90° to 170°. To get a value at 180° the code
+  evaluates their fitted polynomial 10° past the last measurement, giving
+  0.153 sr⁻¹ (`P_bb_sullivan`). That is the extrapolation I meant.
+- The value is an explicit model parameter, `beta_tilde_pi` in
+  `P_bb_from_phase`, defaulting to 0.153.
+- I have not traced how much the learned correction changes the effective
+  value at nadir.
+
+With the result below, this matters less than I thought in entry 1.
+
+**2. Step 1, preliminary: the Rrs excess against Argo bbp.** Full sample
+(2,730 matchups). "Near" is `back` < 20° (590 matchups); "far" is
+`back` > 40° (1,028). Medians of near minus far, in 10⁻⁵ sr⁻¹, with
+bootstrap errors. The red continuum is the mean of 12 gas-free bands over
+618–672 nm.
+
+| Argo bbp(700) bin (10⁻⁴ m⁻¹) | n near / far | Rrs(555) excess | red-continuum excess | R near | R far |
+|---|---|---|---|---|---|
+| 3.0–4.5 | 68 / 122 | 11 ± 5 | 1.6 ± 2.0 | 2.25 | 1.78 |
+| 4.5–6.5 | 172 / 276 | 22 ± 3 | 4.5 ± 0.9 | 2.12 | 1.22 |
+| 6.5–10 | 170 / 281 | 22 ± 3 | 5.8 ± 1.2 | 1.71 | 0.98 |
+| 10–16 | 82 / 163 | 25 ± 5 | 4.3 ± 1.7 | 1.34 | 0.94 |
+| 16–50 | 70 / 138 | 32 ± 9 | 3.9 ± 3.6 | 1.11 | 0.93 |
+
+- **The red excess is flat.** From the second bin up, bbp rises four-fold
+  (median 5.4 to 23 × 10⁻⁴) and the red excess stays at 4–6 × 10⁻⁵.
+  Hypothesis A predicts a four-fold rise.
+- **The 555 nm excess rises weakly:** by 1.5 times over that four-fold
+  range, with errors that allow a flat trend.
+- **Per float** (34 floats with at least 3 matchups near and far): the
+  excess does not correlate with the float's bbp (Spearman ρ = 0.07 in the
+  red, 0.27 at 555 nm, neither significant).
+- **The bbp ratio falls as bbp rises, as an additive offset predicts.** A
+  fixed extra Δbb gives R = 1 + Δbb/bbp. With Δbb = 4 × 10⁻⁴ m⁻¹:
+
+  | median Argo bbp (10⁻⁴ m⁻¹) | predicted R near | observed R near |
+  |---|---|---|
+  | 4.0 | 2.00 | 2.25 |
+  | 5.4 | 1.74 | 2.12 |
+  | 7.8 | 1.51 | 1.71 |
+  | 12 | 1.33 | 1.34 |
+  | 23 | 1.17 | 1.11 |
+
+- **Where particles are abundant, PACE and Argo agree** even near
+  backscatter (R = 1.11 near, 0.93 far, at bbp > 1.6 × 10⁻³). So the BING
+  retrieval scale itself looks sound. The factor of 2 in the oligotrophic
+  subset is the offset divided by a small bbp.
+
+**3. Does the offset follow scan position or geometry?** Argo bbp of
+4–12 × 10⁻⁴ m⁻¹, split by θ_s. Each cell is the zone median minus the
+low-edge median in the same θ_s bin, in 10⁻⁵ sr⁻¹. The low edge stays at
+`back` 53–63° throughout.
+
+| θ_s | mid-swath `back` | mid − low, Rrs(555) | mid − low, red continuum |
+|---|---|---|---|
+| 0–20° | 17° | 24 ± 4 | 8.5 ± 1.8 |
+| 20–30° | 13° | 24 ± 3 | 7.9 ± 1.0 |
+| 30–40° | 15° | 27 ± 4 | 7.1 ± 1.5 |
+| 40–50° | 23° | 17 ± 4 | 3.9 ± 1.4 |
+| ≥ 50° | 36° | 12 ± 5 | 2.1 ± 1.9 |
+
+- **At fixed scan zone, the offset shrinks as the view moves away from
+  backscatter:** by a factor of 2 at 555 nm and 4 in the red, between
+  `back` of 15° and 36°.
+- **So a fixed function of `iy` does not explain it.** This is the Rrs-level
+  version of the argument I made with the fitted ratio in entry 1, and it
+  is the stronger one.
+- The Argo bbp medians of the zones agree within each bin (5.2–8.4 × 10⁻⁴),
+  so the water is comparable.
+- Rrs(442) is too noisy in these bins to say anything (errors of
+  30–100 × 10⁻⁵).
+
+**4. Where this leaves the hypotheses.**
+
+- **A, particulate VSF near 180°: demoted.** The excess does not scale with
+  the particle load.
+- **C, fixed instrument response across the scan: disfavoured.** The offset
+  follows geometry at a fixed zone.
+- **B, a geometry-dependent atmospheric term: now leading.** What it has to
+  explain:
+  - additive in Rrs and independent of the water;
+  - largest within about 20° of backscatter, halved by about 35°;
+  - close to λ⁻⁴ over 413–586 nm, falling faster in the red;
+  - size: 5.6 × 10⁻⁴ sr⁻¹ at 442 nm and 2.6 × 10⁻⁴ at 555 nm. By my rough
+    estimate that is 1–2 % of the Rayleigh path reflectance. I used
+    Rayleigh reflectances from memory (about 0.12 at 442 nm and 0.045 at
+    555 nm), so this needs a proper calculation.
+- **Candidates inside B**, each with an `l2gen` switch:
+  - **Polarization correction (`pol_opt`).** Single-scattering Rayleigh
+    light has a degree of polarization of sin²(back) / (1 + cos²(back)):
+
+    | `back` | degree of polarization |
+    |---|---|
+    | 15° | 0.03 |
+    | 30° | 0.14 |
+    | 40° | 0.26 |
+    | 55° | 0.50 |
+
+    So the correction is near zero mid-swath and large at the low edge,
+    and an error in it would be Rayleigh-coloured. It would mean the *low
+    edge* is the biased end.
+  - **Rayleigh tables and sky glint.**
+  - **Aerosol near backscatter.** An aerosol error would normally be less
+    steep than λ⁻⁴.
+  - **BRDF normalization (`brdf_opt`).** Still worth switching off, but a
+    multiplicative correction cannot make an offset independent of the
+    water.
+- **Which end is right is open.** The offset is measured relative to the
+  low edge. Argo favours the low edge (R far = 0.93–0.98 at
+  bbp > 6.5 × 10⁻⁴), but the far group still has R = 1.78 in the lowest bbp
+  bin, so a smaller offset may remain there too.
+
+**5. Revised plan.**
+
+1. **Make the two tests above into figures,** in absolute Rrs, with
+   per-float versions and the full spectrum of the offset in bins of
+   `back`. Cached table only.
+2. **The offset against `back`, compared with simple predictions.** Scale
+   the offset by a computed Rayleigh reflectance for each matchup and
+   compare its angular form with the Rayleigh degree of polarization.
+   Cached table plus a Rayleigh calculation.
+3. **Aerosol products per matchup.** Read `aot_865` and `angstrom` from the
+   L2 files of a subset of matchups. If either depends on `back` over the
+   open ocean, the aerosol step is implicated. This needs remote reads of
+   L2 granules.
+4. **`l2gen` on the 3902641 pair (cycles 33 and 32):** the baseline, then
+   `pol_opt = 0`, then `brdf_opt = 0`, with the Rayleigh, aerosol and
+   glint radiances and the polarization correction factor written out.
+   This is now the decisive experiment, so I would move it ahead of the
+   box time series.
+5. **Box time series.** Still useful as a fit-free check at a gyre site
+   with the lowest bbp, where the offset is the largest share of the
+   signal.
+6. **The Morel f/Q factor** (old step 2): cheap, but lower priority now.
+7. **Fit-side tests** (Argo-pinned fit, free `beta_tilde_pi`): set aside
+   unless B fails.
+
+**Concerns:**
+
+- C10. The step 1 result is preliminary. The near and far groups hold
+  different floats, and absorption co-varies with bbp. That co-variation
+  would damp a proportional signal at 555 nm, though much less in the red,
+  where water absorption dominates. The per-float version agrees but has
+  only 34 floats.
+- C11. The "1–2 % of Rayleigh" figure and the idea that polarization fits
+  are estimates. I have not looked at how `pol_opt = 3` works or at the
+  OCI polarization sensitivity.
+- C12. The report (`red_scan_report.md`) describes the excess through the
+  ratio R. If the offset is additive, R depends on the bbp range of the
+  sample, and section 8 of the report should say so. I have not changed
+  the report.
+
+**Questions:**
+
+- Q20. Do you agree to reframe the next doc around an additive Rrs offset
+  (in sr⁻¹, or as an equivalent Δbb) rather than the bbp ratio?
+> A. Yes, it makes sense to focus on an additive offset in Rrs rather than the bbp ratio.
+- Q21. May I read `aot_865` and `angstrom` from the L2 granules of a subset
+  of matchups (remote reads through `pab.pace.cloud`, a few hundred
+  granules)? Or is that already stored somewhere I have missed?
+> A. Yes, you can read these.  But let us wait until we work in the new prompt doc
+- Q22. Do you agree to move `l2gen` ahead of the box time series, with
+  `pol_opt = 0` as the first switch after the baseline?
+> A. Yes, that makes sense
+- Q23. Should I amend `red_scan_report.md` with the additive-offset result
+  once step 1 exists as a proper figure, or leave the report as a record of
+  the Scan figures section?
+> A. Yes, please amend the report.
+
+#### 3. Literature search results (2026-12-14)
+
+The sub-agent's search (Q18) finished. I re-read only the PACE V3 release
+notes myself (the text it saved); those quotes are verified. Everything else
+is as the sub-agent reported it, with its own tags: *(read)* means it read
+the number in the source, *(abstract)* means the abstract only, *(snippet)*
+a search snippet.
+
+**Summary.** NASA's own release notes describe Rrs artifacts "near the
+backscattering direction (170–180 deg scattering angle)", tied to the
+aerosol models. That makes the aerosol step the first suspect inside
+hypothesis B, ahead of polarization. Separately, the lidar literature does
+support a particulate backscatter peak at 180°, but our data limit it to
+within a few degrees of 180°.
+
+**1. PACE V3 release notes (verified by me).**
+
+- **V3.1, aerosol models and backscatter.** The relative humidity used to
+  restrict the aerosol models now comes from the MERRA-2 profile at 925 mb.
+  The notes say this "generally results in larger aerosol particles that
+  should yield aerosol models (phase functions) more consistent with
+  observations. The impact is to reduce special artifacts in the Rrs
+  retrievals near the backscattering direction (170-180deg scattering
+  angle)."
+  - So NASA has seen artifacts where we see the offset and attributes them
+    to the aerosol phase function. The word is "reduce", not remove. Our
+    data are V3.2, after that change.
+- **V3.2, polarization.** The correction first applied in V3.0 "did not
+  properly compute the geometry across scan"; fixing it had "a very small
+  impact on cross-track and latitudinal variation of Rrs".
+- **V3.2, BRDF.** Before V3.2 the BRDF correction "was not correctly
+  accounting for the change in relative azimuth across the scan". The fix
+  gave "a significant improvement in accuracy and cross-track stability of
+  the Rrs retrievals".
+- **Known issue.** "Erroneously elevated reflectance has been observed in
+  red wavelengths near scan edge", flagged above 60° view zenith. Our
+  offset is mid-swath, so this is a different effect.
+
+**2. Polarization looks too small.** McIntire et al. 2024
+(doi:10.3390/rs16111851) *(read)*: the prelaunch OCI polarization
+sensitivity is below 0.6 % above 345 nm and usually 0.1–0.2 %. Against a
+Rayleigh degree of polarization of 0.5 at the low edge, the uncorrected
+effect would be about 0.05–0.3 % of the Rayleigh radiance. My rough
+estimate of the offset is 1–2 % of it (C11). So polarization falls short
+by a factor of 5 or more, unless my estimate is wrong.
+
+**3. The particulate phase function near 180°.**
+
+- **No direct measurement exists between 170° and 180°.** Sullivan &
+  Twardowski 2009 *(read)* measured to 170° only: βp/bbp = 0.146 ± 0.008
+  there.
+- **Twardowski & Tonizzo 2018** *(read)* say β(180°) is "almost completely
+  unknown in the ocean". They note possible enhancement from coherent
+  scattering, and that applying the phase function beyond 170° "is
+  uncertain" and "may be expected for some viewing geometries for the PACE
+  imager".
+- **Lidar practice** (Bisson et al. 2021, doi:10.1029/2020GL090909,
+  *(read)*): CALIOP studies use β(180°)/bbp of 0.16 (Behrenfeld et al.
+  2019) or 0.32 (Lacour et al. 2020, Lu et al. 2020, Bisson et al. 2021).
+  Calibrations of CALIOP against BGC-Argo give 0.29–0.41 (Sun et al. 2023,
+  *(read)*).
+  - So my recollection in entry 1 was right: lidar work uses about twice
+    the extrapolated 0.153.
+- **What our data add.** At Argo bbp above 1.6 × 10⁻³ m⁻¹ the near-backscatter
+  ratio is 1.11 (entry 2). A two-fold peak covering in-water angles of
+  165–175° would give about 2 there. So any such peak is confined to
+  within a few degrees of 180°. The lidar and our matchups can both be
+  right.
+- **For BING:** the fit is evaluated at exactly 180°. If the Morel
+  normalization and the true phase function differ there, it changes the
+  bbp scale for every pixel, not the scan dependence. It is a separate
+  question from the offset, to keep for later.
+
+**4. The Morel f/Q normalization.**
+
+- It assumes two particle populations blended by Chl, Case-1 waters only
+  (EUMETSAT OLCI BRDF document, *(read)*).
+- NASA quotes corrections of −10 % to +5 % in practice *(snippet)*. The
+  sub-agent found no figure for red bands or near-backscatter views.
+- Xiong et al. 2017 (doi:10.1364/AO.56.006881) *(abstract)*: the
+  phase-function shape changes Rrs most "in the direction opposite the
+  sun".
+- For V3 the table was regenerated on the hyperspectral grid from the one
+  made for MERIS (release notes, verified).
+
+**5. Not found.**
+
+- Any validation study that splits OCI Rrs bias by scan angle, view zenith
+  or scattering angle.
+- Any study of satellite-against-Argo bbp bias as a function of viewing
+  geometry. Bisson et al. 2021 raise it only as a possibility.
+
+So the dependence we are measuring appears not to be published.
+
+**6. What changes in the plan of entry 2.**
+
+- **Aerosol first.** In the `l2gen` runs the first switches after the
+  baseline should be the aerosol ones: write out `aot`, `angstrom` and the
+  selected aerosol models and humidity; then fix the aerosol model, or
+  change the humidity source back to the 10 m value. `pol_opt = 0` moves
+  to second, as a quick exclusion.
+- **Step 3 of entry 2 gains weight.** `aot_865` and `angstrom` against
+  `back`, from the L2 files, is the fit-free check of the aerosol idea. If
+  the retrieved aerosol changes systematically near backscatter over open
+  ocean, that points at the phase functions.
+- **A concern with the aerosol reading.** An aerosol error is usually less
+  steep than the λ⁻⁴ we see in the blue–green. If the selected model is too
+  small-particle near backscatter, though, the extrapolation from the
+  near-infrared to the blue could be steeper. `l2gen` will show the actual
+  aerosol radiance spectrum.
+
+**Question** (replacing the second half of Q22):
+
+- Q24. Given the release note, do you agree that the first `l2gen`
+  switches after the baseline should be the aerosol ones, with
+  `pol_opt = 0` second?
+> A. Yes, that makes sense
 
 ### Scan figures
 
@@ -1489,3 +2035,121 @@ dependence, and the agreed next steps. The figures are linked from
     log R = log(B_nw/Argo) + β log(6/7) holds only to 0.01 dex.
 - **Checked:** all figure files exist under `papers/bbp/figs/`. Numbers
   in the report are copied from Q&A/Prep 2 and Q&A/Scan figures 1–7.
+
+### 2026-12-14 (Next steps prompt 1: how to find the origin; discussion only)
+
+Read `Analysis/red_scan_report.md` and wrote Q&A/Next steps 1, with five
+questions (Q15–Q19). No module, figure, download or `l2gen` run. Model:
+Fable 5.2.
+
+- **Method:** one scratch script on the cached table: the per-float
+  mid − low-edge Rrs difference in absolute units (24 floats), at gas-free
+  bands. Read `retrieve-or-bust/robust/rt/ztt.py` for the phase-function
+  assumptions.
+- **Found:** the excess is 5.6e-4 sr⁻¹ at 442 nm, 2.6e-4 at 555 nm, 1.0e-4
+  at 620 nm and 5e-5 at 672 nm. It is neither multiplicative nor flat. Its
+  index is −4.0 over 413–586 nm, and it falls faster in the red.
+- **Found:** converted with Rrs ≈ 0.05 bb/a and rough clear-water
+  absorption, the excess equals a flat Δbb of about 3–6e-4 m⁻¹, the size of
+  Argo bbp. The λ⁻⁴ and flat-bb readings are degenerate in the blue–green.
+- **Learned:** BING's normalized geometry is ψ = 180° in the water. ZTT
+  takes β̃p(ψ) from Sullivan & Twardowski (2009), measured to 170° (0.146)
+  and extrapolated to 0.153 at 180°.
+- **Learned:** the zones view in-water ψ of about 139° (low edge), 158°
+  (high edge) and 167–175° (mid-swath near anti-solar). Hand calculation,
+  approximate.
+- **Proposed:** test whether the Rrs excess scales with Argo bbp (separates
+  an in-water origin from an atmospheric one), then the excess against ψ
+  with the applied Morel f/Q factor, a literature check, the box time
+  series and `l2gen` switches.
+- **Not verified:** the lidar βp(180°)/bbp factor quoted from memory in
+  hypothesis A.
+- **Open:** Q15–Q19.
+
+### 2026-12-14 (Next steps prompt 2: the excess is an additive Rrs offset; discussion only)
+
+Read the answers to Q15–Q19 and wrote Q&A/Next steps 2 with four more
+questions (Q20–Q23). No module, figure or download. A sub-agent literature
+search (Q18) was started in the background. Model: Fable 5.2.
+
+- **Decisions recorded:** steps 1–2 before the box time series and `l2gen`;
+  all Argo bbp values for step 1; literature search approved; new doc
+  undecided.
+- **Traced (Q16):** all 15,971 v2.1 fits use `rt_backend = robust_hybrid`
+  and `geom_mode = normalized`, i.e. (0, 0, 0), which is ψ = 180° in the
+  water. `P_bb_sullivan` evaluates the Sullivan & Twardowski polynomial 10°
+  past its last measured angle to get 0.153 sr⁻¹; the parameter is
+  `beta_tilde_pi` in `P_bb_from_phase`.
+- **Found (preliminary, scratch):** near (`back` < 20°) minus far (> 40°)
+  Rrs does not scale with Argo bbp. The red-continuum excess is 4–6e-5
+  sr⁻¹ while bbp rises four-fold; per float (34), ρ = 0.07 (red) and 0.27
+  (555 nm).
+- **Found:** R near backscatter follows 1 + Δbb/bbp with Δbb ≈ 4e-4 m⁻¹
+  (2.25 at bbp 4e-4, 1.11 at 2.3e-3). At bbp > 1.6e-3 PACE and Argo agree
+  (R 1.11 near, 0.93 far).
+- **Found:** at fixed scan zone the mid − low-edge offset shrinks with
+  `back`: Rrs(555) 24–27e-5 at `back` 13–17°, 12e-5 at 36°; red continuum
+  8e-5 to 2e-5. So it follows geometry, not `iy`.
+- **Learned:** the bbp ratio is a sample-dependent way to describe an
+  additive offset; the report's R statistics apply to Argo bbp of 3–8e-4.
+- **Proposed:** figures of the two tests; the offset against `back` scaled
+  by Rayleigh reflectance and compared with the Rayleigh degree of
+  polarization; `aot_865` and `angstrom` per matchup; `l2gen` with
+  `pol_opt = 0` and `brdf_opt = 0` ahead of the box time series.
+- **Not verified:** the Rayleigh reflectances used for the "1–2 % of
+  Rayleigh" estimate (from memory).
+- **Open:** Q20–Q23; literature results pending.
+
+### 2026-12-14 (Next steps: literature search results)
+
+Wrote Q&A/Next steps 3 from the sub-agent's literature search, with one more
+question (Q24). I verified the PACE V3 release-note quotes against the text
+the sub-agent saved; the other sources are as it reported them. Model:
+Fable 5.2.
+
+- **Found (verified):** V3.1 changed the humidity source for aerosol-model
+  selection to "reduce special artifacts in the Rrs retrievals near the
+  backscattering direction (170-180deg scattering angle)". V3.2 fixed the
+  across-scan geometry of the polarization correction ("very small impact")
+  and the relative azimuth in the BRDF correction ("significant
+  improvement").
+- **Found (sub-agent):** OCI prelaunch polarization sensitivity is below
+  0.6 %, usually 0.1–0.2 % (McIntire et al. 2024). That is too small for
+  an offset of 1–2 % of the Rayleigh radiance.
+- **Found (sub-agent):** no direct VSF measurement between 170° and 180°.
+  Lidar studies use β(180°)/bbp of 0.16 or 0.32; CALIOP calibrated against
+  Argo gives 0.29–0.41.
+- **Learned:** our near-backscatter ratio of 1.11 at high bbp limits any
+  particulate backscatter peak to within a few degrees of 180°.
+- **Not found:** any published scan-angle or scattering-angle split of OCI
+  Rrs validation, or of satellite-against-Argo bbp.
+- **Sources:**
+  - PACE V3 release notes:
+    `https://oceandata.sci.gsfc.nasa.gov/files/reprocessing/PACE_OCI_V3_Release_Notes.pdf`
+  - McIntire et al. 2024: doi:10.3390/rs16111851
+  - Bisson et al. 2021: doi:10.1029/2020GL090909
+  - Sullivan & Twardowski 2009: doi:10.1364/AO.48.006811
+  - Twardowski & Tonizzo 2018: doi:10.3390/app8122684
+  - Sun et al. 2023: doi:10.3389/fmars.2023.1181268
+  - Xiong et al. 2017: doi:10.1364/AO.56.006881
+- **Proposed:** aerosol switches first in `l2gen`, `pol_opt = 0` second;
+  `aot_865` and `angstrom` against `back` gains priority.
+- **Open:** Q20–Q24.
+
+### 2026-12-14 (Next steps prompt 3: created additive_offset.md)
+
+Read the answers to Q20–Q24 and created
+`papers/bbp/prompts/additive_offset.md`, modelled on this doc. Nothing was
+run. Model: Fable 5.2.
+
+- **Decisions recorded:** frame the work as an additive Rrs offset (Q20);
+  read `aot_865` and `angstrom` in the new doc (Q21); `l2gen` ahead of the
+  box time series (Q22); amend the report (Q23); aerosol switches first,
+  `pol_opt = 0` second (Q24).
+- **The new doc holds:** Goals, Context with definitions and a summary of
+  what we know, Code, Matchup Sample (all Argo bbp values), eight draft
+  prompts (four offset figures including the report amendment, one on
+  aerosol products, three on `l2gen`), a Deferred list, and six questions
+  in its Q&A/Prep (P1–P6).
+- **Work continues there;** this doc is complete apart from any reply to
+  its open items.
