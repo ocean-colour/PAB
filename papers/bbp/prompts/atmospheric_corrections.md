@@ -1481,6 +1481,76 @@ done
   Earthdata credentials in `~/.netrc`). Then copy the 12 files to `$PAB_DATA_DIR/scrutinize/anc_files/` on this laptop and tell me.
   Or, if the workstation has OCSSW and the data, run prompt 7 there with
   the same commands.
+>A. Done (2026-12-16); the 12 files were copied into `anc_files/`.
+
+#### 2. The baseline reproduces the NASA L2 (2026-12-16)
+
+The run used NASA's own ancillary files: the `nasaanc` step, with the 12
+MERRA-2 files fetched on the CA workstation and the 2 CMC files from
+PO.DAAC. It covered the 101 × 101 box around each fitted pixel, with the
+OCI defaults and `suite=AOP`. Each run took 12 s.
+
+**Result: the run reproduces the L2 to within its quantization, so the
+first branch of the acceptance rule applies.** The 10 % rule is not needed.
+
+| | cycle 33 (`back` 6°) | cycle 32 (`back` 46°) |
+|---|---|---|
+| Fitted pixel: largest \|ours − NASA\| | 2.0 × 10⁻⁶ sr⁻¹ (361 and 643 nm only) | 0 at all 172 bands |
+| Box: pixels valid in both | 9,874 of 10,201 | 9,280 of 10,201 |
+| Box: valid masks identical | yes | yes |
+| Box: largest \|ΔRrs\| | 2.0 × 10⁻⁶ (one step) | 2.0 × 10⁻⁶ |
+| Box: Rrs values that differ at all | 1.1 % | 0.3 % |
+| `aot_865`, `angstrom` | equal at the pixel; ≤ 1 × 10⁻⁴ in the box | the same |
+| `l2_flags` | equal at the pixel (PRODWARN, ABSAER) | the same |
+| Box: flag differences | 4 pixels, STRAYLIGHT | 7 pixels, STRAYLIGHT |
+
+- **Size of the residual.** A one-step difference (2 × 10⁻⁶) is under 1 %
+  of the pair's offset at every band: the smallest of the offsets above is
+  28 × 10⁻⁵ at 672 nm. So no difference spectrum is needed beside the
+  offset. Our OCSSW V2026.4 (msl12 10.3.0) and NASA's 10.1.0-V2026.2 give
+  the same Rrs for these granules.
+- **STRAYLIGHT is a box-edge effect.** All 11 pixels lie within one pixel
+  of the box border. The flag is set from the cloud mask of a window
+  around each pixel, and a subset run does not see clouds beyond its edge.
+  NASA sets the flag at these pixels and we do not. It does not touch
+  either fitted pixel, which is 50 pixels from every edge.
+- **What this says about entry 1's climatology test.** The only difference
+  between that run and this one is the ancillary input. So its changes
+  (−18.6 × 10⁻⁵ at 442 nm for cycle 33, −1.8 × 10⁻⁵ for cycle 32) come
+  entirely from the ancillary data. Cycle 33's Rrs is about ten times more
+  sensitive to the meteorology and aerosol inputs than cycle 32's. Prompt
+  10's switches may pick this up.
+- **The pair's offset is therefore exactly NASA's:** 182, 72, 42 and
+  28 × 10⁻⁵ sr⁻¹ at 442, 555, 620 and 672 nm. Prompts 8 and 10 can start
+  from `runs/baseline/l2gen.par`.
+- **The limit of this pair (from the prompt).** Cycle 32 sits at `back`
+  46°, inside the 40–50° range where the far group still carries part of
+  the offset. The pair's difference may therefore understate the full
+  offset. The second pair (prompt 9) has its reference at 55°.
+
+**Prepared for prompt 9 (second pair, 3902641/41 and /40):**
+
+- Downloaded the two NASA L2 files into `3902641_{41,40}/nasa/`.
+- Read their ancillary list: 12 more MERRA-2 files and 2 CMC files.
+- Fetched the 2 CMC files into `anc_files/` from PO.DAAC.
+- Added the 12 MERRA-2 names to `fetch_anc.sh`. Rerunning it on the
+  workstation fetches only those.
+
+**Commands that worked:**
+
+```
+cd papers/bbp/Analysis/py
+python l2gen_run.py nasaanc 3902641 33       # anc/l2gen.anc from the NASA list
+python l2gen_run.py run 3902641 33 baseline
+python l2gen_run.py compare 3902641 33 baseline
+```
+
+**Questions for you:**
+
+- L2. **Before prompt 9**, can you rerun `bash fetch_anc.sh <same dir>` on
+  the workstation and copy the 12 new MERRA-2 files (20250629 and
+  20250630) into `anc_files/`? Nothing else needs the workstation;
+  prompts 8 and 10 run here.
 >A.
 
 ### Report
@@ -1795,3 +1865,31 @@ finished: no baseline yet.
   - The 12 MERRA-2 files are left. New `papers/bbp/Analysis/py/fetch_anc.sh`
     fetches them on the CA workstation.
   - L1 is reworded to ask for that.
+
+### 2026-12-16 (l2gen baseline reproduces the NASA L2 for pair 33/32, l2gen prompt 7 done)
+
+Finished prompt 7. Model: Opus 5.5. Details are in Q&A/l2gen entry 2.
+
+- **Ancillary files.** You fetched the 12 MERRA-2 files on the CA
+  workstation. The `nasaanc` step wrote both `anc/l2gen.anc` files from the
+  NASA L2's own list.
+- **Baselines** for cycles 33 and 32 ran in 12 s each, over a 101 × 101
+  box.
+- **Comparison with the NASA L2:**
+  - The fitted pixels agree to within 2 × 10⁻⁶ sr⁻¹: two bands for cycle
+    33 and none for cycle 32 differ by one step.
+  - Over the box, the largest |ΔRrs| is one step, and the valid masks are
+    identical.
+  - The aerosol products agree to within 1 × 10⁻⁴.
+  - Only 11 box-edge pixels differ in STRAYLIGHT, because a subset run
+    cannot see clouds outside the box.
+  - **Accepted under the quantization branch.**
+- **Learned:**
+  - V2026.4 reproduces the V3.2 processing exactly.
+  - The climatology test's change is entirely ancillary. Cycle 33 is ten
+    times more sensitive to it than cycle 32.
+- **Prepared prompt 9:**
+  - Downloaded the NASA L2 for 3902641/41 and /40.
+  - Fetched their 2 CMC files.
+  - Added their 12 MERRA-2 files to `fetch_anc.sh`.
+- **Question:** L2 (fetch those MERRA-2 files on the workstation).

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Fetch the MERRA-2 ancillary files NASA used for the l2gen pair 3902641/33-32
-# (papers/bbp/prompts/atmospheric_corrections.md, prompt 7).
+# Fetch the MERRA-2 ancillary files NASA used for the l2gen pairs 3902641/33-32
+# and 3902641/41-40 (papers/bbp/prompts/atmospheric_corrections.md, prompts
+# 7 and 9). Files already in outdir are skipped.
 #
 # Run on a machine that can reach oceandata.sci.gsfc.nasa.gov (it times out
 # from Japan). Needs Earthdata credentials in ~/.netrc
@@ -30,6 +31,20 @@ files=(
   GMAO_MERRA2.20250621T120000.PROFILE.nc
   GMAO_MERRA2.20250621T100000.AER.nc
   GMAO_MERRA2.20250621T110000.AER.nc
+  # pair 2 (prompt 9), cycle 41: PACE_OCI.20250630T110938
+  GMAO_MERRA2.20250630T110000.MET.nc
+  GMAO_MERRA2.20250630T120000.MET.nc
+  GMAO_MERRA2.20250630T090000.PROFILE.nc
+  GMAO_MERRA2.20250630T120000.PROFILE.nc
+  GMAO_MERRA2.20250630T110000.AER.nc
+  GMAO_MERRA2.20250630T120000.AER.nc
+  # pair 2 (prompt 9), cycle 40: PACE_OCI.20250629T103426
+  GMAO_MERRA2.20250629T100000.MET.nc
+  GMAO_MERRA2.20250629T110000.MET.nc
+  GMAO_MERRA2.20250629T090000.PROFILE.nc
+  GMAO_MERRA2.20250629T120000.PROFILE.nc
+  GMAO_MERRA2.20250629T100000.AER.nc
+  GMAO_MERRA2.20250629T110000.AER.nc
 )
 cookies=$(mktemp)
 for f in "${files[@]}"; do
