@@ -280,7 +280,7 @@ Modify this prompt as needed.
 latitude and season, which also set θ_s.
 
    - Repeat the binned medians of prompt 3 within θ_s bins of 0–30, 30–45
-     and ≥ 45°.
+     and ≥ 45°, plus ≥ 60° (Q&A/Aerosol products A8).
    - Add this as a second figure, `figs/fig_atmcorr_aerosol_thetas.png`.
    - Say whether a trend with `back` survives at fixed θ_s, for `aot_865`
      and for `angstrom`.
@@ -299,6 +299,10 @@ latitude and season, which also set θ_s.
    - **Drop the ABSAER matchups** (Q&A/Aerosol products A5) and repeat.
      Also report the median offset near backscatter with and without
      them, to see how much of the offset sits in the ABSAER pixels.
+   - **The α floor** (Q&A/Aerosol products A7). Compare the Rrs offset
+     of the near matchups at the floor of the aerosol models
+     (`angstrom` ≤ −0.15; 28 matchups at `back` < 20°) with that of the
+     other near matchups.
    - Add a figure only if it shows something the numbers do not:
      `figs/fig_atmcorr_aerosol_offset.png`.
 
@@ -910,6 +914,359 @@ The pattern of the subset holds. ABSAER is set about twice as often at
 beyond 50°. The fractions are a little lower than in the subset, whose
 34 core floats carry more ABSAER.
 
+#### 3. `aot_865` and `angstrom` against `back` (2026-12-15)
+
+Prompt 3. Figure `figs/fig_atmcorr_aerosol.png`, from
+`python fig_atmcorr.py 3`.
+
+![aerosol products against back](../figs/fig_atmcorr_aerosol.png)
+
+**Sample.** The cache holds all 2,730 matchups (577 floats), with no failed
+reads and no fill values. Bins are 10° in `back`; a median needs at least
+20 matchups. The errors are bootstrap 16–84 % ranges of the median.
+
+**Short answer:**
+
+- **`aot_865` does not rise near backscatter.** If anything it is lower:
+  the per-float difference, near minus `back` > 50°, is −0.022.
+- **`angstrom` is higher near backscatter, by about 0.3.** That is the
+  opposite of the sign the doc proposed (too low an Ångström exponent near
+  backscatter). Prompt 6 states the sign formally.
+- **One exception points the other way:** 32 matchups sit at the floor of
+  the aerosol models, α = −0.16, and 28 of them are at `back` < 20°.
+
+**Binned medians, all matchups:**
+
+| `back` (°) | n | `aot_865` | `angstrom` | ABSAER |
+|---|---|---|---|---|
+| 0–10 | 148 | 0.069 [0.067, 0.073] | 0.95 [0.90, 0.98] | 27.0 % |
+| 10–20 | 442 | 0.076 [0.072, 0.078] | 1.03 [1.00, 1.06] | 19.9 % |
+| 20–30 | 551 | 0.073 [0.070, 0.076] | 1.01 [0.97, 1.02] | 12.9 % |
+| 30–40 | 561 | 0.065 [0.063, 0.067] | 0.99 [0.97, 1.02] | 15.7 % |
+| 40–50 | 423 | 0.077 [0.074, 0.080] | 0.77 [0.75, 0.80] | 12.3 % |
+| 50–60 | 385 | 0.079 [0.075, 0.084] | 0.70 [0.68, 0.78] | 11.4 % |
+| 60–70 | 186 | 0.076 [0.069, 0.078] | 0.61 [0.59, 0.67] | 8.6 % |
+| 70–80 | 33 | 0.050 [0.041, 0.053] | 0.66 [0.51, 0.91] | 3.0 % |
+
+- `aot_865` stays between 0.065 and 0.079 out to 70°. Spearman ρ against
+  `back` is +0.05.
+- `angstrom` is flat near 1.0 below 40°, then steps down to 0.77 at
+  40–50° and 0.61 at 60–70°. Spearman ρ = −0.19 (p = 4 × 10⁻²⁴).
+
+**Per-float differences, near (`back` < 20°) minus far.** Floats need at
+least 3 matchups in each group. The ranges are bootstrap 16–84 % of the
+median over floats.
+
+| far reference | sample | floats | Δ`aot_865` | floats with Δ > 0 | Δ`angstrom` | floats with Δ > 0 |
+|---|---|---|---|---|---|---|
+| > 50° | all | 26 | −0.022 [−0.026, −0.011] | 5 | **+0.34 [+0.24, +0.46]** | **23** |
+| > 40° | all | 34 | −0.017 [−0.029, −0.012] | 8 | +0.27 [+0.22, +0.41] | 29 |
+| > 50° | without ABSAER | 19 | −0.023 [−0.026, −0.018] | 3 | +0.25 [+0.24, +0.37] | 16 |
+| > 40° | without ABSAER | 28 | −0.018 [−0.026, −0.014] | 7 | +0.25 [+0.22, +0.37] | 23 |
+
+The per-float test compares one water body with itself. In the 26 floats
+of the first row, the near matchups lie mid-swath (median `iy` 806) and
+the far ones at the low edge (median `iy` 168). Their θ_s differs little:
+the median of near minus far is −6°, with a 16–84 % spread of −19° to +8°.
+So within a float the sun is nearly fixed, and the retrieved α is higher
+when the sensor looks near backscatter. A 0.34 change in α over a day or
+two is not what the true aerosol of one site should do every time.
+
+**Scan zones.** The step at 40° shows up inside each zone. Mid-swath, α
+drops from 1.02 at 30–40° to 0.55 at 40–50°. At the high edge it drops
+from 1.02 to 0.64. **But inside a zone, `back` and θ_s go together.**
+
+| zone | median θ_s at `back` 30–40° | median θ_s at 40–50° |
+|---|---|---|
+| mid-swath | 55° | 65° |
+| high edge | 30° | 59° |
+
+A mid-swath pixel far from backscatter needs a low sun, so the step inside
+a zone may be latitude and season. The low edge, at nearly fixed θ_s
+(21–25° between 30° and 60° of `back`), still falls from 0.83 at 40–50° to
+0.70 at 50–60°. Prompt 4 holds θ_s fixed across the whole sample.
+
+**ABSAER (A5):**
+
+- The flag falls from 27 % of matchups at 0–10° to 3 % at 70–80°.
+- ABSAER pixels carry more aerosol and a higher α in every bin (`aot_865`
+  0.08–0.13, α 1.03–1.34).
+- **Without ABSAER the trend in α remains:** 0.88–1.00 below 40°, then
+  0.74, 0.67 and 0.60 beyond. The per-float near − far difference is
+  +0.25, with 16 of 19 floats positive. `aot_865` stays flat without
+  ABSAER (Spearman ρ = +0.05).
+
+So ABSAER does not make the α trend. It adds to α where it is set, and it
+is set more often near backscatter.
+
+**The α floor.** 32 matchups sit at α = −0.16 to −0.15, the lowest
+exponent of the NASA aerosol models. 13 are at exactly the minimum.
+
+| `back` group | matchups at the floor | fraction of the group |
+|---|---|---|
+| < 20° | 28 | 4.7 % |
+| 20–50° | 3 | 0.2 % |
+| > 50° | 1 | 0.2 % |
+
+- They come from many floats (no float has more than 2).
+- Their `aot_865` is ordinary (median 0.069).
+- This is the sign the doc proposed: the greyest aerosol picked near
+  backscatter. It applies to only 5 % of the near matchups, so it cannot
+  set the median offset, but it may mark the worst matchups. It is the
+  only feature here that resembles the "special artifacts near the
+  backscattering direction" of NASA's V3.1 notes.
+
+**What this does and does not show.** These are products of the
+retrieval, not the true aerosol, and a correlation with `back` is not a
+cause. The data show three things:
+
+1. The retrieval does depend on the view geometry: α rises by about 0.3
+   near backscatter within the same floats.
+2. It does not do so by removing less aerosol at 865 nm.
+3. The direction of the median change in α is opposite to the one
+   proposed, except in the 5 % of near matchups at the α floor.
+
+Whether a higher α near backscatter removes too much or too little
+radiance in the blue depends on the phase functions of the chosen
+models at these angles. That is for prompt 6, and for the `l2gen` budget
+in prompts 8–9.
+
+**Questions for you:**
+
+- A7. **The α floor in prompt 5.** Should prompt 5 also compare the Rrs
+  offset of the 28 near matchups at the α floor with that of the other
+  near matchups? It needs no new reads.
+>A.  yes, add that
+- A8. **Prompt 4's θ_s bins.** The θ_s bins of prompt 4 are 0–30, 30–45
+  and ≥ 45°. The step in α inside the zones happens at θ_s of 55–65°. I
+  would add a fourth bin, ≥ 60°, if it holds enough matchups, or split
+  ≥ 45° into 45–60 and ≥ 60°. Agree?
+>A. Ok, do >=45 and >=60
+
+#### 4. The aerosol products at fixed θ_s (2026-12-15)
+
+Prompt 4. Figure `figs/fig_atmcorr_aerosol_thetas.png`, from
+`python fig_atmcorr.py 4`.
+
+![aerosol products at fixed θ_s](../figs/fig_atmcorr_aerosol_thetas.png)
+
+The θ_s bins are 0–30°, 30–45°, ≥ 45° and ≥ 60° (A8). The ≥ 60° bin is a
+subset of ≥ 45°, and 45–60° is given in the text. Each panel shows the
+binned medians of all matchups, of those without ABSAER, and of each scan
+zone. "Near − far" is the median at `back` < 20° minus the median at
+`back` > 50°, with bootstrap 16–84 % ranges drawn in each group.
+
+**Short answer:**
+
+- **At fixed θ_s, the trend of `angstrom` with `back` survives.** α is
+  higher near backscatter by +0.33 at θ_s 0–30° and +0.26 at 30–45°. It
+  falls with `back` in every θ_s bin (ρ = −0.16 to −0.26), with or without
+  ABSAER.
+- **`aot_865` does not rise near backscatter at fixed θ_s.** Near minus
+  far is −0.014 and −0.015. The weak trend goes the other way
+  (ρ = +0.17 and +0.11).
+
+**The counts set what can be tested.**
+
+| θ_s | matchups | near (< 20°) | far (> 50°) | median M |
+|---|---|---|---|---|
+| 0–30° | 1,284 | 362 | 252 | 2.4 |
+| 30–45° | 749 | 221 | 130 | 2.5 |
+| ≥ 45° | 697 | 7 | 223 | 3.1 |
+| 45–60° | 478 | 7 | 131 | 2.9 |
+| ≥ 60° | 219 | 0 | 92 | 3.7 |
+
+Near backscatter needs a high sun, so the near-versus-far test exists only
+for θ_s < 45°. Above 45° only the trend within 20–80° can be followed.
+
+**Near minus far at fixed θ_s:**
+
+| θ_s | Δ`aot_865` | Δ`angstrom` | ρ(`aot_865`, `back`) | ρ(`angstrom`, `back`) | ρ(`angstrom`, `back`), without ABSAER |
+|---|---|---|---|---|---|
+| 0–30° | −0.014 [−0.022, −0.009] | **+0.33 [+0.27, +0.38]** | +0.17 | −0.16 | −0.15 |
+| 30–45° | −0.015 [−0.026, −0.007] | **+0.26 [+0.21, +0.36]** | +0.11 | −0.17 | −0.18 |
+| ≥ 45° | – | – | +0.07 | −0.26 | −0.27 |
+| ≥ 60° | – | – | +0.08 | −0.18 | −0.23 |
+
+**`angstrom` against `back` at fixed θ_s, all matchups:**
+
+| `back` (°) | θ_s 0–30° | 30–45° | 45–60° | ≥ 60° |
+|---|---|---|---|---|
+| 0–10 | 0.94 | 1.03 | – | – |
+| 10–20 | 0.98 | 1.09 | – | – |
+| 20–30 | 0.94 | 1.06 | 1.06 | – |
+| 30–40 | 0.99 | 1.00 | 1.01 | 0.99 |
+| 40–50 | 0.77 | 0.89 | 0.95 | 0.51 |
+| 50–60 | 0.67 | 0.87 | 0.63 | 0.73 |
+| 60–70 | 0.58 | 0.67 | 0.72 | 0.50 |
+
+- In every θ_s bin, α holds near 1.0 out to `back` 40° and is lower beyond.
+- At θ_s 0–30° and 30–45° the fall is smooth beyond 40°.
+- At high sun it is a step between 30–40° and 40–50°.
+
+**At fixed θ_s and fixed zone the trend is still there:**
+
+- **Low edge, θ_s 0–30°:** α falls from 0.82 at `back` 40–50° to 0.67 at
+  50–60° and 0.58 at 60–70°. This is one zone, one range of θ_s, and
+  ordinary values of `aot_865` (0.09–0.11).
+- **Mid-swath, θ_s ≥ 60°:** α drops from 1.03 at `back` 30–40° to 0.49 at
+  40–50°. Inside this bin the median θ_s still differs (62° against 66°),
+  and so does θ_v (30° against 25°). A 4° change of sun is not likely to
+  halve the true α, but the bin is small (26 and 57 matchups) and it
+  mixes latitudes.
+- **High edge, θ_s 0–30°:** α is flat at 1.09 over 20–40°. This range
+  lies inside the plateau below 40°.
+
+**`aot_865` at fixed θ_s.** It varies between bins of θ_s: about 0.09 at
+0–30°, 0.07 at 30–45° and 0.05–0.06 at ≥ 45°. That is latitude and season,
+as the prompt expected. Within a bin it is flat or rises slightly with
+`back`. Nowhere is it higher near backscatter.
+
+**What this means.** The rise of α near backscatter, found within floats
+in entry 3, is not an artefact of mixing suns or air masses. It holds at
+fixed θ_s, with and without ABSAER, and inside one zone. It is still a
+correlation with the retrieval geometry: at fixed θ_s, `back` still goes
+with θ_v and the scan position. The true aerosol of a site should not
+change α by 0.3 with the viewing direction, so this points to the
+aerosol model selection depending on the geometry. That is consistent
+with NASA's V3.1 note about artifacts near backscatter.
+
+**Questions for you:** none. Prompt 5 now includes the α floor (A7).
+
+#### 5. Does the Rrs offset of a matchup follow its aerosol products? (2026-12-15)
+
+Prompt 5. Run with `python fig_atmcorr.py 5`. I made a figure,
+`figs/fig_atmcorr_aerosol_offset.png`, because it shows two things the
+correlation table does not. The ABSAER matchups carry the largest near
+offsets. And the near offset is positive even where the retrieved aerosol
+is lower than the float's far value.
+
+![Rrs offset against the aerosol](../figs/fig_atmcorr_aerosol_offset.png)
+
+**Sample.**
+
+- 54 floats have at least 3 matchups at `back` > 50°. They hold 1,141
+  matchups, of which 830 are at `back` ≤ 50°.
+- **Offset:** each matchup's Rrs(555), red continuum and Rrs(442), minus
+  the float's median at `back` > 50°. Rrs(442) is added for the blue end
+  of the steep spectrum.
+- **The aerosol is compared two ways:**
+  - as retrieved (`aot_865`, `angstrom`);
+  - relative to the same float's median at `back` > 50° (Δ`aot_865`,
+    Δα). This version takes out the site-to-site differences in aerosol.
+- **Correlations** are Spearman, over the 830 matchups at `back` ≤ 50°.
+  The reference matchups are left out, because their offsets are zero by
+  construction.
+- **"`back` fixed"** is a partial Spearman ρ: the ranks of both variables
+  are regressed on the rank of `back`. The correlations are also repeated
+  within `back` bins of 0–20°, 20–40° and 40–50°.
+
+**Short answer:**
+
+- **The offset is not explained by the retrieved aerosol.** The near
+  matchups are offset upwards even where their Δ`aot_865` is negative
+  (figure, left).
+- **Relative to its own float, a matchup with more aerosol, or a greyer
+  aerosol, has a larger red offset.** This holds at fixed `back`.
+- **The ABSAER matchups carry about a third of the near matchups and the
+  largest offsets.** Without them the near offset is smaller but still
+  there.
+
+**Correlations, all matchups at `back` < 50°** (ρ, then ρ at fixed
+`back`):
+
+| offset | `aot_865` | `angstrom` | Δ`aot_865` | Δα |
+|---|---|---|---|---|
+| Rrs(555) | +0.03 / +0.09 | +0.07 / +0.04 | +0.12 / **+0.21** | +0.01 / −0.05 |
+| red continuum | +0.11 / +0.18 | −0.10 / −0.14 | +0.22 / **+0.30** | −0.18 / **−0.24** |
+| Rrs(442) | +0.05 / +0.11 | +0.14 / +0.12 | +0.12 / +0.19 | +0.11 / +0.06 |
+
+- The retrieved values correlate weakly with the offset (|ρ| ≤ 0.18).
+- The float-relative ones correlate more strongly, and holding `back`
+  fixed makes these correlations stronger, not weaker. With n = 830, all
+  values with |ρ| ≥ 0.12 have p < 10⁻³.
+
+**Within `back` bins** (ρ; the partial ρ is within 0.03 of it in every
+bin):
+
+| `back` | n | red cont. vs Δ`aot_865` | red cont. vs Δα | Rrs(555) vs Δ`aot_865` | Rrs(442) vs Δ`aot_865` |
+|---|---|---|---|---|---|
+| 0–20° | 233 | **+0.43** | **−0.32** | +0.29 | +0.23 |
+| 20–40° | 451 | +0.25 | −0.20 | +0.20 | +0.16 |
+| 40–50° | 146 | +0.26 | −0.25 | +0.06 | +0.10 |
+
+The link is strongest near backscatter and in the red continuum.
+Rrs(555) and Rrs(442) follow Δ`aot_865` more weakly. The sign of
+Rrs(442) against Δα flips between bins (from −0.09 to +0.16), so the
+blue offset has no clear link with α.
+
+**Without ABSAER** (628 matchups at `back` < 50°), the same pattern holds:
+
+- red continuum against Δ`aot_865`: ρ = +0.26 at fixed `back`;
+- red continuum against Δα: ρ = −0.25;
+- Rrs(555) against Δ`aot_865`: ρ = +0.22.
+
+In the near bin alone: +0.32, −0.19 and +0.22. So ABSAER does not make
+the correlations.
+
+**The near offset with and without ABSAER and the α floor** (10⁻⁵ sr⁻¹;
+median and bootstrap 16–84 %):
+
+| near group | n | floats | Rrs(555) | red continuum | Rrs(442) | median `aot_865` | median α |
+|---|---|---|---|---|---|---|---|
+| all | 233 | 44 | 32 [29, 34] | 9.4 [8.4, 10.1] | 116 [107, 140] | 0.06 | 1.17 |
+| without ABSAER | 157 | 42 | 27 [26, 31] | 7.1 [6.5, 8.1] | 93 [75, 108] | 0.05 | 1.12 |
+| with ABSAER | 76 | 23 | **48 [44, 53]** | **20 [17, 23]** | **192 [174, 221]** | 0.08 | 1.28 |
+| α floor | 9 | 8 | 83 [35, 105] | 26 [11, 32] | 133 [92, 235] | 0.07 | −0.16 |
+| above the floor | 224 | 44 | 32 [28, 34] | 9.3 [8.2, 10.0] | 116 [105, 140] | 0.06 | 1.19 |
+
+- **ABSAER.** A third of the near matchups (33 %) carry it. Their offset
+  is about 1.8 times that of the rest at 555 nm, 2.8 times in the red
+  continuum and 2.1 times at 442 nm. Dropping them lowers the median near
+  offset by 16 % at 555 nm, 24 % in the red continuum and 20 % at 442 nm.
+  **Most of the offset remains without them** (27, 7 and 93 × 10⁻⁵).
+- **The same shows up in R**, over the full sample, which needs no float
+  reference. Near matchups with ABSAER have median R = 2.23, against 1.56
+  without, at the same median Argo bbp(700) (7.1 and 7.0 × 10⁻⁴ m⁻¹).
+- **The α floor (A7).** Only 9 of the 28 near floor matchups are in
+  floats with at least 3 matchups beyond 50°. Their Rrs(555) offset is
+  83 × 10⁻⁵, against 32 for the other near matchups, but the range is
+  wide (35–105) and 9 matchups decide nothing. Over all 28, R is 1.65,
+  against 1.67 for the other near matchups. But their Argo bbp(700) is
+  twice as high (1.3 × 10⁻³ against 7.0 × 10⁻⁴ m⁻¹). Under
+  R ≈ 1 + Δbb/bbp that means a larger Δbb (about 8 × 10⁻⁴ against
+  5 × 10⁻⁴), so the floor matchups may carry a larger additive error.
+  This rests on a small sample.
+
+**What this shows, and what it does not.**
+
+- **Within the near group, the sign is the one the doc proposed:** a
+  greyer aerosol (lower α relative to the float) goes with a larger red
+  offset. In the figure (lower right), most near matchups without ABSAER
+  sit at Δα of +0.3 to +0.8 with small red offsets. The largest offsets
+  sit at lower Δα. The three ABSAER floor matchups, at Δα of −1.4 to
+  −0.7, have red offsets of 26–55 × 10⁻⁵. The six floor matchups without
+  ABSAER range from −35 to +48 × 10⁻⁵.
+- **Across the groups the sign is the opposite.** The near group as a
+  whole has a higher α than the far group (entries 3–4).
+- **Two readings fit these numbers:**
+  1. The aerosol step leaves an additive error that grows with the
+     retrieved aerosol load and greyness, and grows most near
+     backscatter.
+  2. Something that brightens the scene, such as thin cloud, cloud
+     adjacency or residual glint, raises both `aot_865` and the red Rrs
+     together. MODGLINT is also more frequent near backscatter (entry 2).
+- These data cannot separate the two readings, and none of this is a
+  cause. The `l2gen` runs (prompts 7–10) can test reading 1 directly.
+
+**Questions for you:**
+
+- A9. **Should prompt 6 take the ABSAER result into the report as a
+  candidate in its own right?** ABSAER near matchups have R = 2.23 against
+  1.56 without, at the same bbp. That suggests a second `l2gen` test in
+  prompt 10: `absaer_opt = 0`. That switch is not in the draft.
+>A. Yes, include that second test
+
 ### l2gen
 
 ### Report
@@ -1079,3 +1436,88 @@ Prompt 3 was not run.
     `back` < 20°, 13.7 % at 20–50° and 10.2 % beyond 50°.
   - MODGLINT falls from 20.3 % to 8.4 % over the same groups, and HIPOL is
     found only beyond 50° (15.4 %).
+
+### 2026-12-15 (aot_865 and angstrom against back, Aerosol products prompt 3)
+
+Made `figs/fig_atmcorr_aerosol.png` and its report. Model: Opus 5.5.
+Details are in Q&A/Aerosol products entry 3. Prompt 4 was not run.
+
+- **Code:** added to `fig_atmcorr.py` the functions `load_aerosol` (which
+  checks that the cache is complete), `per_float_aer`, `aerosol_analysis`,
+  `aerosol_report` and `fig_atmcorr_aerosol`, and step 3
+  (`python fig_atmcorr.py 3`). Binning reuses `fig_red_scan.binned_boot`
+  and `zone_of`.
+- **Figure:** two rows (`aot_865`, `angstrom`) and three columns: the
+  scatter with medians per zone; the medians with and without ABSAER,
+  plus the ABSAER fraction; and the per-float near − far differences for
+  far > 50° and > 40°.
+- **Learned:**
+  - `aot_865` does not rise near backscatter. The per-float near − (> 50°)
+    difference is −0.022, with 5 of 26 floats positive.
+  - `angstrom` is higher near backscatter. The per-float difference is
+    +0.34, with 23 of 26 floats positive, at a nearly fixed θ_s (median
+    Δθ_s −6°). The trend remains without ABSAER (+0.25, 16 of 19
+    positive).
+  - The step in α at `back` 40° inside the mid-swath and high-edge zones
+    coincides with θ_s rising from 30–55° to 59–65°, so prompt 4 matters.
+  - 32 matchups sit at the α floor (−0.16), 28 of them at `back` < 20°.
+  - The median change in α has the opposite sign from the one the doc
+    proposed. The α floor has the proposed sign but covers only 5 % of
+    the near matchups.
+- **Questions:** A7 (the α floor in prompt 5) and A8 (a θ_s bin ≥ 60° in
+  prompt 4).
+
+### 2026-12-15 (Aerosol products at fixed θ_s, Aerosol products prompt 4)
+
+Read the answers to A7 and A8, and made
+`figs/fig_atmcorr_aerosol_thetas.png` and its report. Model: Opus 5.5.
+Details are in Q&A/Aerosol products entry 4.
+
+- **A7:** prompt 5 now compares the Rrs offset of the near matchups at the
+  α floor with the other near matchups.
+- **A8:** I read "do ≥ 45 and ≥ 60" as keeping ≥ 45° and adding ≥ 60° as
+  an overlapping panel. 45–60° is reported in the text. Prompt 4's text
+  was updated to match.
+- **Code:** added `THETA_S_BINS`, `thetas_analysis`, `thetas_report`,
+  `fig_atmcorr_aerosol_thetas` and step 4 (`python fig_atmcorr.py 4`).
+  The curve without ABSAER is now purple in both figures; it was green,
+  the same colour as the high-edge zone.
+- **Learned:**
+  - Near backscatter exists only at θ_s < 45° (7 near matchups above).
+  - At θ_s 0–30° and 30–45°, α near minus far (> 50°) is +0.33 and +0.26.
+    `aot_865` near minus far is −0.014 and −0.015.
+  - α falls with `back` in every θ_s bin and in the low-edge zone at fixed
+    θ_s (0.82 to 0.58 over `back` 40–70°).
+  - `aot_865` changes with θ_s (latitude and season), but not upwards
+    near backscatter.
+  - The rise of α near backscatter is not explained by θ_s or air mass. It
+    remains tied to `back`, θ_v and the scan position, which this test
+    cannot separate.
+
+### 2026-12-15 (Rrs offset against the aerosol products, Aerosol products prompt 5)
+
+Correlated the per-matchup Rrs offset with the aerosol products, at fixed
+`back`, with and without ABSAER, and for the α floor. Model: Opus 5.5.
+Details are in Q&A/Aerosol products entry 5.
+
+- **Code:** added to `fig_atmcorr.py` the functions `offset_table`,
+  `partial_spearman`, `offset_analysis`, `offset_report` and
+  `fig_atmcorr_aerosol_offset`, and step 5 (`python fig_atmcorr.py 5`).
+- **Figure:** `figs/fig_atmcorr_aerosol_offset.png`, made because it shows
+  that the ABSAER matchups carry the largest near offsets, and that the
+  near offset stays positive where Δ`aot_865` < 0.
+- **Learned:**
+  - The retrieved `aot_865` and `angstrom` correlate weakly with the
+    offset (|ρ| ≤ 0.18).
+  - Relative to the float's far median, Δ`aot_865` correlates with the
+    red-continuum offset (ρ = +0.30 at fixed `back`; +0.43 within
+    `back` < 20°), and Δα anti-correlates with it (−0.24; −0.32). The
+    pattern survives without ABSAER.
+  - ABSAER near matchups (33 %) have 1.8–2.8 times the offset of the rest.
+    Dropping them lowers the median near offset by 16–24 %. Near R is 2.23
+    with ABSAER and 1.56 without, at the same Argo bbp.
+  - The α floor has only 9 near matchups in the float-referenced sample,
+    which is too few to conclude.
+  - Within the near group the sign is the proposed one (greyer aerosol,
+    larger offset); across the groups it is the opposite.
+- **Question:** A9 (add `absaer_opt = 0` to prompt 10).
