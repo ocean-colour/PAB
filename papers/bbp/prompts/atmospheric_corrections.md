@@ -1324,6 +1324,141 @@ prompt 7 (`l2gen`) is next.
 
 ### l2gen
 
+#### 1. `l2gen` on pair 33/32: first session (2026-12-16)
+
+Prompt 7. **Not finished.** `getanc` cannot reach NASA's ancillary server
+from this Mac, so there is no baseline yet. Everything that does not need
+the ancillary files is done.
+
+**What is done:**
+
+- **The driver.** `papers/bbp/Analysis/py/l2gen_run.py` has the steps
+  `download`, `getanc`, `run` and `compare`
+  (`python l2gen_run.py <step> <wmo> <cycle> [run]`). Each run writes
+  `runs/<run>/l2gen.par`, `l2.nc` and `l2gen.log` under
+  `$PAB_DATA_DIR/scrutinize/<wmo>_<cycle>/`.
+- **Downloads.** The L1B and the NASA L2 of both cycles are on disk:
+  `3902641_33/l1b/PACE_OCI.20250622T112257.L1B.V3.nc` (1.81 GB),
+  `3902641_32/l1b/PACE_OCI.20250621T104744.L1B.V3.nc`, and both
+  `nasa/…L2.OC_AOP.V3_2.nc`. Each L1B took under a minute.
+- **The par file.** It holds `suite=AOP` (the suite of the NASA file),
+  `proc_uncertainty=1`, the `l2prod` of the NASA file plus `l2_flags`, and a
+  box of 101 × 101 pixels centred on the fitted pixel (`sline/eline/
+  spixl/epixl`, 1-based).
+- **The options match NASA's.** I compared the 47 options in our
+  `msl12_defaults.par` with the 260 that NASA's L2 records in
+  `processing_control/input_parameters`. They differ only in formatting
+  (brackets and decimals). The gains file is the same
+  (`oci_gains_v3.2_20260501.nc`). NASA's software was
+  `l2gen 10.1.0-V2026.2`; ours is `10.3.0-V2026.4`.
+- **`l2gen` runs on this Mac.** A box of 101 × 101 pixels takes 12 s
+  (14 scans/s). The output grid matches the NASA grid exactly
+  (|Δlat|, |Δlon| = 0 over the box), so the fitted pixel is at the same
+  place in both files.
+
+**The pair's own offset** (NASA L2, from the cache; cycle 33 minus
+cycle 32):
+
+| λ (nm) | 33 − 32 (10⁻⁵ sr⁻¹) | its 1σ (10⁻⁵) | implied Δbb (10⁻⁴ m⁻¹) | sample near − far | sample mid − low |
+|---|---|---|---|---|---|
+| 413 | 223 | 71 | 12.1 | | |
+| 442 | 182 | 50 | 8.4 | 129 | 56 |
+| 490 | 121 | 29 | 5.2 | | |
+| 555 | 72 | 14 | 7.5 | 31 | 26 |
+| 586 | 59 | 12 | 12.3 | | |
+| 620 | 42 | 13 | 23.2 | 16 | 10 |
+| 672 | 28 | 12 | 26.3 | 6.0 | 5 |
+| red continuum | 34 | | | 4–6 | |
+
+| power-law index | this pair | sample near − far | sample mid − low |
+|---|---|---|---|
+| 413–586 nm | −3.8 ± 0.3 | −6.1 ± 0.1 | −3.4 ± 0.2 |
+| 413–672 nm | −4.1 ± 0.2 | −6.5 ± 0.1 | −4.7 ± 0.2 |
+
+- **This pair's offset is 1.4–6 times the sample's.** The factor is 1.4 at
+  442 nm, 2.3 at 555 nm and 5–6 in the red continuum. Its index over
+  413–586 nm (−3.8) is close to the mid − low sample (−3.4), and flatter
+  than the near − far sample (−6.1).
+- **Its implied Δbb is not flat.** It is 5–8 × 10⁻⁴ m⁻¹ from 442 to
+  555 nm, and rises to 2.3–2.6 × 10⁻³ in the red. Argo bbp(700) here is
+  6 × 10⁻⁴ m⁻¹. So in the red the offset is larger than a flat extra
+  backscatter would give. This is the excess that made R = 3.63.
+- The 1σ above is from the two spectra's uncertainties in the fit
+  chains, added in quadrature.
+
+**The problem: `getanc` cannot reach `oceandata.sci.gsfc.nasa.gov`.**
+
+- `getanc` asks
+  `https://oceandata.sci.gsfc.nasa.gov/api/anc_data_api/?filename=<L1B>`
+  for the ancillary files and times out.
+- From this Mac, on 16 December at 00:10 PST, `oceandata.sci.gsfc.nasa.gov`
+  and `oceancolor.gsfc.nasa.gov` time out on ports 80 and 443, inside and
+  outside the Claude sandbox. The Earthdata hosts
+  (`obdaac-tea.earthdatacloud.nasa.gov`, `urs.earthdata.nasa.gov`) and the
+  wider internet answer.
+- I cannot tell whether this is an outage at GSFC or a block on this
+  network.
+- **The files NASA used:**
+  - OBPG's reformatted MERRA-2 files: `GMAO_MERRA2.<time>.MET.nc`,
+    `.PROFILE.nc` and `.AER.nc`;
+  - the CMC 0.1° SST and ice file.
+- **The cloud catalogue does not have the MERRA-2 files.** I searched CMR
+  under the OB.DAAC providers and found none. The CMC SST is in PO.DAAC
+  (`CMC0.1deg-CMC-L4-GLOB-v3.0`).
+- **A background loop retries `getanc` for both cycles every 10 min, for
+  up to 3 h.**
+
+**A test run with climatology (not a baseline).** To check the
+processing, I ran `l2gen` without the ancillary par file (run
+`clim_test`). It then uses its climatologies for met, ozone and aerosol.
+
+| at the fitted pixel | cycle 33, ours − NASA (10⁻⁵ sr⁻¹) | cycle 32, ours − NASA |
+|---|---|---|
+| 442 nm | −18.6 | −1.8 |
+| 555 nm | −13.6 | −2.0 |
+| 620 nm | −10.4 | −1.6 |
+| 672 nm | −6.6 | −1.0 |
+| `aot_865` | 0.055 (NASA 0.047) | 0.078 (NASA 0.075) |
+| `angstrom` | 1.24 (NASA 1.21) | 1.22 (NASA 1.21) |
+| `l2_flags` | PRODWARN (NASA: PRODWARN, ABSAER) | PRODWARN (NASA: PRODWARN, ABSAER) |
+
+- As expected, this run does not reproduce the L2. Cycle 33 changes about
+  ten times more than cycle 32.
+- **The pair's offset survives the change of all the ancillary inputs.**
+  With climatology, 33 − 32 is 166, 61, 33 and 22 × 10⁻⁵ sr⁻¹ at 442, 555,
+  620 and 672 nm. With NASA's inputs it is 182, 72, 42 and 28. That is
+  80–90 % of the offset. This is only a hint, not a test, and the
+  baseline must come first.
+- **ABSAER disappears without the MERRA-2 aerosol file**, at both pixels.
+  The absorbing-aerosol test (`absaer_opt=2`) uses it.
+
+**Commands that worked:**
+
+```
+cd papers/bbp/Analysis/py
+python l2gen_run.py download 3902641 33     # L1B (CMR lookup) and NASA L2
+python l2gen_run.py run 3902641 33 <run>     # writes runs/<run>/l2gen.par
+python l2gen_run.py compare 3902641 33 <run>
+# or, by hand, in bash:
+source papers/bbp/ocssw_env.sh
+cd $PAB_DATA_DIR/scrutinize/3902641_33/runs/<run> && l2gen par=l2gen.par
+```
+
+**Next, once `getanc` works:**
+
+1. Run the baseline with NASA's ancillary files for both cycles.
+2. Check it against the 2 × 10⁻⁶ quantization and the 10 % rule.
+3. Make the difference spectrum beside the pair's offset.
+
+**Questions for you:**
+
+- L1. **If the GSFC server stays unreachable**, can you check from another
+  network (or the Linux machine) whether `oceandata.sci.gsfc.nasa.gov`
+  answers? If it does, the files can be fetched there and copied into
+  `$OCSSWROOT/var/anc/<year>/<doy>/`. I need the files named above for
+  20250621 and 20250622.
+>A.
+
 ### Report
 
 ## Logs
@@ -1603,3 +1738,27 @@ Details are in Q&A/Aerosol products entry 6.
   which depends on phase functions near backscatter.
 - **Edited `additive_offset_report.md`:** removed "(not yet written)" from
   its Files row.
+
+### 2026-12-16 (l2gen on pair 33/32, first session; blocked on getanc, l2gen prompt 7)
+
+Started prompt 7. Model: Opus 5.5. Details are in Q&A/l2gen entry 1. Not
+finished: no baseline yet.
+
+- **Code:** new driver `papers/bbp/Analysis/py/l2gen_run.py`, with the
+  steps `download`, `getanc`, `run` and `compare`.
+- **Downloaded** the L1B and NASA L2 of cycles 33 and 32 into
+  `$PAB_DATA_DIR/scrutinize/3902641_{33,32}/`.
+- **Checked:** NASA's recorded `l2gen` options against our defaults (they
+  match). `l2gen` runs on this Mac at 14 scans/s, and its output grid
+  matches the NASA grid exactly.
+- **Measured** the pair's own offset from the cached NASA spectra: 182,
+  72, 42 and 28 × 10⁻⁵ sr⁻¹ at 442, 555, 620 and 672 nm; red continuum
+  34; index −3.8 (413–586 nm). The implied Δbb is 5–8 × 10⁻⁴ m⁻¹ in the
+  blue-green and rises to 2.3–2.6 × 10⁻³ in the red.
+- **Blocked:** `getanc` times out on `oceandata.sci.gsfc.nasa.gov`. That
+  host and `oceancolor.gsfc.nasa.gov` do not answer from this Mac, inside
+  or outside the sandbox; the Earthdata hosts do. The reformatted MERRA-2
+  files are not in CMR. A background loop retries every 10 min for 3 h.
+- **A climatology test run** (not a baseline) keeps 80–90 % of the pair's
+  offset, and drops ABSAER at both pixels.
+- **Question:** L1 (fetch the ancillary files from another network).
