@@ -256,11 +256,15 @@ with the results of prompts 1–3. Do not edit `red_scan_report.md`.
 1. I wish to continue the analysis in a new prompt doc.  We will call it
 `atmospheric_corrections.md`.  Create that doc and model it after this one.
 Include Context, code instructions etc.  Add the prompts that were not
-executed here in that doc.  Modify them according to the new `additive_offset_report.md`
-as need be.
+executed here in that doc.  Modify them according to the new 
+`additive_offset_report.md` report as need be.
+I will then execute those prompts in the new doc.
 Use Fable.  Log your work.
 
 ### Aerosol products
+
+**Moved.** Prompt 5 was not executed here. It is continued, with changes, as prompt 1 in
+`atmospheric_corrections.md`. Run it there.
 
 5. Do the aerosol products retrieved by NASA change with `back`? Over the
 open ocean the true aerosol should not know where the sensor is.
@@ -287,6 +291,9 @@ open ocean the true aerosol should not know where the sensor is.
    Use Opus 5.5. Log your work
 
 ### l2gen
+
+**Moved.** Prompts 6–8 were not executed here. They are continued, with changes, as prompts 2–4 in
+`atmospheric_corrections.md`. Run them there.
 
 6. Get `l2gen` running on the first pair and reproduce the NASA L2. The
 pair is float 3902641 cycles 33 (mid-swath, `iy` 779, `back` 6°, R = 3.63)
@@ -1050,3 +1057,19 @@ Applied the answers to Q10 and Q11 and updated the report. Model: Opus 5.5.
     and quotes the first, with the second as the upper end.
   - §2, §6 and the Summary point to Deferred for g.
   - The header notes the revision.
+
+### 2026-12-15 (Next prompt doc prompt 1: atmospheric_corrections.md)
+
+Created `papers/bbp/prompts/atmospheric_corrections.md`, modelled on this
+doc. Nothing was run. Model: Fable 5.2.
+
+- **Moved:** prompts 5–8 (aerosol products and `l2gen`) were not executed
+  here. They are prompts 1–4 of the new doc, revised to follow
+  `additive_offset_report.md`. A note under each section here points to
+  the new doc.
+- **Added there:** a prompt 5 that fills §9 of the report; prompt 1 fills
+  §8. This closes the open item from Prep prompt 1 (prompts 5–8 did not say
+  to add their results to the report).
+- **Carried over:** the Deferred list, plus more `l2gen` pairs and the blue
+  excess of the near − far offset.
+- **Open:** seven questions in the new doc's Q&A/Prep (P1–P7).
