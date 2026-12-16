@@ -429,4 +429,4 @@ directly. It splits the group into `back` bins and subtracts the
 | per-matchup table and spectra | `$PAB_DATA_DIR/scrutinize/red_scan_v2.1_620-680.csv` and `…_spectra.npz` |
 | earlier report (scan dependence, gas bands) | `papers/bbp/Analysis/red_scan_report.md` |
 | discussion and logs | `papers/bbp/prompts/additive_offset.md` (Q&A/Offset figures 1–5) |
-| follow-up: aerosol products and `l2gen` runs | `papers/bbp/Analysis/atmospheric_corrections_report.md` (not yet written), from `papers/bbp/prompts/atmospheric_corrections.md` |
+| follow-up: aerosol products and `l2gen` runs | `papers/bbp/Analysis/atmospheric_corrections_report.md`, from `papers/bbp/prompts/atmospheric_corrections.md` |

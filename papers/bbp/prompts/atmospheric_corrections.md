@@ -444,6 +444,10 @@ cycle. Run every switch on both pairs (33/32 and 41/40).
        near-surface value, if this version exposes that (the V3.1 change);
      - then a fixed, simple aerosol (one model, fixed `aot`), to see how
        much of the offset any aerosol choice can move.
+     - then `absaer_opt = 0`, which turns off the absorbing-aerosol test
+       (Q&A/Aerosol products A9). Both cycles of pair 33/32 carry the
+       ABSAER flag at the fitted pixel; neither cycle of pair 41/40 does.
+       So pair 41/40 is a control: the switch should change little there.
    - **Then** `pol_opt = 0`.
    - **Then** `brdf_opt = 0`. The report disfavours the BRDF normalization,
      so this is a control. State beforehand what it should do (a change
@@ -1267,6 +1271,57 @@ median and bootstrap 16–84 %):
   prompt 10: `absaer_opt = 0`. That switch is not in the draft.
 >A. Yes, include that second test
 
+#### 6. The sign, and the new report (2026-12-15)
+
+Prompt 6. Started `papers/bbp/Analysis/atmospheric_corrections_report.md`
+and wrote its sections 1–6. §7 (`l2gen`) is a placeholder.
+
+**The sign.** The data do not show the proposed sign (too low an α near
+backscatter), except in the 5 % of near matchups at the α floor.
+
+| quantity, near minus far (> 50°) | within floats | at θ_s 0–30° | at θ_s 30–45° |
+|---|---|---|---|
+| τ_a(865) | −0.022 [−0.026, −0.011] (5 of 26 > 0) | −0.014 | −0.015 |
+| α | **+0.34 [+0.24, +0.46]** (23 of 26 > 0) | +0.33 | +0.26 |
+| implied τ_a(443) = τ_a(865)·(865/443)^α | −0.013 [−0.027, −0.005] (7 of 26 > 0) | −0.009 | −0.004 |
+
+- **The new number is the implied τ_a(443).** I computed it for this
+  prompt. Near backscatter the retrieval carries slightly less aerosol
+  optical thickness in the blue (about 9 % less), and about 30 % less at
+  865 nm. The deficit is therefore less steep than the aerosol, not
+  steeper.
+- **Within the near group the proposed sign does appear.** A greyer
+  aerosol, relative to the float, goes with a larger red offset
+  (ρ = −0.32; entry 5).
+- **The report explains why the products cannot settle the sign.**
+  `l2gen` carries the NIR aerosol reflectance to the blue with the models'
+  spectral ratio ε(λ, 870) at the pixel's geometry, and near backscatter
+  ε depends on phase functions that α does not describe. An Rrs excess in
+  the blue means ε(443, 870) was too small. Across models a higher α
+  usually means a larger ε, which points the wrong way, but only the
+  budget runs (prompts 8–9) can show ε at the fitted pixel.
+
+**Other changes:**
+
+- **A9 (yes):** prompt 10 now includes `absaer_opt = 0`. Both cycles of
+  pair 33/32 carry ABSAER at the fitted pixel (`l2_flags` = PRODWARN,
+  ABSAER). Neither cycle of pair 41/40 does (PRODWARN only), so 41/40 is
+  a control.
+- **The retrieved aerosol of the two pairs:**
+
+  | cycle | `back` | τ_a(865) | α |
+  |---|---|---|---|
+  | 33 | 6° | 0.047 | 1.21 |
+  | 32 | 46° | 0.075 | 1.21 |
+  | 41 | 18° | 0.046 | 1.38 |
+  | 40 | 55° | 0.034 | 1.20 |
+
+- `additive_offset_report.md`: the Files row now points to the new report
+  without "(not yet written)".
+
+**Questions for you:** none. The report is ready for you to read, and
+prompt 7 (`l2gen`) is next.
+
 ### l2gen
 
 ### Report
@@ -1521,3 +1576,30 @@ Details are in Q&A/Aerosol products entry 5.
   - Within the near group the sign is the proposed one (greyer aerosol,
     larger offset); across the groups it is the opposite.
 - **Question:** A9 (add `absaer_opt = 0` to prompt 10).
+
+### 2026-12-15 (The sign, and the new report, Aerosol products prompt 6)
+
+Read the answer to A9, stated the sign, and started
+`papers/bbp/Analysis/atmospheric_corrections_report.md`. Model: Opus 5.5.
+Details are in Q&A/Aerosol products entry 6.
+
+- **A9:** added `absaer_opt = 0` to the aerosol switches of prompt 10, with
+  pair 41/40 (no ABSAER at the fitted pixel) as its control.
+- **Report:** a header, a Summary, and these sections:
+  - §1 sample;
+  - §2 what the L2 file holds, and the flags;
+  - §3 the aerosol products against `back` (figure 1);
+  - §4 at fixed θ_s (figure 2);
+  - §5 the Rrs offset against the aerosol (figure 3);
+  - §6 the sign;
+  - §7 an `l2gen` placeholder;
+  - a Files table.
+- **New number:** the τ_a(443) implied by τ_a(865) and α. Within floats it
+  is lower near backscatter by 0.013 (7 of 26 floats positive).
+- **Learned:** the median sign is the opposite of the proposed one (α
+  higher near backscatter). The proposed sign appears only within the near
+  group and at the α floor. The products alone cannot fix the sign,
+  because `l2gen` carries the NIR reflectance to the blue with ε(λ, 870),
+  which depends on phase functions near backscatter.
+- **Edited `additive_offset_report.md`:** removed "(not yet written)" from
+  its Files row.
