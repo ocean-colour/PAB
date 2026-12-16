@@ -17,7 +17,7 @@ We test this in two ways:
 
 1. Read the aerosol products NASA retrieved, and ask whether they change
    with the sun–view geometry.
-2. Run `l2gen` ourselves on one pair of matchups, reproduce the NASA L2,
+2. Run `l2gen` ourselves on two pairs of matchups, reproduce the NASA L2,
    and switch one step of the correction at a time.
 
 ## Context
@@ -37,8 +37,9 @@ Earlier work, to read before starting:
 
 - `papers/bbp/Analysis/additive_offset_report.md`: the report on the
   additive offset. It has all the figures, tables and equations this doc
-  builds on. Its §8 (aerosol products) and §9 (`l2gen`) are empty and are
-  filled by this doc.
+  builds on. The results of this doc do not go into it. They go into a
+  new report, `papers/bbp/Analysis/atmospheric_corrections_report.md`
+  (Q&A/Prep P6).
 - `papers/bbp/prompts/additive_offset.md`: the prompt doc that produced it.
   This doc continues from its unexecuted prompts 5–8.
 - `papers/bbp/Analysis/red_scan_report.md`: the earlier report on the scan
@@ -204,57 +205,126 @@ Use **all Argo bbp(700) values** unless a prompt says otherwise.
 
 1. Thanks for this prompt doc.  I have read it and I have answered the
 questions posed in the Q&A/Prep section.  Please read my responses and
-modify the prompts as needed.
+modify the prompts as needed. Also,
+please split the "Aerosol products" prompt into a series of short prompts.
+I will then execute them one by one.
 Use Fable.  Log your work.
 
 ### Aerosol products
 
-1. Do the aerosol products retrieved by NASA change with `back`? Over the
-open ocean the true aerosol should not know where the sensor is.
+Prompts 1–6 answer one question: do the aerosol products retrieved by NASA
+change with `back`? Over the open ocean the true aerosol should not know
+where the sensor is.
 
-   - **First, before any bulk read:** open one L2 AOP granule of the sample
-     (its URL is `granules.data_url` in `pab.db`) and list the variables it
-     holds besides Rrs. I expect `aot_865` and `angstrom`; say what else is
-     there (for example `avw`, `nflh`, `chlor_a`, wind or humidity). This
-     Mac is outside the AWS region, so `pab.pace.cloud.open_s3` may not
-     apply; try a lazy remote read through `earthaccess` and time reading
-     one pixel. Report the variables, the time per granule and the bytes
-     transferred in Q&A/Aerosol products, and **stop for my go-ahead**.
-   - **Then** (after my answer) extract the available aerosol variables at
-     the fitted pixel (`ix`, `iy`) for a subset of a few hundred matchups:
-     every matchup of the 34 floats that have at least 3 near and 3 far,
-     then a random draw from the rest, balanced between `back` < 20°,
-     20–50° and > 50°. Cache the table under `$PAB_DATA_DIR/scrutinize/`.
+The code for these prompts goes in `Analysis/py/fig_atmcorr.py`. The
+results go in the new report,
+`papers/bbp/Analysis/atmospheric_corrections_report.md` (prompt 6).
+
+1. Inventory one L2 AOP granule, before any bulk read.
+
+   - Open one L2 AOP granule of the sample. Its URL is `granules.data_url`
+     in `pab.db`.
+   - List the variables it holds besides Rrs. I expect `aot_865` and
+     `angstrom`; say what else is there (for example `avw`, `nflh`,
+     `chlor_a`, wind or humidity).
+   - This Mac is outside the AWS region, so `pab.pace.cloud.open_s3` may
+     not apply. Try a lazy remote read through `earthaccess` and time
+     reading one pixel.
+   - Report the variables, the time per granule and the bytes transferred
+     in Q&A/Aerosol products. Estimate the time for 300 and for all 2,730
+     matchups.
+   - Do not extract anything else. I will answer before prompt 2.
+
+   Use Opus 5.5. Log your work
+
+2. Extract the aerosol variables at the fitted pixel for a subset of
+matchups. Read my answers to prompt 1 in Q&A/Aerosol products first.
+Modify this prompt as needed.
+
+   - **Variables:** `aot_865`, `angstrom` and whatever else prompt 1 found
+     and I asked for.
+   - **Pixel:** the fitted pixel (`ix`, `iy`) of each matchup.
+   - **Subset, a few hundred matchups:** every matchup of the 34 floats
+     that have at least 3 near and 3 far. Then a random draw from the
+     rest, balanced between `back` < 20°, 20–50° and > 50°. Fix the random
+     seed.
+   - **Cache** the table under `$PAB_DATA_DIR/scrutinize/`, keyed by
+     `matchup_id`, so a later run can add matchups without re-reading.
+   - **Report** the number of matchups and floats per `back` group, and
+     how many pixels have no aerosol retrieval.
+
+   Use Opus 5.5. Log your work
+
+3. Plot the aerosol products against `back`.
+
+   - **Sample:** every matchup of the sample, from the cache of prompt 2
+     extended to all 2,730 (Q&A/Aerosol products A6). Check first that
+     the cache holds them all and say how many failed.
    - **Figure, `figs/fig_atmcorr_aerosol.png`:** `aot_865` and `angstrom`
-     against `back`, with binned medians per zone. Use `back` bins of 10°
-     over the full range, not only near and far, because the far group is
-     not clean at 40–50°. Add the per-float differences, near minus
-     `back` > 50°, and also near minus `back` > 40° for comparison with
-     the report.
-   - **Control for the sun and the air mass.** The true aerosol can vary
-     with latitude and season, which also set θ_s. Repeat the binned
-     medians within θ_s bins of 0–30, 30–45 and ≥ 45°, and say whether a
-     trend with `back` survives at fixed θ_s.
-   - **Per-matchup offset.** For floats with at least 3 matchups at
-     `back` > 50°, define each matchup's offset as its Rrs(555) and red
-     continuum minus the float's median at `back` > 50°. Report whether
-     that offset correlates with `aot_865` or `angstrom`, and whether the
-     correlation survives when `back` is held fixed (partial correlation,
-     or within `back` bins).
-   - **State the sign that would explain the offset.** An Rrs that is too
-     high means too little aerosol radiance was removed. Because the offset
+     against `back`, with binned medians per zone.
+   - **Bins:** 10° in `back` over the full range, not only near and far,
+     because the far group is not clean at 40–50°.
+   - **Per-float differences:** near minus `back` > 50°. This is the
+     reference for this doc (Q&A/Prep P2). Also show near minus
+     `back` > 40°, for comparison with the report.
+   - **Split by ABSAER** (Q&A/Aerosol products A5). Repeat the binned
+     medians for the matchups with and without the ABSAER flag, and give
+     the fraction with ABSAER in each `back` bin. Say whether a trend with
+     `back` remains without ABSAER.
+   - **Report** the binned medians with their bootstrap errors, the median
+     per-float differences, and the number of floats in each.
+
+   Use Opus 5.5. Log your work
+
+4. Control for the sun and the air mass. The true aerosol can vary with
+latitude and season, which also set θ_s.
+
+   - Repeat the binned medians of prompt 3 within θ_s bins of 0–30, 30–45
+     and ≥ 45°.
+   - Add this as a second figure, `figs/fig_atmcorr_aerosol_thetas.png`.
+   - Say whether a trend with `back` survives at fixed θ_s, for `aot_865`
+     and for `angstrom`.
+
+   Use Opus 5.5. Log your work
+
+5. Does the Rrs offset of a matchup follow its aerosol products?
+
+   - **Sample:** floats with at least 3 matchups at `back` > 50°.
+   - **Per-matchup offset:** the matchup's Rrs(555) and red continuum,
+     minus the float's median of each at `back` > 50°.
+   - **Report** whether the offset correlates with `aot_865` or
+     `angstrom`.
+   - **Then hold `back` fixed** (a partial correlation, or within `back`
+     bins) and say whether the correlation survives.
+   - **Drop the ABSAER matchups** (Q&A/Aerosol products A5) and repeat.
+     Also report the median offset near backscatter with and without
+     them, to see how much of the offset sits in the ABSAER pixels.
+   - Add a figure only if it shows something the numbers do not:
+     `figs/fig_atmcorr_aerosol_offset.png`.
+
+   Use Opus 5.5. Log your work
+
+6. State the sign, and write up prompts 1–5.
+
+   - **The sign that would explain the offset.** An Rrs that is too high
+     means too little aerosol radiance was removed. Because the offset
      rises steeply to the blue, the more likely fault is the spectral slope
      of the aerosol (too low an Ångström exponent near backscatter), not
      its amount at 865 nm. Say whether the data show that sign. Do not
      claim a cause from a correlation.
-   - **Write the result** into §8 of `additive_offset_report.md`, with the
-     figure and its key numbers.
+   - **Start the new report,**
+     `papers/bbp/Analysis/atmospheric_corrections_report.md`. Follow the
+     layout of `additive_offset_report.md`: a header with the date, a
+     Summary, numbered sections and a Files table.
+   - **Write its "Aerosol products" section** with the figures of prompts
+     3–5 and their key numbers.
+   - Leave a placeholder for the `l2gen` sections (prompt 11).
 
    Use Opus 5.5. Log your work
 
 ### l2gen
 
-2. Get `l2gen` running on the first pair and reproduce the NASA L2. The
+7. Get `l2gen` running on the first pair and reproduce the NASA L2. The
 pair is float 3902641 cycles 33 (mid-swath, `iy` 779, `back` 6°, R = 3.63)
 and 32 (low edge, `iy` 236, `back` 46°, R = 0.92), one day apart with Argo
 bbp(700) equal to 5 %. Their L2 granules are
@@ -268,30 +338,35 @@ bbp(700) equal to 5 %. Their L2 granules are
      the ancillary files with `getanc`.
    - Run `l2gen` with the OCI defaults on a subset of about 100 × 100
      pixels around the fitted pixel.
-   - **Check:** Rrs(λ) at the fitted pixel against the NASA L2, band by
-     band. Report the largest difference. Do not go on until it reproduces
-     to within the L2 quantization (2 × 10⁻⁶ sr⁻¹), or you can say why not.
-   - **If it does not reproduce exactly:** our OCSSW is V2026.4 and the
-     NASA L2 is processing version V3.2, so the code, tables or ancillary
-     data may differ. Report the difference spectrum and compare it with
-     the pair's own offset (next bullet). Then stop for my decision.
    - **Measure the pair's own offset** from the NASA L2 spectra already in
      the cache: Rrs(cycle 33) − Rrs(cycle 32) at every band, its power-law
      index over the gas-free bands, and its implied Δbb(λ)
      (`fig_offset.implied_dbb`, with cycle 32 as the reference). Compare
      them with the two sample spectra in "What we know so far". This pair's
-     difference, not the sample median, is what prompts 3 and 4 must
+     difference, not the sample median, is what prompts 8 and 10 must
      explain.
+   - **Check:** Rrs(λ) at the fitted pixel against the NASA L2, band by
+     band, for both cycles. Report the largest difference.
+   - **Acceptance (Q&A/Prep P3).** Our OCSSW is V2026.4 and the NASA L2 is
+     processing version V3.2, so the code, tables or ancillary data may
+     differ.
+     - If the run reproduces the L2 to within its quantization
+       (2 × 10⁻⁶ sr⁻¹), go on.
+     - If not, accept it when the difference is below 10 % of the pair's
+       offset at every band and smooth in wavelength. Report the difference
+       spectrum beside the pair's offset, and go on.
+     - Otherwise report the difference spectrum, say what you think
+       differs, and stop for my decision.
    - **Note one limit of the pair:** cycle 32 sits at `back` 46°, inside
      the 40–50° range where the far group still carries part of the
      offset. The pair's difference may therefore understate the full
-     offset.
+     offset. The second pair (prompt 9) has its reference at 55°.
    - This may take more than one session. Write the problems you hit, and
      the commands that worked, in Q&A/l2gen.
 
    Use Opus 5.5. Log your work
 
-3. Rerun the baseline of prompt 2 with the intermediate products written
+8. Rerun the baseline of prompt 7 with the intermediate products written
 out, for both cycles, and compare the two geometries.
 
    - **Add to the output:** the TOA reflectance, the Rayleigh, aerosol and
@@ -306,7 +381,7 @@ out, for both cycles, and compare the two geometries.
    - **Figure, `figs/fig_atmcorr_budget_3902641.png`:** for each cycle, the
      spectra of each term at the fitted pixel, expressed in the same
      reflectance units as Rrs so they can be compared with the pair's
-     offset from prompt 2. State the conversion used, and check it by
+     offset from prompt 7. State the conversion used, and check it by
      rebuilding Rrs from the terms.
    - **Second panel: the difference between the cycles.** For each term,
      cycle 33 minus cycle 32 in Rrs units, with the pair's Rrs offset
@@ -326,15 +401,41 @@ out, for both cycles, and compare the two geometries.
      - the BRDF factor of each cycle. The report disfavours a
        multiplicative cause, so say how large the BRDF factor's difference
        is as a fraction of Rrs, and whether it could matter at all.
+   - Write the code so the pair is an argument. Prompt 9 reuses it.
 
    Use Opus 5.5. Log your work
 
-4. Draft, to be revised after prompt 3: switch one thing at a time and
-see which removes the difference between cycles 33 and 32.
+9. Repeat prompts 7 and 8 for a second pair (Q&A/Prep P5). The pair is
+float 3902641 cycles 41 (mid-swath, `ix` 1316, `iy` 557, `back` 18°,
+R = 2.60) and 40 (low edge, `ix` 1473, `iy` 131, `back` 55°, R = 0.62),
+one day apart with Argo bbp(700) equal to 1 %. Their L2 granules are
+`PACE_OCI.20250630T110938.L2.OC_AOP.V3_2.nc` and
+`PACE_OCI.20250629T103426.L2.OC_AOP.V3_2.nc`.
+
+   - Download, run and check as in prompt 7, into
+     `$PAB_DATA_DIR/scrutinize/3902641_41/` and `.../3902641_40/`. The two
+     L1B granules are about 1.9 GB each. Use the same acceptance rule.
+   - Measure this pair's own offset, its power-law index and its implied
+     Δbb(λ), with cycle 40 as the reference.
+   - Make the budget figure of prompt 8 for this pair,
+     `figs/fig_atmcorr_budget_3902641_41_40.png`, and the same report
+     items.
+   - **Compare the two pairs.** This pair's reference is clean
+     (`back` 55°), but its near cycle sits at `back` 18°, where the offset
+     is weaker than at 6°. Say whether the two offsets differ in size and
+     shape as "What we know so far" predicts.
+   - Say which terms of the budget differ between the cycles in both
+     pairs, and which in only one.
+
+   Use Opus 5.5. Log your work
+
+10. Draft, to be revised after prompts 8 and 9: switch one thing at a time
+and see which removes the difference between the mid-swath and the edge
+cycle. Run every switch on both pairs (33/32 and 41/40).
 
    - **Aerosol first:**
      - fix the aerosol model pair and mixing ratio to those chosen for the
-       other cycle;
+       other cycle of the pair;
      - then change the humidity used for model selection back to the
        near-surface value, if this version exposes that (the V3.1 change);
      - then a fixed, simple aerosol (one model, fixed `aot`), to see how
@@ -342,30 +443,41 @@ see which removes the difference between cycles 33 and 32.
    - **Then** `pol_opt = 0`.
    - **Then** `brdf_opt = 0`. The report disfavours the BRDF normalization,
      so this is a control. State beforehand what it should do (a change
-     proportional to Rrs), and say whether it did.
-   - **For each run report:**
+     proportional to Rrs), and say whether it did. We may try other BRDF
+     models later (Q&A/Prep P4), so keep the BRDF option an argument.
+   - **For each run and each pair report:**
      - Rrs(λ) at the fitted pixel for both cycles;
      - the change in their difference, in sr⁻¹ and as a fraction of the
        pair's offset, at 442, 555, 620 and 672 nm;
      - the implied Δbb(λ) of what remains;
      - which of the four requirements in "What an explanation must
        reproduce" the switch meets.
-   - **Figure, `figs/fig_atmcorr_switches_3902641.png`:** the pair's offset
-     spectrum for the baseline and for each switch.
-   - Do not claim a cause from one pair. Say what the next pair should be.
+   - **Figure, `figs/fig_atmcorr_switches_3902641.png`:** one panel per
+     pair, with the pair's offset spectrum for the baseline and for each
+     switch.
+   - Say whether each switch acts the same way on both pairs.
+   - Do not claim a cause from two pairs of one float. Say what the next
+     pair should be.
 
    Use Opus 5.5. Log your work
 
 ### Report
 
-5. Fill §9 of `additive_offset_report.md` with the results of prompts 2–4.
+11. Add the results of prompts 7–10 to
+`atmospheric_corrections_report.md`, the report started in prompt 6.
 
-   - Add the budget and switches figures with their key numbers and the
-     conversion to Rrs units.
-   - Revise the Summary, §6 (hypotheses) and §7 (conclusions) so they say
-     which steps of the correction were tested, what each did, and what
-     remains open.
-   - Keep §1–§5 as they are. Note the date of the revision at the top.
+   - Add the `l2gen` sections: the reproduction of the NASA L2, the budget
+     and the switches, for both pairs. Include the figures, their key
+     numbers and the conversion to Rrs units.
+   - Write the Summary, a hypotheses section and a conclusions section.
+     They say which steps of the correction were tested, what each did,
+     and what remains open. Score each tested step against the four
+     requirements in "What an explanation must reproduce".
+   - Revise the "Aerosol products" section only where the `l2gen` results
+     change its reading. Note the date of the revision at the top.
+   - **In `additive_offset_report.md` change one thing only:** add a dated
+     line under §7 that points to the new report and says in one sentence
+     what it found. Keep the rest as it is.
 
    Use Opus 5.5. Log your work
 
@@ -373,10 +485,10 @@ see which removes the difference between cycles 33 and 32.
 
 Carried over from `additive_offset.md`. No prompts yet.
 
-- **More `l2gen` pairs.** The other day-apart pairs of float 3902641 from
-  `red_scan_report.md` §7: cycles 41/40 (R 2.60 / 0.62), 16/15 (2.67 /
-  0.96), and the control 44/43 (1.57 / 1.05). Also a pair whose reference
-  sits at `back` > 50°.
+- **More `l2gen` pairs.** Pair 41/40 is now prompt 9. The other
+  day-apart pairs of float 3902641 from `red_scan_report.md` §7: cycles
+  16/15 (R 2.67 / 0.96, `back` 14° / 55°) and the control 44/43 (1.57 /
+  1.05, `back` 8° / 50°). Also pairs from other floats and other waters.
 - **`l2gen` on 1902602/95,** the low-sun case.
 - **Box time series:** L2 Rrs at fixed sites over every overpass, box
   median and nearest pixel. Box A at the float 3902641 site (42.0° N,
@@ -410,35 +522,393 @@ the choices you may want to change:
 
 - P1. **Who runs the prompts.** I kept "Use Opus 5.5" on each, as you
   answered in `additive_offset.md`. Change it where you want Fable.
+>A. Agreed
 - P2. **The reference in the aerosol prompt.** The report found the far
   group is not clean at `back` 40–50°. So prompt 1 bins over the full
   range of `back` and takes its per-float differences against
   `back` > 50°, with > 40° shown for comparison. You chose > 40° for
   figure 3 to keep more floats. Is > 50° acceptable here, where the
   per-float differences are one panel of several?
+>A. Ok, let's go with >50° here
 - P3. **If `l2gen` does not reproduce the NASA L2 exactly.** Our OCSSW is
   V2026.4 and the L2 files are V3.2. I wrote prompt 2 to report the
   difference and stop for your decision. Would you set an acceptance level
   now? I would accept a difference below 10 % of the pair's offset at every
   band, provided it is smooth in wavelength.
+>A. Yes, 10% is fine for now.
 - P4. **The BRDF switch.** The report disfavours a multiplicative cause.
   I kept `brdf_opt = 0` in prompt 4 as a control, run last, because it is
   cheap and tests the report's conclusion directly. Keep it, or drop it?
+>A. Keep it.  We may experiment with other BRDF models later.
 - P5. **One pair or more.** Prompts 2–4 use only cycles 33 and 32. Cycle
   32 sits at `back` 46°, where the reference is not clean. The other
   pairs are under Deferred. Do you want a second pair in prompt 4 from the
   start, for example 41/40, at the cost of two more L1B downloads
   (about 1.9 GB each)?
+>A. Yes, let us have at least a second pair.  I expect we will want even more.
 - P6. **Where the results go.** Prompts 1 and 5 fill §8 and §9 of
   `additive_offset_report.md`, which were left empty for this. The
   alternative is a new report for this doc. Which do you prefer?
+>A. We will generate a new report, named "atmospheric_corrections_report.md".
+You can remove those sections from the old report.
 - P7. **New file names.** I named the module `fig_atmcorr.py` and the
   figures `fig_atmcorr_aerosol.png`, `fig_atmcorr_budget_3902641.png` and
   `fig_atmcorr_switches_3902641.png`. The old prompts had
   `fig_offset_aerosol.png` and `fig_l2gen_3902641_budget.png`. Say so if
   you prefer the old names or adding to `fig_offset.py`.
+>A. I prefer the new names.
+
+#### 2. Prompts revised from your answers (2026-12-15)
+
+I read your answers to P1–P7 and changed the prompts. Nothing was run
+apart from reading the matchup table. The prompts are now numbered 1–11.
+
+- **P1.** Every prompt keeps "Use Opus 5.5".
+- **P2.** The reference is `back` > 50° (prompt 3). Near minus
+  `back` > 40° stays as a comparison only.
+- **P3.** Prompt 7 has the acceptance rule: reproduce to the L2
+  quantization, or differ by less than 10 % of the pair's offset at every
+  band and smoothly in wavelength. Otherwise it stops for you.
+- **P4.** `brdf_opt = 0` stays in prompt 10 as a control. The BRDF option
+  is kept as an argument for later models.
+- **P5.** The second pair is cycles 41/40. Prompt 9 repeats the baseline
+  and the budget for it, and prompt 10 runs every switch on both pairs.
+- **P6.** The results go in `atmospheric_corrections_report.md`. Prompt 6
+  starts it and prompt 11 completes it. I removed the empty §8 and §9
+  from `additive_offset_report.md`, and added a pointer to the new report
+  in its §6 and its Files table.
+- **P7.** The new names are kept. I added three:
+  `fig_atmcorr_aerosol_thetas.png` (prompt 4),
+  `fig_atmcorr_aerosol_offset.png` (prompt 5, optional) and
+  `fig_atmcorr_budget_3902641_41_40.png` (prompt 9).
+
+**The aerosol prompt is now six prompts:**
+
+| prompt | what it does | stops for you |
+|---|---|---|
+| 1 | inventory one granule; time a remote read | yes |
+| 2 | extract the aerosol variables for a few hundred matchups | |
+| 3 | `aot_865` and `angstrom` against `back`; per-float differences | |
+| 4 | the same at fixed θ_s | |
+| 5 | per-matchup Rrs offset against the aerosol products | |
+| 6 | the sign that would explain the offset; start the new report | |
+
+**What I learned about the second pair** (from
+`red_scan_v2.1_620-680.csv`):
+
+| cycle | `ix` | `iy` | `back` | R | Argo bbp(700) (m⁻¹) |
+|---|---|---|---|---|---|
+| 41 | 1316 | 557 | 18° | 2.60 | 6.74 × 10⁻⁴ |
+| 40 | 1473 | 131 | 55° | 0.62 | 6.80 × 10⁻⁴ |
+
+- Its reference is clean (`back` 55°), unlike cycle 32 at 46°.
+- Its near cycle sits at 18°, close to the 20° limit of "near". Its
+  offset should be weaker than that of pair 33/32 (`back` 6°).
+- Pair 16/15 has `back` 14° / 55° and would be the next choice.
+
+**Choices of mine you may want to change:**
+
+- N1. **The old report.** Prompt 11 adds only one dated line under §7 of
+  `additive_offset_report.md`, pointing to the new report. Your draft
+  prompt 5 revised its Summary, §6 and §7. I moved that content to the
+  new report. Say so if you want the old report revised as well.
+- N2. **The budget for the second pair** is a separate prompt (9), before
+  the switches. It costs two more `l2gen` runs with intermediate
+  products. The alternative is to run only the switches on pair 41/40.
+- N3. **"Smooth in wavelength"** in the acceptance rule is not defined by
+  a number. Prompt 7 leaves the judgment to the run and shows you the
+  difference spectrum either way.
 
 ### Aerosol products
+
+#### 1. What an L2 AOP granule holds, and what a remote read costs (2026-12-15)
+
+Prompt 1. One granule was inventoried by a lazy remote read:
+`PACE_OCI.20250622T112257.L2.OC_AOP.V3_2.nc` (float 3902641 cycle 33,
+`ix` 1221, `iy` 779). The timing was repeated on a second granule
+(`20240712T104552`, float 2903869 cycle 32). Nothing was extracted beyond
+these two pixels, and nothing was written to the repo or to
+`$PAB_DATA_DIR`.
+
+**The file holds little besides Rrs.** The swath is 1709 lines × 1272
+pixels, with 172 bands, in 382 MB.
+
+| group | variable | what it is |
+|---|---|---|
+| `geophysical_data` | `Rrs`, `Rrs_unc` | the two cubes |
+| | `aot_865` | aerosol optical thickness at 865 nm |
+| | `angstrom` | Ångström exponent, 443 to 865 nm |
+| | `avw` | apparent visible wavelength (nm) |
+| | `nflh` | normalized fluorescence line height |
+| | `l2_flags` | the Level-2 flags |
+| `navigation_data` | `latitude`, `longitude`, `tilt` | `tilt` is per scan line |
+| `scan_line_attributes` | `csol_z`, `time`, … | per scan line only |
+| `sensor_band_parameters` | `F0`, `Tau_r`, `aw`, `bbw`, `k_oz`, `k_no2`, `vcal_gain`, … | per band |
+
+**Not in the file:**
+
+- `chlor_a`.
+- The per-pixel geometry (`solz`, `senz`, `relaz`). Ours comes from the
+  L1B and is already in `pab.db`.
+- Wind, humidity, pressure, ozone and water vapour.
+- The aerosol models chosen, their mixing ratio, and `aot` at any other
+  wavelength.
+
+So the humidity and the model choice can only come from our own `l2gen`
+runs (prompt 8), or from the MERRA-2 ancillary files named below.
+
+**The file records how it was made.** The attributes of
+`processing_control/input_parameters` give the full `l2gen` parameter set.
+This matters for prompts 7–10.
+
+| item | value in the NASA L2 | note |
+|---|---|---|
+| software | `l2gen 10.1.0-V2026.2` | ours is `10.3.0-V2026.4` |
+| `aer_opt` | −18 | as expected |
+| `brdf_opt` | 7 | as expected |
+| `gas_opt` | 495, table `oci_gas_transmittance_v4.3.nc` | the table we have |
+| `glint_opt` | 3 | as expected |
+| `pol_opt` | 3 | new to this doc |
+| `absaer_opt` | 2 | new to this doc |
+| `oxaband_opt` | 3 | |
+| `raman_opt` | 2 | |
+| aerosol bands | `aer_wave_short` 751, `aer_wave_long` 870 | 80 models, `aerosol_oci` |
+| calibration | `oci_gains_v3.2_20260501.nc` | check ours matches |
+| f/Q table | `morel_fq_hyperspectral_2026.nc` | check ours matches |
+| ancillary | MERRA-2 `MET`, `PROFILE` and `AER` files at 11:00 and 12:00 | by name |
+
+**Values read at the two pixels:**
+
+| granule | pixel (`ix`, `iy`) | `aot_865` | `angstrom` | `l2_flags` |
+|---|---|---|---|---|
+| `20250622T112257` (3902641 / 33, `back` 6°) | 1221, 779 | 0.0466 | 1.213 | 131076 |
+| `20240712T104552` (2903869 / 32) | 1596, 1173 | 0.0614 | 0.390 | 0 |
+
+The latitude and longitude read back at both pixels match `pab.db`.
+
+**The cycle-33 pixel carries two flags.** 131076 is bits 2 and 17. In the
+standard OBPG order these are PRODWARN and ABSAER (absorbing aerosol). I
+have not checked that order against the `flag_meanings` of the file. Our
+matchup table has this pixel as not flagged, so our flag test does not
+include these bits. In this granule 32 % of the pixels have ABSAER set.
+This is one pixel and proves nothing, but it is an aerosol-step flag on
+the matchup with the largest R of the float.
+
+**Access:**
+
+- Direct S3 is denied from this Mac (an explicit deny for out-of-region
+  access).
+- A lazy https read works, through the `earthaccess` fsspec session and
+  `h5py`.
+- `pab.pace.cloud.open_s3` also works, because `earthaccess` falls back to
+  https. It is not suited here: its dataset leaves out `aot_865` and
+  `angstrom`, and its 8 MiB blocks move far more data.
+
+**Cost.** The number of requests sets the time, not the bytes. Each range
+request costs about 0.75–1.2 s from here.
+
+| cache setting, reading 5 variables at one pixel | read time (s) | requests | bytes |
+|---|---|---|---|
+| block cache, 64 KiB blocks | 30.8 | 43 | 2.8 MB |
+| **block cache, 1 MiB blocks** | 2.8 | 4 | 4.2 MB |
+| block cache, 2 MiB blocks | 2.75 | 4 | 8.4 MB |
+| fsspec default (read-ahead, 5 MiB) | 13.5 | 15 | 80 MB |
+
+With 1 MiB blocks:
+
+- All the HDF5 metadata sits in the first 1 MiB, so the file opens with
+  one request.
+- `aot_865` and `angstrom` lie next to each other on disk and arrive in
+  one more request.
+- `l2_flags` lies elsewhere and costs a third request.
+- Six repeats on two granules gave 1.8–2.3 s to read and 3.1–4.7 s to
+  open, with 3.1 MB moved, for `aot_865`, `angstrom` and `l2_flags`.
+- In one process with one login, a granule takes 2.5–4.1 s and 2 MiB for
+  `aot_865` and `angstrom` alone.
+
+The bytes are the payload of the range requests, counted by wrapping the
+fetcher of the fsspec file. They exclude headers and redirects.
+
+**Estimates** (inferred from the above; serial, one process):
+
+| matchups | variables | time | bytes |
+|---|---|---|---|
+| 300 | `aot_865`, `angstrom` | 13–23 min | 0.6 GB |
+| 300 | + `l2_flags` | 18–28 min | 0.9 GB |
+| 2,730 | `aot_865`, `angstrom` | 1.9–3.4 h | 5.5 GB |
+| 2,730 | + `l2_flags` | 2.6–4.2 h | 8.6 GB |
+
+Downloading whole granules would be 110 GB for 300 and about 1 TB for
+2,730.
+
+Threads gave almost no gain (2 granules in 4.5 s against 5.0–6.8 s
+serial). Four separate processes should give close to four times the
+speed, but that is not measured, and I have not tested whether the
+archive throttles.
+
+**Problems hit:**
+
+- Leaving the `h5py` file open at interpreter exit caused a segfault.
+  Close both files explicitly.
+- Walking every attribute of the file is slow (47 s, 160 MB with 4 MiB
+  blocks). Do it once, not per granule.
+- No OPeNDAP URL is advertised for these granules.
+
+**The pattern that worked:**
+
+```python
+earthaccess.login(strategy="netrc")            # once per process
+fs = earthaccess.get_fsspec_https_session()
+with fs.open(url, block_size=2**20, cache_type="blockcache") as f, \
+        h5py.File(f, "r") as h:
+    g = h["geophysical_data"]
+    aot = g["aot_865"][ix, iy] * 1e-4          # int16, fill -32767
+    ang = g["angstrom"][ix, iy] * 1e-4 + 2.5   # int16, fill -32767
+```
+
+**Questions for you before prompt 2:**
+
+- A1. **Which variables?** I recommend `aot_865`, `angstrom` and
+  `l2_flags`. The flags cost about 1 s more per granule and would let us
+  ask whether ABSAER or PRODWARN follow `back`. `avw` and `nflh` are
+  derived from Rrs, which we already have; I would leave them out.
+>A. Yes, do your recommendation.
+- A2. **How many matchups?** Prompt 2 asks for a few hundred. The full
+  sample of 2,730 costs 3–4 h serial and about 9 GB of transfer, with no
+  disk cost. I recommend the subset first (about 25 min), with the cache
+  keyed by `matchup_id`, and the rest later if the subset shows a trend.
+>A. Yes, do your recommendation.  As with other PAB items, I may do the
+full run in the Nautilus system.
+- A3. **Serial or four processes?** Serial is enough for the subset. I
+  would use processes only for the full sample.
+>A. Ok serial
+- A4. **The flags in our "not flagged" test.** Should prompt 2 also report
+  which `l2_flags` bits are set on the matchups we call not flagged? That
+  needs no extra reads once `l2_flags` is extracted.
+>A. Yes, do so.
+
+#### 2. The aerosol products at 1,266 fitted pixels (2026-12-15)
+
+Prompt 2. Read `aot_865`, `angstrom` and `l2_flags` at the fitted pixel of
+each matchup, as you chose in A1–A3. Code: `fig_atmcorr.py`
+(`python fig_atmcorr.py 1`). Cache:
+`$PAB_DATA_DIR/scrutinize/atmcorr_aerosol_v2.1.csv`, one row per
+`matchup_id`.
+
+**The subset is larger than "a few hundred".** The 34 floats with at least
+3 near and 3 far hold 966 matchups by themselves. With the random draw the
+total is 1,266.
+
+| part | `back` < 20° | 20–50° | > 50° | all | floats |
+|---|---|---|---|---|---|
+| core: every matchup of the 34 floats | 244 | 508 | 214 | 966 | 34 |
+| draw: random, seed 1, other floats | 100 | 100 | 100 | 300 | 210 |
+| total | 344 | 608 | 314 | 1,266 | 244 |
+
+**The read:**
+
+- 1,266 granules in 84 min, serial, with a median of 3.9 s per granule.
+- No read failed, and no pixel has a fill value for `aot_865` or
+  `angstrom`.
+- The cache is written row by row and keyed by `matchup_id`, so a later
+  run (on Nautilus, say) only reads the matchups that are missing.
+- The cycle-33 pixel of float 3902641 gives `aot_865` = 0.0466, the same
+  value as the inventory in entry 1.
+- On the first read the code checks the `flag_masks` and `flag_meanings`
+  of the file against `pab.pace.flags.L2_FLAG_BITS`. They agree; the file
+  names several unused bits "SPARE", which the check skips.
+
+**Flags on the matchups we call not flagged (A4).** None of the 1,266
+carries a bit of PAB's standard ocean mask, as expected. 650 (51 %) have
+no bit set. The others carry these bits:
+
+| flag | bit | matchups | `back` < 20° | 20–50° | > 50° |
+|---|---|---|---|---|---|
+| PRODWARN | 2 | 286 | 20.9 % | 21.4 % | 26.8 % |
+| ABSAER | 17 | 256 | **27.0 %** | 19.6 % | **14.0 %** |
+| MODGLINT | 20 | 146 | 17.4 % | 10.7 % | 6.7 % |
+| HIPOL | 29 | 50 | 0 % | 0 % | 15.9 % |
+| NAVWARN | 16 | 30 | 2.0 % | 2.0 % | 3.5 % |
+| ATMWARN | 22 | 4 | 0.6 % | 0.2 % | 0.3 % |
+| TURBIDW | 11 | 2 | 0 % | 0.2 % | 0.3 % |
+
+The same fractions, split by part:
+
+| part | `back` | ABSAER | MODGLINT | HIPOL | PRODWARN |
+|---|---|---|---|---|---|
+| core | < 20° | 29.5 % | 16.0 % | 0 % | 22.1 % |
+| core | 20–50° | 21.9 % | 10.4 % | 0 % | 21.9 % |
+| core | > 50° | 17.3 % | 4.7 % | 15.4 % | 27.1 % |
+| draw | < 20° | 21.0 % | 21.0 % | 0 % | 18.0 % |
+| draw | 20–50° | 8.0 % | 12.0 % | 0 % | 19.0 % |
+| draw | > 50° | 7.0 % | 11.0 % | 17.0 % | 26.0 % |
+
+What these show:
+
+- **ABSAER is set about twice as often near backscatter** as beyond 50°.
+  That holds in both parts: 30 % against 17 % in the core, 21 % against 7 %
+  in the draw. ABSAER is the absorbing-aerosol test of the aerosol step
+  (`absaer_opt=2` in the NASA run).
+- **ABSAER and PRODWARN are not the same pixels.** 216 matchups have
+  PRODWARN without ABSAER, and 186 have ABSAER without PRODWARN.
+  PRODWARN does not follow `back`.
+- **MODGLINT also rises towards small `back`.** It is a glint warning, and
+  the near matchups lie mid-swath (median `iy` 800, θ_v 27°), where the
+  view is closer to the specular direction than at the low edge (median
+  `iy` 174, θ_v 51°).
+- **HIPOL appears only beyond 50°.** That is where the polarization of the
+  scene is high, away from backscatter. It does not mark the near group.
+
+These are flag counts, not a cause. `back`, `iy`, θ_v and the glint angle
+are tied to each other across the swath, so the flags alone cannot say
+which of them sets ABSAER. Prompt 3 plots `aot_865` and `angstrom`
+against `back`, and prompt 4 holds θ_s fixed.
+
+**Questions for you:**
+
+- A5. **Use the flags in prompts 3–5?** I propose to add ABSAER as a split
+  in prompt 3 (aerosol products with and without ABSAER), and to repeat
+  the per-float Rrs offset of prompt 5 with the ABSAER matchups dropped.
+  Both use the cache and need no new reads.
+>A. Yes, that is fine
+- A6. **The full sample.** The remaining 1,464 matchups would take about
+  1 h 40 min serial here, or less on Nautilus. Run them now, or wait for
+  prompt 3?
+>A. Run them now, on this computer
+
+**Full sample (after A6, 2026-12-15).** `python fig_atmcorr.py 2` read
+the remaining 1,464 matchups in 96 min. The cache now holds all 2,730
+matchups (577 floats), one row each.
+
+- No read failed, and no pixel has a fill value for `aot_865` or
+  `angstrom`.
+- None carries a bit of the standard ocean mask. 1,535 (56 %) have no bit
+  set.
+
+| part | `back` < 20° | 20–50° | > 50° | all | floats |
+|---|---|---|---|---|---|
+| core | 244 | 508 | 214 | 966 | 34 |
+| draw | 100 | 100 | 100 | 300 | 210 |
+| rest | 246 | 927 | 291 | 1,464 | 510 |
+| all | 590 | 1,535 | 605 | 2,730 | 577 |
+
+Flags over the full sample, % of matchups per `back` group:
+
+| flag | bit | matchups | `back` < 20° | 20–50° | > 50° |
+|---|---|---|---|---|---|
+| PRODWARN | 2 | 535 | 18.8 % | 18.1 % | 24.1 % |
+| ABSAER | 17 | 401 | **21.7 %** | 13.7 % | **10.2 %** |
+| MODGLINT | 20 | 384 | 20.3 % | 13.9 % | 8.4 % |
+| HIPOL | 29 | 93 | 0 % | 0 % | 15.4 % |
+| NAVWARN | 16 | 65 | 3.1 % | 1.7 % | 3.5 % |
+| ATMWARN | 22 | 10 | 0.7 % | 0.3 % | 0.2 % |
+| SEAICE | 24 | 3 | 0 % | 0.1 % | 0.2 % |
+| TURBIDW | 11 | 2 | 0 % | 0.1 % | 0.2 % |
+
+The pattern of the subset holds. ABSAER is set about twice as often at
+`back` < 20° as beyond 50°, MODGLINT likewise, and HIPOL appears only
+beyond 50°. The fractions are a little lower than in the subset, whose
+34 core floats carry more ABSAER.
 
 ### l2gen
 
@@ -487,3 +957,125 @@ Model: Fable 5.2.
 - **Not verified:** the `l2gen` product names in prompt 3 (from memory),
   the OCI default options (from the tutorial notes in `scrutinize.md`), and
   which variables besides Rrs the L2 AOP files hold.
+
+### 2026-12-15 (Prompts revised from Q&A/Prep answers, Prep prompt 1)
+
+Read the answers to P1–P7 and revised the prompts. No analysis was run.
+Model: Fable 5.2. Details are in Q&A/Prep entry 2.
+
+- **Aerosol products:** split the one prompt into prompts 1–6 (inventory,
+  extract, figure against `back`, θ_s control, per-matchup offset, sign and
+  write-up). Prompt 1 still ends with a stop for the go-ahead.
+- **`l2gen`:** renumbered to prompts 7–10.
+  - Prompt 7 has the 10 % acceptance rule (P3). The pair's own offset is
+    now measured before the check, because the rule needs it.
+  - Prompt 9 is new: baseline and budget for a second pair, cycles 41/40
+    (P5).
+  - Prompt 10 runs every switch on both pairs.
+- **Report:** prompt 11 now completes a new report,
+  `atmospheric_corrections_report.md`, started in prompt 6 (P6).
+- **Edited `additive_offset_report.md`:** removed the empty §8 and §9;
+  replaced the reference to "prompt 5" and "prompts 6–8" in §6 with a
+  pointer to the new report; added a row to its Files table.
+- **Context and Deferred** updated to match (new report; pair 41/40 moved
+  out of Deferred).
+- **Learned:** pair 41/40 has `back` 18° / 55° and Argo bbp(700) equal to
+  1 %. Its reference is clean but its near cycle is at the edge of
+  "near". Pair 16/15 (`back` 14° / 55°) is the next candidate.
+- **Not verified:** the same items as in the previous log entry.
+
+### 2026-12-15 (L2 AOP inventory and remote-read cost, Aerosol products prompt 1)
+
+Inventoried one L2 AOP granule by lazy remote read and timed one-pixel
+reads on two granules. Model: Opus 5.5 for the measurements, as a
+subagent; Fable 5.2 wrote this entry and the Q&A. Details and the
+questions A1–A4 are in Q&A/Aerosol products entry 1. Stopped there for
+the go-ahead.
+
+- **Done:**
+  - Listed every group and variable of
+    `PACE_OCI.20250622T112257.L2.OC_AOP.V3_2.nc`.
+  - Compared five fsspec cache settings.
+  - Repeated the timing three times on each of two granules.
+  - Tried direct S3, `pab.pace.cloud.open_s3` and threads.
+- **Learned:**
+  - Besides Rrs the file has only `aot_865`, `angstrom`, `avw`, `nflh` and
+    `l2_flags`. It has no humidity, no aerosol model, no geometry and no
+    `chlor_a`.
+  - The `l2gen` parameters of the NASA run are stored in
+    `processing_control/input_parameters`. NASA used
+    `l2gen 10.1.0-V2026.2`, `pol_opt=3` and `absaer_opt=2`. The MERRA-2
+    ancillary files are named.
+  - A one-pixel read of `aot_865` and `angstrom` costs 2.5–4.5 s and
+    2 MiB per granule with a 1 MiB block cache. The request count sets the
+    time.
+  - Direct S3 is denied from this Mac. Threads do not help with `h5py`.
+  - The cycle-33 pixel of float 3902641 has `l2_flags` = 131076, which I
+    read as PRODWARN and ABSAER. The bit order is not checked against the
+    file.
+- **Not done:** no extraction beyond two pixels; nothing cached; no code
+  added to `fig_atmcorr.py` yet.
+- **Scratch files** (not kept): the scripts and the full inventory dump
+  are in the session scratchpad.
+
+### 2026-12-15 (Aerosol products at 1,266 fitted pixels, Aerosol products prompt 2)
+
+Extracted `aot_865`, `angstrom` and `l2_flags` at the fitted pixel of
+1,266 matchups. Model: Opus 5.5. Details are in Q&A/Aerosol products
+entry 2.
+
+- **Code:** new module `papers/bbp/Analysis/py/fig_atmcorr.py`, with
+  `load_table` (adds the granule URL from `pab.db`, read-only),
+  `select_subset`, `read_pixel`, `check_flag_bits`, `extract_aerosol` and
+  `extraction_report`. Run it with `python fig_atmcorr.py 1`.
+- **Cache:** `$PAB_DATA_DIR/scrutinize/atmcorr_aerosol_v2.1.csv`, written
+  row by row and keyed by `matchup_id`. A failed granule is retried three
+  times and then cached with its error.
+- **Subset:** every matchup of the 34 floats with at least 3 near and 3
+  far (966), plus 100 per `back` group (< 20°, 20–50°, > 50°) drawn at
+  random from the other floats with seed 1 (300).
+- **Run:** 84 min serial, 3.9 s median per granule, no failures and no fill
+  values.
+- **Problem hit:** the flag-bit check stopped on the first read because the
+  file names several unused bits "SPARE". The check now skips that name.
+- **Learned:**
+  - The flag bit order in the files matches `pab.pace.flags`.
+  - Of the matchups we call not flagged, ABSAER is set on 27 % at
+    `back` < 20° and 14 % beyond 50°, in both parts of the subset.
+  - MODGLINT also rises towards small `back`, and HIPOL appears only beyond
+    50°.
+  - These are flag counts, and `back` is tied to `iy` and θ_v across the
+    swath.
+- **Not done:** no figure (that is prompt 3).
+
+### 2026-12-15 (Answers A5–A6: ABSAER split added, full sample extraction started)
+
+Read the answers to A5 and A6. Model: Opus 5.5. Prompt 3 was not run.
+
+- **A5 (yes):**
+  - Prompt 3 now splits the binned medians by ABSAER and gives the
+    fraction of ABSAER matchups per `back` bin.
+  - Prompt 5 now repeats the offset correlations with the ABSAER matchups
+    dropped, and compares the near offset with and without them.
+- **A6 (run now, on this Mac):**
+  - Added step 2 to `fig_atmcorr.py` (`python fig_atmcorr.py 2`). It
+    extracts every matchup of the sample not yet in the cache; the others
+    are labelled `part = rest`.
+  - Started the run for the remaining 1,464 matchups (about 1 h 40 min).
+    Prompt 3 now uses all 2,730 and first checks that the cache is
+    complete.
+
+### 2026-12-15 (Full-sample aerosol extraction finished, after A6)
+
+`python fig_atmcorr.py 2` read the remaining 1,464 matchups in 96 min.
+Model: Opus 5.5. Results are under A6 in Q&A/Aerosol products entry 2.
+Prompt 3 was not run.
+
+- **Cache:** `$PAB_DATA_DIR/scrutinize/atmcorr_aerosol_v2.1.csv` now holds
+  all 2,730 matchups (577 floats), with no failed reads and no fill
+  values. Total read time over both runs was 181 min.
+- **Learned:**
+  - Over the full sample, ABSAER is set on 21.7 % of matchups at
+    `back` < 20°, 13.7 % at 20–50° and 10.2 % beyond 50°.
+  - MODGLINT falls from 20.3 % to 8.4 % over the same groups, and HIPOL is
+    found only beyond 50° (15.4 %).

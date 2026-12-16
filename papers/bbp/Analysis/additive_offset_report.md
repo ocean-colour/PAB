@@ -387,7 +387,8 @@ directly. It splits the group into `back` bins and subtracts the
   steep spectrum (power-law index −3.4 to −6.5). This covers the aerosol
   model selection that NASA's V3.1 notes flag near 170–180° scattering
   angle, the Rayleigh term, and the polarization correction. The aerosol
-  products (prompt 5) and `l2gen` runs (prompts 6–8) test it.
+  products and `l2gen` runs test it. They are reported separately, in
+  `atmospheric_corrections_report.md`.
 - **A flat extra backscatter**, of 2–3 × 10⁻⁴ m⁻¹ (mid − low) or
   3.5–4 × 10⁻⁴ (near − far, green). Whatever its source, the effect on Rrs is
   the same as a constant Δbb. In the blue–green it is degenerate with an
@@ -418,14 +419,6 @@ directly. It splits the group into `back` bins and subtracts the
    leading candidate. An additive atmospheric-correction term near
    backscatter is the leading candidate. It is not yet tested.
 
-## 8. Aerosol products
-
-*To be added after prompt 5 of the prompt doc.*
-
-## 9. `l2gen` runs
-
-*To be added after prompts 6–8 of the prompt doc.*
-
 ## Files
 
 | item | path |
@@ -436,3 +429,4 @@ directly. It splits the group into `back` bins and subtracts the
 | per-matchup table and spectra | `$PAB_DATA_DIR/scrutinize/red_scan_v2.1_620-680.csv` and `…_spectra.npz` |
 | earlier report (scan dependence, gas bands) | `papers/bbp/Analysis/red_scan_report.md` |
 | discussion and logs | `papers/bbp/prompts/additive_offset.md` (Q&A/Offset figures 1–5) |
+| follow-up: aerosol products and `l2gen` runs | `papers/bbp/Analysis/atmospheric_corrections_report.md` (not yet written), from `papers/bbp/prompts/atmospheric_corrections.md` |
