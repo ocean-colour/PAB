@@ -1033,3 +1033,20 @@ on prompts 1–3. Model: Opus 5.5.
   the earlier recipe.
 - **Open (Q10, Q11):** draw the R(bbp) models on figure 1; defer the overall
   scale g ≈ 0.8.
+
+### 2026-12-15 (Offset figures prompt 4, revised: Q10 and Q11)
+
+Applied the answers to Q10 and Q11 and updated the report. Model: Opus 5.5.
+
+- **Q10:** figure 1 (`fig_offset.py 1`, `figs/fig_offset_bbp.png`) gained a
+  third column. It shows the near-group binned R with the additive,
+  Rrs-multiplicative and combined models of `r_models`, each labelled with
+  its parameters and χ².
+- **Q11:** the overall scale g ≈ 0.8 is now under Deferred.
+- **Report:**
+  - The figure 1 caption describes the new panel.
+  - §2 gives the Rrs-multiplicative formula and how far that curve misses.
+    It notes that Δbb is 4.9 × 10⁻⁴ with g = 1 and 7.2 × 10⁻⁴ with g free,
+    and quotes the first, with the second as the upper end.
+  - §2, §6 and the Summary point to Deferred for g.
+  - The header notes the revision.

@@ -371,6 +371,10 @@ def _log_ticks(ax, axis: str, ticks, fmt: str):
 def fig_offset_bbp(df: pd.DataFrame | None = None, out=None):
     """Near-minus-far Rrs excess and the bbp ratio against Argo bbp(700) (figure 1).
 
+    Left: the excess of Rrs(555) and the red continuum. Middle: R near and far
+    with R = 1 + Δbb/bbp. Right: the near-group R with the additive,
+    Rrs-multiplicative and combined models of :func:`r_models`.
+
     Args:
         df: The table of :func:`load_table`; read if ``None``.
         out: Path to save the PNG; ``None`` does not save.
@@ -386,11 +390,12 @@ def fig_offset_bbp(df: pd.DataFrame | None = None, out=None):
     xx = np.geomspace(BBP_EDGES[0], BBP_EDGES[-1], 200)
 
     with mpl.rc_context(RC):
-        fig = plt.figure(figsize=(12.5, 8.0), constrained_layout=True)
-        gs = fig.add_gridspec(2, 2, width_ratios=[1, 1])
+        fig = plt.figure(figsize=(18.0, 8.0), constrained_layout=True)
+        gs = fig.add_gridspec(2, 3, width_ratios=[1, 1, 1])
         axl = [fig.add_subplot(gs[0, 0])]
         axl.append(fig.add_subplot(gs[1, 0], sharex=axl[0]))
         axr = fig.add_subplot(gs[:, 1])
+        axm = fig.add_subplot(gs[:, 2], sharex=axr, sharey=axr)
 
         for ax, (col, (label, c)) in zip(axl, QUANTITIES.items()):
             b = oa["bins"][col]
@@ -455,6 +460,36 @@ def fig_offset_bbp(df: pd.DataFrame | None = None, out=None):
         axr.legend(loc="upper right", frameon=False, fontsize=10,
                    title=r"R = 1 + Δbb / $b_{bp}$", title_fontsize=10)
         axr.set_title("binned median R, bootstrap 16–84 %", fontsize=11)
+
+        # third column (Q&A/Offset figures 5, Q10): models of the near-group R
+        bbw = float(water_bb.bbw_from_l23(np.array([700.0]))[0])
+        curves = {
+            "additive": (lambda x, d: 1 + d / x, "C3", "-",
+                         lambda p: f"Δbb = {1e4 * p[0]:.1f}" r"×10$^{-4}$"),
+            "mult Rrs": (lambda x, g: g + (g - 1) * bbw / x, "C2", "--",
+                         lambda p: f"g = {p[0]:.2f}"),
+            "both": (lambda x, d, g: g + (g - 1) * bbw / x + d / x, "k", ":",
+                     lambda p: f"Δbb = {1e4 * p[0]:.1f}" r"×10$^{-4}$" f", g = {p[1]:.2f}"),
+        }
+        names = {"additive": "additive: 1 + Δbb/bbp",
+                 "mult Rrs": r"× g on $R_{rs}$: g + (g − 1) $b_{bw}$/bbp",
+                 "both": "both"}
+        axm.axhline(1.0, color="0.3", ls="--", lw=1, zorder=1)
+        for e in BBP_EDGES:
+            axm.axvline(e, color="0.9", lw=0.8, zorder=0)
+        bb = oa["dbb"]["near"]["bins"]
+        axm.errorbar(bb["bbp"], bb["R"], yerr=[bb["R"] - bb["b16"], bb["b84"] - bb["R"]],
+                     color=GROUP_COLORS["near"], marker="o", ms=7, lw=0, elinewidth=1.8,
+                     capsize=3, zorder=4, label="near, binned median R")
+        for key, (fn, c, ls, plab) in curves.items():
+            p, _, chi2, dof = oa["r_models"][key]
+            axm.plot(xx, fn(xx, *p), color=c, ls=ls, lw=1.8, zorder=3,
+                     label=f"{names[key]}\n  {plab(p)}; χ² = {chi2:.1f} ({dof} dof)")
+        axm.set_xlabel(r"$b_{bp}^{\rm Argo}(700)$ (m$^{-1}$)")
+        axm.tick_params(labelleft=False)
+        axm.legend(loc="upper right", frameon=False, fontsize=9)
+        axm.set_title(f"near group: additive or multiplicative? "
+                      r"($b_{bw}(700)$ = " f"{1e4 * bbw:.1f}" r"×10$^{-4}$)", fontsize=11)
         fig.suptitle(f"PAB v{PAB_VERSION}: |Δt| ≤ {frs.fbb.DTIME_MAX:g} h, "
                      f"Δx < {frs.fbb.DX_MAX:g} km, {len(df)} matchups; "
                      f"bins with ≥ {N_MIN_BIN} near and far", fontsize=11)

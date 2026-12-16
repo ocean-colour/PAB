@@ -1,7 +1,9 @@
 # An additive, geometry-dependent offset in PACE Rrs
 
 *PAB v2.1, PACE OCI L2 OC_AOP V3.2 against BGC-Argo. Report on the "Offset
-figures" work in `papers/bbp/prompts/additive_offset.md` (15 December 2026).
+figures" work in `papers/bbp/prompts/additive_offset.md` (15 December 2026;
+revised the same day after Q10–Q11: the R(bbp) model panel in figure 1, and
+the overall scale moved to Deferred).
 It builds on, and partly supersedes,
 [`red_scan_report.md`](red_scan_report.md).*
 
@@ -19,7 +21,9 @@ It builds on, and partly supersedes,
 - **An error proportional to Rrs fails.** Such an error would come from a
   gain or the BRDF normalization, and it would make R tend to a constant
   above 1 at high bbp. It fits the near-backscatter R(bbp) far worse than
-  an additive Δbb (χ² 165 against 23, for 4 degrees of freedom each).
+  an additive Δbb (χ² 165 against 23, for 4 degrees of freedom each). The
+  best fit is an additive Δbb of 7 × 10⁻⁴ m⁻¹ plus an overall scale of 0.81
+  (χ² 3.4). That scale does not depend on geometry and is set aside.
 - **The offset follows the sun–view geometry, not the scan pixel.** At fixed
   cross-track pixel it falls by a factor of 2–4 as `back` rises from 13° to
   36°. In the red continuum, the mid-swath and high-edge offsets lie on one
@@ -118,8 +122,10 @@ Rrs(555) and red continuum against Argo bbp(700). Medians with bootstrap
 16–84 % ranges; bins need ≥ 20 matchups in each group. Grey points are the
 34 floats with ≥ 3 matchups near and far. The solid line is the additive
 (flat) prediction and the dotted line the ∝ bbp prediction, both drawn
-through the bin holding the median bbp. Right: R against Argo bbp(700),
-near and far, with R = 1 + Δbb/bbp fitted to each group.*
+through the bin holding the median bbp. Middle: R against Argo bbp(700),
+near and far, with R = 1 + Δbb/bbp fitted to each group. Right: the
+near-group binned R with the three models of the table below (additive,
+multiplicative in Rrs, and both), each labelled with its parameters and χ².*
 
 | Argo bbp(700) (10⁻⁴ m⁻¹) | n near / far | Rrs(555) offset (10⁻⁵ sr⁻¹) | red-continuum offset (10⁻⁵ sr⁻¹) | R near | R far |
 |---|---|---|---|---|---|
@@ -158,7 +164,9 @@ a ∝ bbp model, each with one free amplitude (χ², 4 dof):
   to Rrs. The R(bbp) curve does, as follows.
 
 **Δbb, and an error proportional to Rrs.** Three models fitted to the binned
-near-group R (errors from the bootstrap; `fig_offset.r_models`):
+near-group R (errors from the bootstrap; `fig_offset.r_models`; figure 1,
+right panel). A factor g on Rrs scales the total backscatter, so
+bbp_PACE = g (b_bw + bbp) − b_bw, with b_bw(700) = 3.1 × 10⁻⁴ m⁻¹:
 
 | model | parameters | χ² (dof) |
 |---|---|---|
@@ -174,10 +182,18 @@ near-group R (errors from the bootstrap; `fig_offset.r_models`):
   under-predicts R in the 4.5–6.5 bin (1.90 against 2.12) and
   over-predicts it at the highest bbp (1.21 against 1.11).
 - **A multiplicative Rrs error does not fit.** It makes R tend to g > 1 at
-  high bbp, while the observed R near falls to 1.11.
+  high bbp, while the observed R near falls to 1.11. In the right panel its
+  curve (green dashed) is too flat: it misses the two lowest-bbp bins by 0.6–0.7
+  and the highest-bbp bin by 0.2.
 - **The best fit combines an additive Δbb with a scale below 1.** The scale
   g ≈ 0.8 matches the far group sitting at R ≈ 0.93 above 6.5 × 10⁻⁴. It is
-  an overall low bias that does not depend on geometry.
+  an overall low bias that does not depend on geometry. It is set aside
+  under Deferred in the prompt doc. The candidate causes, none tested, are
+  BING's bbp scale, the Argo bbp calibration and the extrapolation of bbp
+  to 700 nm.
+- **The size of Δbb depends on that scale.** It is 4.9 × 10⁻⁴ m⁻¹ with g
+  fixed at 1, and 7.2 × 10⁻⁴ with g free. This report quotes the additive
+  value, ≈ 5 × 10⁻⁴, and treats 7 × 10⁻⁴ as the upper end.
 
 ## 3. Scan position or sun–view geometry?
 
@@ -380,7 +396,7 @@ directly. It splits the group into `back` bins and subtracts the
 - **The blue excess of the near − far offset.** This may be sampling and
   season, or a second spectral term.
 - **The overall scale g ≈ 0.8** of the combined R(bbp) fit. It is not
-  geometric and is outside this report's scope.
+  geometric, and it is set aside under Deferred in the prompt doc (§2).
 
 ## 7. What we conclude so far
 
