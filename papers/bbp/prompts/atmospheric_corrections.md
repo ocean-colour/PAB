@@ -1444,19 +1444,43 @@ source papers/bbp/ocssw_env.sh
 cd $PAB_DATA_DIR/scrutinize/3902641_33/runs/<run> && l2gen par=l2gen.par
 ```
 
-**Next, once `getanc` works:**
+**Update, 03:50 PST.** All 18 retries failed (00:11–03:38, every 10 min,
+both cycles): each was the same connect timeout on
+`oceandata.sci.gsfc.nasa.gov:443`. getanc is no longer needed:
 
-1. Run the baseline with NASA's ancillary files for both cycles.
-2. Check it against the 2 × 10⁻⁶ quantization and the 10 % rule.
-3. Make the difference spectrum beside the pair's offset.
+- The NASA L2 records the exact ancillary files it used
+  (`processing_control/input_parameters`). The pair needs 14 files: 12
+  MERRA-2 (MET, PROFILE and AER, 6 per day) and 2 CMC SST.
+- **The 2 CMC SST files are already here.** PO.DAAC
+  (`CMC0.1deg-CMC-L4-GLOB-v3.0`) serves them under the same names. They are
+  in `$PAB_DATA_DIR/scrutinize/anc_files/`.
+- **The 12 MERRA-2 files exist only on oceandata.** The new script
+  `papers/bbp/Analysis/py/fetch_anc.sh` fetches them with curl and
+  `~/.netrc`.
+- **New step `nasaanc`** in `l2gen_run.py`. It writes `anc/l2gen.anc` from
+  the NASA list, pointing at `anc_files/`. If a file is missing, it stops
+  and lists the missing names.
+
+**Next, once the MERRA-2 files are in `anc_files/`:**
+
+```
+cd papers/bbp/Analysis/py
+for c in 33 32; do
+  python l2gen_run.py nasaanc 3902641 $c
+  python l2gen_run.py run 3902641 $c baseline
+  python l2gen_run.py compare 3902641 $c baseline
+done
+```
+
+1. Check the baseline against the 2 × 10⁻⁶ quantization and the 10 % rule.
+2. Make the difference spectrum beside the pair's offset.
 
 **Questions for you:**
 
-- L1. **If the GSFC server stays unreachable**, can you check from another
-  network (or the Linux machine) whether `oceandata.sci.gsfc.nasa.gov`
-  answers? If it does, the files can be fetched there and copied into
-  `$OCSSWROOT/var/anc/<year>/<doy>/`. I need the files named above for
-  20250621 and 20250622.
+- L1. **On the CA workstation**, run `bash fetch_anc.sh /some/dir` (it needs
+  Earthdata credentials in `~/.netrc`). Then copy the 12 files to `$PAB_DATA_DIR/scrutinize/anc_files/` on this laptop and tell me.
+  Or, if the workstation has OCSSW and the data, run prompt 7 there with
+  the same commands.
 >A.
 
 ### Report
@@ -1762,3 +1786,12 @@ finished: no baseline yet.
 - **A climatology test run** (not a baseline) keeps 80–90 % of the pair's
   offset, and drops ABSAER at both pixels.
 - **Question:** L1 (fetch the ancillary files from another network).
+- **Update, 03:50 PST.**
+  - All 18 getanc retries failed (connect timeout), so getanc is dropped.
+  - New `nasaanc` step: it builds the ancillary par file from the file
+    list recorded in the NASA L2.
+  - The 2 CMC SST files came from PO.DAAC into
+    `$PAB_DATA_DIR/scrutinize/anc_files/`.
+  - The 12 MERRA-2 files are left. New `papers/bbp/Analysis/py/fetch_anc.sh`
+    fetches them on the CA workstation.
+  - L1 is reworded to ask for that.

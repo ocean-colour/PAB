@@ -20,6 +20,8 @@ Usage:
 
     download: L1B and NASA L2 into the matchup folder
     getanc:   the ancillary par file
+    nasaanc:  the ancillary par file from the NASA L2's own list, with the
+              files in $PAB_DATA_DIR/scrutinize/anc_files/ (no getanc)
     run:      l2gen with the OCI defaults on a box around the fitted pixel
     compare:  the run against the NASA L2 at the fitted pixel and over the box
 """
@@ -50,6 +52,12 @@ HALF_BOX = 50
 #: Products written by the baseline run. The NASA V3.2 file holds the same
 #: geophysical products (``l2prod`` in its input_parameters).
 BASE_PRODUCTS = "Rrs Rrs_unc aot_865 angstrom avw nflh l2_flags"
+#: Shared folder for ancillary files fetched outside getanc (``nasaanc`` step).
+ANC_DIR = SCRUTINIZE / "anc_files"
+#: l2gen keys of the dynamic ancillary files in the NASA input_parameters.
+ANC_KEYS = ("met1", "met2", "met3", "ozone1", "ozone2", "ozone3",
+            "anc_profile1", "anc_profile2", "anc_profile3",
+            "anc_aerosol1", "anc_aerosol2", "anc_aerosol3", "icefile", "sstfile")
 
 
 # ── paths and matchups ────────────────────────────────────────────────────────
@@ -121,6 +129,46 @@ def getanc(wmo: int, cycle: int) -> Path:
     res = ocssw(cmd, adir, log=adir / "getanc.log")
     if res.returncode != 0 or not out.exists():
         raise RuntimeError(f"getanc failed ({res.returncode}); see {adir / 'getanc.log'}")
+    print(out.read_text())
+    return out
+
+
+def nasa_anc_names(wmo: int, cycle: int) -> dict:
+    """The dynamic ancillary files NASA used, from the L2's input_parameters.
+
+    Returns ``{l2gen key: file name}`` for the keys in :data:`ANC_KEYS`
+    whose value is a bare file name (static files under ``$OCDATAROOT`` are
+    left out, since every OCSSW install has them).
+    """
+    import h5py
+
+    with h5py.File(local_files(wmo, cycle)["nasa"]) as h:
+        p = h["processing_control/input_parameters"].attrs
+        out = {}
+        for k in ANC_KEYS:
+            v = p[k]
+            v = (v.decode() if isinstance(v, bytes) else str(v)).strip()
+            if v and "$" not in v and "/" not in v:
+                out[k] = v
+    return out
+
+
+def nasa_anc(wmo: int, cycle: int) -> Path:
+    """Write ``anc/l2gen.anc`` naming NASA's ancillary files in :data:`ANC_DIR`.
+
+    Replaces :func:`getanc` when oceandata.sci.gsfc.nasa.gov cannot be
+    reached: the files are fetched elsewhere (``fetch_anc.sh``) and copied
+    into :data:`ANC_DIR`. Raises, listing the missing names, if any is absent.
+    """
+    names = nasa_anc_names(wmo, cycle)
+    missing = sorted({v for v in names.values() if not (ANC_DIR / v).exists()})
+    if missing:
+        raise FileNotFoundError(f"missing in {ANC_DIR}:\n  " + "\n  ".join(missing))
+    adir = matchup_dir(wmo, cycle) / "anc"
+    adir.mkdir(parents=True, exist_ok=True)
+    out = adir / "l2gen.anc"
+    out.write_text("# ancillary files of the NASA L2 (processing_control/input_parameters)\n"
+                   + "".join(f"{k}={ANC_DIR / v}\n" for k, v in names.items()))
     print(out.read_text())
     return out
 
@@ -261,7 +309,7 @@ def compare_report(c: dict, quant: float = 2e-6) -> str:
 
 # ── main ──────────────────────────────────────────────────────────────────────
 
-STEPS = ("download", "getanc", "run", "compare")
+STEPS = ("download", "getanc", "nasaanc", "run", "compare")
 
 
 def main(step: str, wmo: int, cycle: int, run_name: str = "baseline"):
@@ -270,6 +318,8 @@ def main(step: str, wmo: int, cycle: int, run_name: str = "baseline"):
         download(wmo, cycle)
     elif step == "getanc":
         getanc(wmo, cycle)
+    elif step == "nasaanc":
+        nasa_anc(wmo, cycle)
     elif step == "run":
         run_l2gen(wmo, cycle, run_name)
     elif step == "compare":
