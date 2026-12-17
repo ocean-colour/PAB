@@ -322,7 +322,7 @@ latitude and season, which also set θ_s.
      Summary, numbered sections and a Files table.
    - **Write its "Aerosol products" section** with the figures of prompts
      3–5 and their key numbers.
-   - Leave a placeholder for the `l2gen` sections (prompt 13).
+   - Leave a placeholder for the `l2gen` sections (prompt 16).
 
    Use Opus 5.5. Log your work
 
@@ -553,15 +553,138 @@ of prompt 11 if there is one.
 
    Use Opus 5.5. Log your work
 
+### l2gen on the CA workstation (Q&A/l2gen L10)
+
+Prompts 13–15 run on the CA workstation, which can reach
+oceandata.sci.gsfc.nasa.gov. Before the first of them, check the setup and
+say what had to change:
+
+- **Code:** the user brings the repository up to date with git. The
+  modules are `papers/bbp/Analysis/py/l2gen_run.py`, `l2gen_budget.py`,
+  `l2gen_rayleigh.py`, `l2gen_samescan.py`, `l2gen_switches.py` and
+  `fetch_anc.sh`.
+- **OCSSW:** `l2gen --version` must give `msl12 10.3.0-V2026.4`, the
+  version used on the laptop. If it differs, say so and stop: the
+  baselines would not be comparable. `papers/bbp/ocssw_env.sh` holds
+  laptop paths; adapt it (or `OCSSWROOT`) for the workstation, and say
+  how.
+- **Python:** the `ocean14` environment, or the nearest one on the
+  workstation; say which.
+- **Data:** `$PAB_DATA_DIR/v2/pab.db` (read-only) and the cached table
+  `$PAB_DATA_DIR/scrutinize/red_scan_v2.1_620-680.csv` with its
+  `_spectra.npz` must exist. If they do not, stop and ask the user to
+  copy them from the laptop. The per-matchup folders of the four pairs
+  already run (3902641/33, 32, 41, 40; 1902605/309, 221; 5905505/206,
+  236) need not be there; re-create those you need with
+  `l2gen_run.py download`.
+- **Ancillary files:** NASA's own files, as before. Add the names to
+  `fetch_anc.sh`, run it with `$PAB_DATA_DIR/scrutinize/anc_files` as the
+  output folder, fetch the CMC files with `l2gen_run.py cmc`, then
+  `l2gen_run.py nasaanc`. Every new baseline must reproduce the NASA L2
+  (prompt 7's check) before anything else is run on it.
+- **At the end of each prompt** list the files the user should copy back
+  to the laptop (caches and reports under `scrutinize/`); figures and
+  modules travel with git.
+
+13. The classic aerosol tables (Q&A/l2gen entry 8). On the laptop only the
+principal-component aerosol tables are installed for OCI, so every
+fixed-aerosol mode of l2gen (`aer_opt` −2, −5, −8, a fixed model)
+segfaults on the first scan.
+
+   - **Find out** whether NASA serves the classic (phase-function and
+     transmittance) aerosol tables for OCI for this OCSSW version: in the
+     OCSSW installer or `update_luts`, the OCSSW source tree, or
+     oceandata. Say where they are, or that they do not exist.
+   - **If they exist,** install them in a separate folder (do not replace
+     the installed tables) and point `aermodfile` at them only in the runs
+     that need them.
+   - **Check first** that `aer_opt=-5` with a cycle's own retrieved models
+     and ratio (`aermodmin`/`aermodmax` are 1-based, the products 0-based;
+     read the ratio raw, since values of −0.1 to 1.2 are masked by the
+     file's 0–1 valid range) comes close to that cycle's baseline. Say how
+     close, for each cycle of the four pairs. Use `proc_uncertainty=0`.
+   - **Then run the aerosol switches as the prompt 12 draft intended,** on
+     all four pairs, and add them to `l2gen_switches.py`:
+     - the near cycle with the far cycle's model pair and ratio, and the
+       reverse (`aer_opt=-5`);
+     - a fixed `aot` (`aer_opt=-8`, `taua` at all 286 bands): each cycle
+       with its own baseline `aot`, then both cycles with the far cycle's
+       `aot`;
+     - the visible-only Lr check done with the pressure instead of the
+       gains: the near cycle's pressure raised by f, and its aerosol held
+       with `aer_opt=-8` at its own `aot`. Compare with the gain version.
+   - Report as in prompt 12 (fraction of the offset removed at 442, 555,
+     620 and 672 nm, implied Δbb of the remainder, the four requirements),
+     and redo `figs/fig_atmcorr_switches.png`.
+   - If the tables do not exist, say so, keep the substitutes of prompt
+     12, and go on to prompt 14.
+
+   Use Opus 5.5. Log your work
+
+14. A pair whose near cycle is humid (Q&A/l2gen entry 8, next pair 1). The
+pair without an offset, 5905505/206–236, is the only near cycle so far with
+RH ≥ 80 % (r90 models). Find out whether that goes with humid scenes, with
+the region, or is a one-off.
+
+   - **Search the matchup table** (this doc's sample) for near/far pairs of
+     one float: `back` < 20° and > 40° (prefer > 50°), Argo bbp(700) within
+     10–20 %, Argo chlorophyll within about 25 %, as few days apart as
+     possible. Exclude the four pairs already run.
+   - **Find the humidity of the near cycle.** RH is not in the matchup
+     table or the L2 AOP files. For the best 10–20 candidates, read the
+     `anc_profile` names from the NASA L2's input parameters
+     (`l2gen_run.py ancnames`), fetch those MERRA-2 PROFILE files, and
+     interpolate the RH at 925 hPa (the level l2gen uses since V3.1) to
+     the fitted pixel and the overpass time. Also give the near-surface RH
+     from the MET file (from T10M, QV10M and PS, as l2gen does).
+   - **Report the candidates** in a table: float, cycles, dates, `ix`,
+     `iy`, `back`, θ_s, θ_v, R, Argo bbp(700) and chlorophyll, days apart,
+     RH (925 hPa and near-surface) of both cycles, and the NASA Rrs offset
+     at 442, 555 and 672 nm. Recommend one pair with near-cycle RH ≥ 80 %
+     from a region other than the Tasman Sea, and say why. If the table
+     allows, also name a humid pair *with* an offset and one without.
+   - **Then for the recommended pair:** prompt 7 (baseline and check),
+     prompt 8 (budget, offset, index, `figs/fig_atmcorr_budget_<wmo>_<near>_<far>.png`),
+     and every switch of `l2gen_switches.py` (add the pair to `PAIRS`).
+   - **Say** whether it has the offset, what f (prompt 8's Lr requirement
+     at 442 nm) it needs, and how it compares with the four pairs so far.
+     Update `figs/fig_atmcorr_pairs.png` (`l2gen_samescan.py compare`).
+
+   Use Opus 5.5. Log your work
+
+15. A pair from another region at fixed θ_s (Q&A/l2gen entry 8, next pair
+2). Both 3902641 pairs are from the Adriatic. Find whether the near cycle
+again needs f ≈ 4 % of Lr at 442 nm elsewhere.
+
+   - **Search the matchup table** for near/far pairs of one float, not
+     3902641 and not in the Adriatic, with the 3902641 geometry: near
+     cycle mid-swath with `back` < 20°, far cycle at the low edge (iy <
+     300) with `back` > 50°, |Δθ_s| ≤ 3°, Argo bbp(700) within 10 %,
+     chlorophyll within about 25 %, at most 3 days apart. Relax the limits
+     one at a time if none qualify, and say which.
+   - **Report the candidates** in the table of prompt 14 (RH included) and
+     recommend one, saying why.
+   - **Then for the recommended pair:** prompts 7 and 8, and every switch
+     of `l2gen_switches.py`, as in prompt 14.
+   - **Say** what f it needs and whether the visible-only Lr check closes
+     its offset at every band, as it did for the 3902641 pairs (0.80–1.00).
+     Compare all pairs in one table: offset, index, f at 442 nm, and the
+     fraction removed by the Lr check at 442, 555, 620 and 672 nm.
+   - **Optional, if time allows:** the day-apart pairs of float 3902641
+     listed under "Deferred" (16/15, and the control 44/43), with prompts 7
+     and 8 and the Lr check only.
+
+   Use Opus 5.5. Log your work
+
 ### Report
 
-13. Add the results of prompts 7–12 to
+16. Add the results of prompts 7–15 to
 `atmospheric_corrections_report.md`, the report started in prompt 6.
 
    - Add the `l2gen` sections: the reproduction of the NASA L2, the budget,
-     the Rayleigh test, the same-scan-position pair and the switches, for
-     every pair. Include the figures, their key
-     numbers and the conversion to Rrs units.
+     the Rayleigh test, the same-scan-position pairs, the switches, the
+     aerosol tables and the two further pairs, for every pair. Include the
+     figures, their key numbers and the conversion to Rrs units.
    - Write the Summary, a hypotheses section and a conclusions section.
      They say which steps of the correction were tested, what each did,
      and what remains open. Score each tested step against the four
@@ -578,7 +701,8 @@ of prompt 11 if there is one.
 
 Carried over from `additive_offset.md`. No prompts yet.
 
-- **More `l2gen` pairs.** Pair 41/40 is now prompt 9. The other
+- **More `l2gen` pairs.** Pair 41/40 is now prompt 9; 16/15 and 44/43
+  are optional in prompt 15. The other
   day-apart pairs of float 3902641 from `red_scan_report.md` §7: cycles
   16/15 (R 2.67 / 0.96, `back` 14° / 55°) and the control 44/43 (1.57 /
   1.05, `back` 8° / 50°). Also pairs from other floats and other waters.
@@ -2313,12 +2437,393 @@ python l2gen_run.py cmc 1902605 309       # CMC from PO.DAAC
   `bash fetch_anc.sh` (it skips the 24 files from before) and copy the
   new files into `$PAB_DATA_DIR/scrutinize/anc_files/`. Then I will run
   the baselines and budgets.
->A.
+>A. I have copied those ancillary files into `$PAB_DATA_DIR/scrutinize/anc_files/`.
 - L6. **Which pairs?** Run the recommended pair 1902605/309–221 only, or
   also 5905505/206–236? Its MERRA-2 files are in `fetch_anc.sh` either
   way (12 of the 24 new names). The l2gen runs themselves take about 10 s
   each.
->A.
+>A. Do both
+
+**Done (L5):** the new files had landed in a nested folder,
+`anc_files/anc_files/`. It held the 24 new MERRA-2 files plus byte-identical
+copies of the 24 old ones. I moved the 24 new files up one level (no
+overwrites). The 24 duplicates are still in `anc_files/anc_files/`; delete
+that folder when convenient.
+
+#### 7. The same-scan-position pairs through l2gen (prompt 11, second half)
+
+**Answer in short:**
+
+- **Scan position is not needed for the offset.** 1902605/309–221 has
+  both cycles at the same column (iy 710/722, θ_v 23.3°/23.7°). Its offset
+  has the same size and shape as the two 3902641 pairs. Its index is −3.97
+  ± 0.43, against −3.79 and −3.98.
+- **But `back` alone is not enough either.** 5905505/206–236, also at a
+  near-fixed column and with a similar change in `back` (12° → 43°), has no
+  offset.
+- **The budget of 1902605 again points to the Rayleigh/radiance level,
+  but not with a flat percentage.** Lr would need +4.2/+4.3/+2.1 % and Lt′
+  −3.6/−3.2/−1.3 % at 442/555/670 nm. So the red needs about half the blue
+  percentage, where pair 33/32 needed a flat one.
+- **One difference stands out:** the three offset pairs have a dry near
+  cycle (RH 29–37 %), and the pair without one has RH 98 %. With one null
+  pair that is a lead, not a result.
+
+**Prompt 7 check (baselines).** All four baselines reproduce the NASA L2
+at the fitted pixel to one quantization step (2 × 10⁻⁶). Bands within that
+step: 172/172 (309), 171/172 (221), 171/172 (206), 172/172 (236). Over the
+101 × 101 box, the 95th percentile of |diff| is 0 in every band. `aot_865`
+and `l2_flags` match exactly.
+
+**Budget closure.** Rebuilt minus product Rrs is at most 0.67 × 10⁻⁵ over
+400–700 nm, for all four cycles.
+
+**The four pairs** (offsets are NASA Rrs, near minus far, in 10⁻⁵ sr⁻¹;
+the index is the weighted fit over gas-free 413–586 nm; red continuum over
+`fo.RED_CONT_BANDS`):
+
+| pair | back | θ_s | iy | Δ442 | Δ555 | Δ620 | Δ672 | index | red cont. | Δ442 / Rrs(far) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 3902641/33–32 | 6.3/46.4 | 20.0/18.6 | 779/236 | 182 | 72 | 42 | 28 | −3.79 ± 0.33 | 33.7 | 0.26 |
+| 3902641/41–40 | 17.9/55.3 | 19.5/19.2 | 557/131 | 149 | 64 | 38 | 23 | −3.98 ± 0.40 | 29.0 | 0.22 |
+| 1902605/309–221 | 15.7/40.3 | 38.8/63.9 | 710/722 | 216 | 76 | 34 | 18 | −3.97 ± 0.43 | 23.8 | 0.91 |
+| 5905505/206–236 | 11.7/42.8 | 39.0/65.6 | 849/802 | −50 | 26 | −9 | −10 | (none) | −10.7 | −0.11 |
+
+![](../figs/fig_atmcorr_pairs.png)
+
+- **In absolute terms, the three offsets nearly coincide** from 450 to
+  700 nm (panel a). That holds although the Argo bbp(700) of 1902605
+  (13 × 10⁻⁴) is twice that of 3902641 (6 × 10⁻⁴), and the geometry
+  differs: the 3902641 pairs change scan position at fixed θ_s, and
+  1902605 changes θ_s at fixed scan position.
+- **As a fraction of Rrs they differ** (panel b): 0.22–0.26 at 442 nm for
+  3902641, against 0.91 for 1902605. An additive term of fixed size fits
+  this better than a multiplicative one.
+- **Below 450 nm 1902605 rises more steeply.** Its weighted index over
+  413–672 nm is −4.67 ± 0.34, against −4.12 ± 0.24 and −4.15 ± 0.29 for
+  the 3902641 pairs. Its far cycle (221) has an unusually
+  low blue: Rrs(442) = 2.37 × 10⁻³ is below Rrs(490) = 3.23 × 10⁻³, at
+  chlorophyll 0.45 mg m⁻³. Part of the blue offset may therefore come from
+  the far cycle (θ_s 64°, air mass 3.4), not the near one. Not tested.
+- **5905505/206–236:** the "offset" changes sign twice and stays within
+  about 1σ (Rrs_unc). Its red continuum is −10.7.
+
+**Budget of 1902605/309–221** (`figs/fig_atmcorr_budget_1902605_309_221.png`):
+
+![](../figs/fig_atmcorr_budget_1902605_309_221.png)
+
+| % change in the near-cycle (309) term that would make the offset | 442 | 555 | 670 |
+|---|---|---|---|
+| Lt′ | −3.6 | −3.2 | −1.3 |
+| Lr | +4.2 | +4.3 | +2.1 |
+| La | +62 | +20 | +4.3 |
+| tLf (whitecaps) | +431 | +151 | +36 |
+| t_sol or t_sen | +91 | +48 | +39 |
+| BRDF | −48 | −32 | −28 |
+
+- Lr and Lt′ are again the only terms with a percentage of plausible
+  size. Their difference spectra have indices −4.60 (Lr) and −4.47 (Lt′),
+  against −3.97 for the offset. In pair 33/32 one flat percentage
+  matched all three bands; here the red needs about half.
+- **Whitecaps:** cycle 309 has a whitecap term (tLf, 0.8–3.6 % of Lt′, a
+  flat 45–50 × 10⁻⁵ in Rrs units); cycle 221 has none. A whitecap error
+  would be flat in Rrs units, and the near cycle would have to be
+  under-corrected by 150–430 %. So whitecaps are ruled out as the blue
+  offset. They could still add a few × 10⁻⁵ to the red.
+- **BRDF:** the near cycle's factor is 1.9–2.4 % lower, which moves Rrs by
+  −8.5/−3.7/−0.9 × 10⁻⁵. As in pairs 33/32 and 41/40, that is the
+  opposite sign to the offset and small.
+- **Aerosol:** 309 uses the r30/r50 models at RH 35 %, with α = −0.16
+  (coarse) and aot_865 = 0.051. 221 uses r50f02/r50f05 at RH 59 %, with
+  α = 0.52 and aot_865 = 0.096. As in pair 33/32 (but not 41/40), the
+  near cycle has less aerosol.
+
+**Budget of 5905505/206–236** (`figs/fig_atmcorr_budget_5905505_206_236.png`):
+
+- There is no offset to explain. The table of required changes gives
+  Lr −0.9/+1.4/−1.5 % and Lt′ +0.8/−1.0/+1.0 %, which change sign from
+  band to band.
+- Unlike the other three pairs, the near cycle (206) has **more** La than
+  the far one: +224/+135/+95 × 10⁻⁵ in Rrs units. Its aot_865 is 0.089
+  against 0.065, and α is 1.20 against 0.23.
+- 206 retrieved models r90f10/r90f20 at RH 98 %, with the mixing ratio
+  reported as NaN. 236 has r90f01/r90f02 at RH 91 %.
+- The near cycle's BRDF factor is 4.4 % lower (−20 × 10⁻⁵ at 442 nm).
+
+**Aerosol and humidity in the near cycles:**
+
+| pair | near RH | near models | near α | near − far aot_865 | offset? |
+|---|---|---|---|---|---|
+| 3902641/33–32 | 29 % | r30f10/r30f20 | 1.21 | −0.029 | yes |
+| 3902641/41–40 | 37 % | r30f10/r30f20 | 1.38 | +0.012 | yes |
+| 1902605/309–221 | 35 % | r50f95/r30f00 | −0.16 | −0.045 | yes |
+| 5905505/206–236 | 98 % | r90f10/r90f20 | 1.20 | +0.025 | no |
+
+- The sign of Δaot does not separate the pairs; humidity does.
+- Prompt 12's humidity switch (the V3.1 change to the humidity used for
+  model selection) is the obvious test. A population check of offset
+  against the MERRA-2 RH at the fitted pixel would say whether this holds
+  beyond four pairs. RH is not in the matchup table; it would have to be
+  read from the L2 or MERRA-2 files.
+
+**What the comparison says, against prompt 11's criteria:**
+
+- "If this pair shows the same offset, scan position is not the cause":
+  1902605/309–221 does (size, shape and index), so scan position is not
+  required. The radiance at a given scan position (for example a
+  detector or polarization effect fixed to the swath) is not the
+  explanation.
+- 5905505/206–236 shows that the offset is not set by `back` alone.
+- Both same-position pairs also change θ_s by 25°, and the season. The
+  3902641 pairs kept θ_s fixed. Three pairs with an offset now share only
+  a change in `back` (and dry air in the near cycle).
+- Two floats, four pairs: no cause is claimed.
+
+**Commands that worked:**
+
+```
+cd papers/bbp/Analysis/py
+python l2gen_run.py nasaanc 1902605 309     # and 221; 5905505 206, 236
+python l2gen_run.py run 1902605 309
+python l2gen_run.py compare 1902605 309
+python l2gen_budget.py 1902605 309 221 run
+python l2gen_budget.py 1902605 309 221 report
+python l2gen_budget.py 5905505 206 236 run
+python l2gen_budget.py 5905505 206 236 report
+python l2gen_samescan.py compare            # the four-pair table and figure
+```
+
+**Questions for you:**
+
+- L7. **Pairs for prompt 12.** Prompt 12 says to run every switch on
+  33/32, 41/40 and the prompt 11 pair. Run it on 1902605/309–221 only, or
+  also on 5905505/206–236? The null pair is a useful control for the
+  humidity switch: it should stay offset-free if humidity is the key.
+>A.  Also on 5905505/206–236.
+- L8. **A humidity check on the population.** Read the MERRA-2 relative
+  humidity at the fitted pixel for all matchups (from the L2 files'
+  ancillary metadata or the MERRA-2 files), and test whether the near
+  offset depends on it? That needs remote reads of 2,730 L2 granules or
+  MERRA-2 files for every day, so it is slow. A cheaper proxy is the
+  retrieved aerosol model (the `aer_model_min/max` products, if the
+  earlier extraction kept them). Add it as a prompt?
+>A.  Let's not do this yet.
+
+#### 8. The switches (prompt 12)
+
+**Answer in short:**
+
+- **The visible-only Lr check (L4) works as prompt 8 predicted.** Raising
+  the near cycle's Lr by f in the visible only, with the aerosol retrieval
+  untouched, removes the offset in both 3902641 pairs at every band
+  (fractions 0.80–1.00), and meets all four requirements. So the budget
+  arithmetic matches the full l2gen chain. In 1902605/309–221 it removes
+  the blue and green but over-removes the red (1.3–1.7), because that
+  pair's red needs about half the blue percentage (entry 7).
+- **No other switch removes the offset.**
+  - Near-surface humidity: removes 4–17 % in the 3902641 pairs and adds
+    2–4 % in 1902605. The humidity lead of entry 7 is not supported.
+  - `absaer_opt = 0`: no change at all (it only sets a flag).
+  - `pol_opt = 0`: at most 1.6 × 10⁻⁵.
+  - `brdf_opt = 0`: changes Rrs by exactly 1/brdf, as predicted, and
+    *raises* the offset by 4–13 %.
+- **The aerosol model can move the offset by ±200 × 10⁻⁵ or more**, but
+  in a different direction for each pair. No single model removes it
+  consistently, and those that remove it in one pair give negative red
+  Rrs.
+- **In both 3902641 pairs, the near and far cycles retrieved the same
+  model pair** (r30f10/r30f20). So their offsets do not come from a
+  difference in model choice.
+
+**What this install could and could not run.**
+
+- Only the principal-component aerosol tables are installed for OCI
+  (`share/oci/aerosol/aerosol_oci_*.nc`). Every fixed-aerosol mode
+  segfaults on the first scan: `aer_opt` −2, −5 (fixed model pair), −8
+  (fixed `aot`) and a single fixed model. Only −17 and −18 run. So the
+  draft's "fix the model pair and ratio" and "fixed `aot`" could not be
+  done as written.
+- Also, l2gen computes uncertainties only for `aer_opt` −17/−18
+  (`alloc_l2.c`), so `proc_uncertainty=0` is needed with any other mode.
+- **Substitutes used:**
+  - **Visible-only Lr:** per-band `gain`. A user `gain` replaces the
+    calibration file's vicarious gains (`l1_options.c`), so the run uses
+    gain = vcal × (1 − f·Lr/Lt′) at the 172 Rrs bands (≤ 719 nm) and vcal
+    beyond. This removes f·Lr from Lt′ at the fitted pixel in the visible
+    only; the NIR/SWIR bands the aerosol retrieval uses are untouched. A
+    check run with gain = vcal reproduces the baseline exactly. f is
+    prompt 8's Lr requirement at 442 nm: +3.94 % (33), +3.37 % (41),
+    +4.23 % (309) and −0.88 % (206).
+  - **Model pair of the other cycle:** an `aermodels` list holding only
+    the two models the other cycle retrieved, against a reference list
+    holding the cycle's own two. Spectral matching on a two-model list
+    does *not* reproduce the cycle's own retrieval: the reference moves
+    Rrs(442) by +28 and +47 (33/32), and by −176 and +93 (309/221). So the
+    swaps are a rough guide only.
+  - **Simple aerosol:** both cycles of a pair with a one-model list
+    (r50f80, r50f20 or r50f02), so they share one model; `aot` is still
+    retrieved.
+  - **Humidity:** `relhumid` set to the near-surface RH at the pixel. Since
+    V3.1, l2gen replaces the MET near-surface RH (from T10M, QV10M and PS)
+    with the 925 hPa RH from the profile file (`anc_acq.c`, level index 3).
+    The near-surface value is written by the `sfc_humidity` product.
+- The aerosol model ratio is stored with valid_range 0–1, but l2gen allows
+  −0.1 to 1.2. Cycle 206's "NaN" ratio (entries 6–7) is really −0.0066.
+
+**Humidity at the fitted pixel, 925 hPa (used) and near-surface:**
+
+| cycle | 33 | 32 | 41 | 40 | 309 | 221 | 206 | 236 |
+|---|---|---|---|---|---|---|---|---|
+| 925 hPa RH (%) | 29 | 25 | 37 | 30 | 35 | 59 | 98 | 91 |
+| near-surface RH (%) | 49 | 36 | 53 | 43 | 47 | 53 | 84 | 73 |
+
+**Fraction of each pair's offset removed** at 442/555/620/672 nm (negative =
+the offset grows), and the requirements met (1 additive, 2 size, 3 steep,
+4 acts more on the near cycle). For requirement 2 a switch must remove
+50–150 % of the pair's own offset at 442 and 555 nm and in the red
+continuum. The figures for the null pair 5905505/206–236 are against an
+offset that is about zero, so its fractions mean nothing; its changes are
+given in 10⁻⁵ sr⁻¹ instead.
+
+| switch | 33/32 | 41/40 | 309/221 | 206/236: Δ (10⁻⁵) |
+|---|---|---|---|---|
+| Lr +f, visible only | 1.00/0.87/0.90/0.96, **1234** | 1.00/0.80/0.82/0.96, **1234** | 1.00/0.98/1.32/1.72, 1·34 | +50/+17/+10/+7 |
+| near-surface RH | 0.04/0.06/0.05/0.09, 1··4 | 0.10/0.13/0.15/0.17, 1··4 | −0.02/−0.02/−0.04/−0.04, ···4 | +38/+11/+6/+3 |
+| absaer_opt=0 | 0 | 0 | 0 | 0 |
+| pol_opt=0 | 0.01/0.00/0.00/−0.01 | 0.01/0.01/0.00/0.00 | −0.01/−0.01/0.01/0.00 | +1.6/+0.2/0/0 |
+| brdf_opt=0 | −0.13/−0.10/−0.05/−0.04, ···4 | −0.08/−0.06/−0.02/−0.01, ···4 | −0.08/−0.11/−0.08/−0.11, ···4 | +18/+9/+1/+1 |
+| both r50f80 | 0.08/−0.15/−0.24/−0.30 | 0.94/1.21/1.41/1.65 | 0.40/0.05/−0.17/−0.21 | −71/−47/−46/−46 |
+| both r50f20 | 0.16/0.26/0.30/0.37 | −0.33/−0.42/−0.50/−0.60 | −0.14/−0.44/−0.84/−1.20 | +268/+117/+78/+51 |
+| both r50f02 | 1.29/2.09/2.55/2.91 | −0.04/0.01/0.04/0.09 | 0.97/1.57/2.56/3.51 | +175/+47/+25/+11 |
+| near takes far's models | 0 (same models) | 0 (same models) | −3.00/−1.21/−0.84/−0.72 † | +238/+128/+89/+63 † |
+| far takes near's models | 0 (same models) | 0 (same models) | −10.95/−4.56/−3.01/−2.33 † | +150/+81/+54/+38 † |
+
+† against the two-model reference, which itself does not reproduce the
+baseline (see above).
+
+![](../figs/fig_atmcorr_switches.png)
+
+**Notes on each switch:**
+
+- **Lr +f, visible only.**
+  - The near cycle's aerosol is unchanged (same models, ratio and
+    `aot_865`), so the change is purely the subtracted Rayleigh.
+  - The removed part has index −4.75 in every pair, the index of Lr
+    itself. The offset's index is −3.8 to −4.0, so a pure visible Lr error
+    is slightly too steep. This is visible as a small blue overshoot
+    (−50 × 10⁻⁵ at 400 nm in pair 33/32) and a residual of about
+    +10 × 10⁻⁵ at 500–560 nm.
+  - The remaining implied Δbb at 442/555/620/672 nm is −0.0/1.0/2.4/0.9 ×
+    10⁻⁴ m⁻¹ (33/32) and −0.0/1.5/7.3/2.6 (41/40), against
+    8.4/7.5/22.9/25.9 before for 33/32.
+  - An error of −f·Lr in Lt′ in the visible only is the same run. The
+    test does not separate an Lr error from a radiance (calibration)
+    error; it shows that one of them, confined to the visible and of
+    3.4–4.2 % of Lr, closes the offset.
+  - It "acts the same way" on all three offset pairs, with f at 3.4–4.2 %.
+    The null pair would need f = −0.9 %, i.e. none.
+- **Near-surface RH.**
+  - The near-surface RH is 11–20 points higher than the 925 hPa value in
+    the five dry cycles (33, 32, 41, 40, 309), 6 points lower in 221, and
+    14–18 points lower in the humid null pair.
+  - Same sign on the two 3902641 pairs (removes 4–17 %), opposite on
+    1902605 (adds 2–4 %).
+  - In the null pair it changes the models (r90 → r80/r70) and raises the
+    blue by 38 × 10⁻⁵ at 442 nm, within about 1σ, and leaves the red.
+  - So humidity is not what separates the null pair from the others.
+- **absaer_opt = 0:** no change in any pair, to the last digit. In this
+  version option 2 only sets the ABSAER flag; it does not change Rrs. So
+  the ABSAER flag in pair 33/32 (Q&A/Aerosol products A9) is not part of
+  the offset. Pair 41/40, the control, also shows no change.
+- **pol_opt = 0:** at most 1.6 × 10⁻⁵ at 442 nm (polcor − 1 is ≤ 2 × 10⁻⁴,
+  entry 4). Ruled out.
+- **brdf_opt = 0** (control).
+  - Stated beforehand: Rrs should change by the factor 1/brdf, i.e.
+    proportionally to Rrs, and since the near cycle's factor is the
+    smaller one (by 2–4 %), the offset should *grow*.
+  - It did, and the change matches 1/brdf to 0.3 × 10⁻⁵ in every pair:
+    predicted +24.1/+7.0/+2.0/+1.1 against actual +24.2/+7.0/+2.2/+1.0
+    for 33/32.
+  - So the BRDF normalization reduces the offset slightly; it does not
+    create it. `BRDF_OPT` is an argument in `l2gen_switches.py`, ready for
+    other models (Q&A/Prep P4).
+- **One shared model.**
+  - The offset moves by up to ±270 × 10⁻⁵, but with no consistent sign:
+    r50f80 removes 94 % of 41/40's offset but 8 % of 33/32's; r50f02
+    removes 33/32's (and overshoots to −52) but none of 41/40's.
+  - The runs that remove an offset make the red Rrs negative in one or
+    both cycles (for example r50f80: Rrs(620) = −30 and −82 × 10⁻⁵ for
+    33/32). They are not plausible aerosol solutions.
+  - The far cycle (larger air mass) usually moves more than the near one.
+  - So aerosol choice can move the offset a lot, but no single choice
+    reproduces it as an error with the four required properties.
+- **Model swaps.** In the 3902641 pairs both cycles retrieved r30f10/r30f20
+  (ratios 0.49/0.51 and 1.00/0.48), so swapping changes nothing: the
+  offset there is not a model-choice difference. For 1902605 and
+  5905505 the swaps move the offset by 150–580 × 10⁻⁵, but the reference
+  runs themselves are off by up to 176 × 10⁻⁵, so these numbers cannot be
+  trusted.
+
+**Does each switch act the same way on all pairs?** Yes for the Lr check
+(f of 3.4–4.2 % in all three offset pairs; same index −4.75), absaer
+(nothing), polarization (nothing) and BRDF (always the opposite sign,
+4–13 %). No for humidity (small, mixed sign) and the aerosol models (large,
+mixed sign).
+
+**What remains standing.**
+
+- Of the l2gen steps that could be switched, only a visible-only error in
+  the Rayleigh term (or, equivalently, in Lt′) of 3.4–4.2 % at the near
+  cycle reproduces the offset. Aerosol, humidity, absorbing aerosol,
+  polarization and BRDF do not.
+- 1902605 needs less in the red than a pure Lr error gives, and the null
+  pair 5905505/206–236 needs none at back 12°. So the error, if it is in
+  the Rayleigh term, is not set by `back` alone.
+- Not claimed as a cause: three floats, four pairs, and the substitutes
+  above for the fixed-aerosol modes.
+
+**What the next pair should be:**
+
+1. **A second humid near cycle with an offset, or without one.** The null
+   pair is the only near cycle with RH ≥ 80 % (r90 models), in the
+   Tasman Sea. Another near-backscatter pair with near-cycle RH ≥ 80 %
+   would show whether the null result goes with humid scenes or region,
+   or is a one-off.
+2. **A pair from another region at fixed θ_s,** mid-swath against low
+   edge as in 3902641 (both in the Adriatic). If the near cycle again
+   needs f ≈ 4 % of Lr at 442 nm, that number is a property of l2gen at
+   that geometry, not of the scene.
+3. If the classic aerosol tables can be installed for OCI (the
+   non-principal-component `aerosol_oci_*` LUTs, if NASA still serves
+   them), the fixed model pair and fixed `aot` switches could be run as
+   the draft intended.
+
+**Commands that worked:**
+
+```
+cd papers/bbp/Analysis/py
+python l2gen_switches.py run      # 8 probes + 64 switch runs, ~10 s each
+python l2gen_switches.py report   # tables, figs/fig_atmcorr_switches.png
+```
+
+The full report is in `$PAB_DATA_DIR/scrutinize/switches_report.txt`.
+
+**Questions for you:**
+
+- L9. **Figure name.** The prompt asked for
+  `figs/fig_atmcorr_switches_3902641.png`; the figure now covers three
+  floats, so I named it `figs/fig_atmcorr_switches.png`. OK?
+>A. This is fine
+- L10. **Next step.** Prompt 13 is the report. Before it, do you want
+  one more pair (option 1 or 2 above), or an attempt to get the classic
+  aerosol tables (option 3)? Option 3 would need the CA workstation if
+  the files come from oceandata.
+>A.  Yes on all of these.  Modify the prompts accordingly.  And I will run
+them on the CA workstation.
+
+**Done:** new section "l2gen on the CA workstation", with a setup checklist
+and prompts 13 (classic aerosol tables), 14 (humid near cycle) and 15
+(another region at fixed θ_s). The report is now prompt 16.
 
 ### Report
 
@@ -2795,3 +3300,111 @@ Model: Opus 5.5. Details are in Q&A/l2gen entry 6.
   candidate table in `$PAB_DATA_DIR/scrutinize/samescan_candidates.txt`.
 - **Stopped** for the MERRA-2 fetch on the CA workstation (L5) and the
   choice of pairs (L6).
+
+### 2026-12-16 (Same-scan-position pairs through l2gen, l2gen prompt 11 done)
+
+Model: Opus 5.5. Details are in Q&A/l2gen entry 7.
+
+- **Ancillary files:** the 24 new MERRA-2 files had landed in
+  `anc_files/anc_files/`. I moved them up one level; the identical
+  duplicates of the old 24 are still in the nested folder.
+- **Runs:**
+  - Baselines for 1902605/309, 221 and 5905505/206, 236 all reproduce the
+    NASA L2 to one quantization step.
+  - Three budget runs per cycle; the budgets close to within 0.67 × 10⁻⁵.
+- **Code:** `l2gen_samescan.py compare` gives a table of the four pairs and
+  `figs/fig_atmcorr_pairs.png`.
+- **Figures:** `figs/fig_atmcorr_budget_1902605_309_221.png`,
+  `figs/fig_atmcorr_budget_5905505_206_236.png`,
+  `figs/fig_atmcorr_pairs.png`.
+- **Result:**
+  - 1902605/309–221 (same column, θ_s changes instead) has the offset with
+    the same size and shape as the 3902641 pairs: 216/76/18 × 10⁻⁵ at
+    442/555/672 nm, index −3.97 ± 0.43. So scan position is not required.
+  - 5905505/206–236 (same column, similar change in `back`) has none, so
+    `back` alone does not set it.
+  - The three offsets nearly coincide in absolute terms from 450 to
+    700 nm, despite a factor-of-two difference in bbp. That fits an
+    additive term better than a multiplicative one.
+  - The 1902605 budget again needs Lr (+4.2/+4.3/+2.1 %) or Lt′
+    (−3.6/−3.2/−1.3 %), but the red needs about half the blue percentage.
+  - Whitecaps, BRDF and the transmittances are ruled out, as before.
+  - The three offset pairs have dry near cycles (RH 29–37 %); the null
+    pair's near cycle has RH 98 % (r90 models). That is a lead for
+    prompt 12's humidity switch, not a result.
+- **Learned:** at a fixed scan position, `back` can only change through
+  θ_s, which means through the season. Clean same-position pairs are
+  therefore months apart and rare: 2 of 20 relaxed candidates also agree
+  in chlorophyll.
+- **Questions:** L7 (run prompt 12 on the null pair too?) and L8
+  (population check of the offset against humidity).
+
+### 2026-12-17 (L7/L8 read; the switches on four pairs, l2gen prompt 12)
+
+Model: Opus 5.5. Details are in Q&A/l2gen entry 8.
+
+- **Answers:** L7, run the switches on 5905505/206–236 as well; L8, no
+  population humidity check yet.
+- **What this install allows:**
+  - Only the principal-component aerosol tables are installed for OCI, so
+    every fixed-aerosol mode (`aer_opt` −2, −5, −8, a fixed model)
+    segfaults; only −17/−18 run.
+  - Non-default `aer_opt` also needs `proc_uncertainty=0`.
+  - Substitutes:
+    - visible-only Lr: per-band `gain` = vcal × (1 − f·Lr/Lt′), checked
+      by a gain = vcal run that reproduces the baseline exactly;
+    - model swaps: two-model `aermodels` lists (rough: they do not
+      reproduce the cycle's own retrieval);
+    - one shared model: one-model lists;
+    - humidity: `relhumid` = the `sfc_humidity` product.
+- **Code:** new `papers/bbp/Analysis/py/l2gen_switches.py` (probe run per
+  cycle, switch runs, analysis, report, figure). f values cached in
+  `$PAB_DATA_DIR/scrutinize/switches_f.json`; report in
+  `switches_report.txt`.
+- **Runs:** 8 probes and 64 switch runs, about 10 s each.
+- **Figure:** `figs/fig_atmcorr_switches.png` (4 pairs × aerosol and other
+  switches).
+- **Result:**
+  - A visible-only Lr (or Lt′) error of 3.4–4.2 % in the near cycle
+    removes the 3902641 offsets at every band (0.80–1.00) and meets all
+    four requirements. Prompt 8's arithmetic holds in the full chain.
+    1902605 is over-corrected in the red (1.3–1.7).
+  - Near-surface RH: 4–17 % in the 3902641 pairs and −2 to −4 % in 1902605.
+  - absaer_opt = 0: exactly nothing (flag only).
+  - pol_opt = 0: ≤ 1.6 × 10⁻⁵.
+  - brdf_opt = 0: exactly the predicted 1/brdf, and the offset grows by
+    4–13 %.
+  - One shared aerosol model moves the offset by up to ±270 × 10⁻⁵ with
+    pair-dependent sign, and only with negative red Rrs.
+  - Both 3902641 pairs retrieved the same model pair in both cycles.
+- **Learned:**
+  - The aerosol model ratio product has valid_range 0–1 but l2gen allows
+    −0.1 to 1.2; cycle 206's "NaN" is −0.0066.
+  - Since V3.1, l2gen uses the 925 hPa RH from the profile file instead of
+    the near-surface RH from the MET file.
+- **Questions:** L9 (figure name) and L10 (one more pair, or the classic
+  aerosol tables, before the report).
+
+### 2026-12-17 (L9/L10 read; prompts 13–15 added for the CA workstation)
+
+Model: Opus 5.5.
+
+- **L9:** the figure name `figs/fig_atmcorr_switches.png` is kept.
+- **L10:** all three next steps, to be run on the CA workstation. New
+  section "l2gen on the CA workstation", which starts with setup checks:
+  OCSSW must be V2026.4, plus `ocssw_env.sh` paths, the python
+  environment, `pab.db` and the cached table, and NASA's ancillary files
+  through `fetch_anc.sh`/`nasaanc`. It is followed by:
+  - **Prompt 13:** find and install the classic OCI aerosol tables in a
+    separate folder, check `aer_opt=-5` against the baselines, then run
+    the fixed model pair, fixed `aot` and pressure-based visible-Lr
+    switches on all four pairs.
+  - **Prompt 14:** a pair whose near cycle has RH ≥ 80 %, outside the
+    Tasman Sea. The RH comes from the MERRA-2 PROFILE (925 hPa) and MET
+    files of the candidates. Then prompts 7, 8 and all switches.
+  - **Prompt 15:** a pair from another region with the 3902641 geometry
+    (mid-swath against low edge, |Δθ_s| ≤ 3°). Then prompts 7, 8, all
+    switches, and a table of f and the Lr-check fractions for all pairs.
+    Optional: 3902641 pairs 16/15 and 44/43.
+- **Renumbered:** the report is now prompt 16 (results of prompts 7–15).
+  Its placeholder in prompt 6 and the Deferred list were updated.

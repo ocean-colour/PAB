@@ -15,18 +15,28 @@ gets the Argo mixed-layer chlorophyll (``mld_summary.chla`` in ``pab.db``,
 opened read-only) and the NASA Rrs offset (near minus far) at
 :data:`REPORT_WAVES`.
 
+``compare`` puts the four pairs with l2gen budgets side by side
+(``figs/fig_atmcorr_pairs.png``).
+
 Usage:
     python l2gen_samescan.py            # the candidate report
+    python l2gen_samescan.py compare    # the l2gen pairs table and figure
 """
 
 from __future__ import annotations
 
 import sqlite3
+import sys
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
 import fig_atmcorr as fa
+import fig_offset as fo
+import l2gen_budget as lb
 
 # ── constants ─────────────────────────────────────────────────────────────────
 
@@ -139,12 +149,88 @@ def report(df: pd.DataFrame | None = None) -> str:
     return "\n".join(lines)
 
 
+# ── comparison of the l2gen pairs ────────────────────────────────────────────
+
+#: Every pair with l2gen budgets: (wmo, near, far, label note).
+ALL_PAIRS = ((3902641, 33, 32, "mid-swath vs low edge"),
+             (3902641, 41, 40, "mid-swath vs low edge"),
+             (1902605, 309, 221, "same iy"),
+             (5905505, 206, 236, "same iy"))
+#: Output figure.
+FIG_NAME = "fig_atmcorr_pairs.png"
+
+
+def pair_table(bas: list[dict]) -> str:
+    """Offsets, index, red continuum and geometry of every l2gen pair."""
+    lines = ["pair              back      θs        iy        offset 442/555/620/672 (1e-5)"
+             "   index 413–586   red cont   offset/Rrs(far) 442"]
+    for ba in bas:
+        n, f = ba["cyc"][ba["near"]], ba["cyc"][ba["far"]]
+        w = ba["wave"]
+        i = [lb._band(w, x) for x in (442, 555, 620, 672)]
+        red = np.isin(np.round(w).astype(int), fo.RED_CONT_BANDS)
+        r = ba["rows"][ba["near"]], ba["rows"][ba["far"]]
+        pl = ba["idx"]["offset_weighted"]
+        idx = (pl["weighted"], pl["weighted_err"])
+        lines.append(f"{ba['wmo']}/{ba['near']}-{ba['far']:<4d} "
+                     f"{r[0]['back']:5.1f}/{r[1]['back']:<5.1f} "
+                     f"{n['solz']:4.1f}/{f['solz']:<4.1f} "
+                     f"{int(r[0]['iy']):4d}/{int(r[1]['iy']):<4d} "
+                     + " ".join(f"{ba['offset'][k] * 1e5:6.0f}" for k in i)
+                     + f"   {idx[0]:+.2f} ± {idx[1]:.2f}"
+                     + f"   {ba['offset'][red].mean() * 1e5:6.1f}"
+                     + f"   {ba['offset'][i[0]] / f['Rrs'][i[0]]:.2f}")
+    return "\n".join(lines)
+
+
+def fig_atmcorr_pairs(bas: list[dict], out=None):
+    """Offset spectra of every l2gen pair: (a) in sr⁻¹, (b) over Rrs(far)."""
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
+    for k, ba in enumerate(bas):
+        w, off, sig = ba["wave"], ba["offset"] * 1e5, ba["sig"] * 1e5
+        rf = ba["cyc"][ba["far"]]["Rrs"]
+        r = ba["rows"][ba["near"]], ba["rows"][ba["far"]]
+        note = {p[:3]: p[3] for p in ALL_PAIRS}
+        lab = (f"{ba['wmo']}/{ba['near']}–{ba['far']} ({note[(ba['wmo'], ba['near'], ba['far'])]}; "
+               f"back {r[0]['back']:.0f}/{r[1]['back']:.0f}°)")
+        m = (w >= 400) & (w <= 700)
+        axes[0].plot(w[m], off[m], color=f"C{k}", label=lab)
+        axes[0].fill_between(w[m], (off - sig)[m], (off + sig)[m], color=f"C{k}", alpha=0.12, lw=0)
+        # gas-free bands only, below the red edge of the far cycle's Rrs
+        mb = m & ba["free"] & (w <= 680)
+        axes[1].plot(w[mb], (ba["offset"] / rf)[mb], ".-", ms=3, color=f"C{k}")
+    for ax in axes:
+        ax.axhline(0, color="0.5", lw=0.8)
+        ax.set_xlabel("wavelength (nm)")
+    axes[0].set_ylabel(r"Rrs(near) − Rrs(far)  ($10^{-5}$ sr$^{-1}$)")
+    axes[1].set_ylabel("offset / Rrs(far)")
+    axes[0].set_title("(a) NASA Rrs offset at the fitted pixel (band: ±1σ Rrs_unc)", fontsize=10)
+    axes[1].set_title("(b) offset / Rrs(far), gas-free bands ≤ 680 nm", fontsize=10)
+    axes[1].set_ylim(-0.5, 2)
+    axes[0].legend(fontsize=8, loc="upper right")
+    fig.suptitle("PAB v2.1: l2gen pairs, near minus far (same float)", fontsize=11)
+    fig.tight_layout()
+    if out is not None:
+        fig.savefig(out, dpi=150)
+    return fig
+
+
 # ── main ──────────────────────────────────────────────────────────────────────
 
-def main():
-    """Print the candidate report."""
-    print(report())
+def main(step: str = "candidates"):
+    """``candidates``: the search report; ``compare``: the l2gen pair table and figure."""
+    if step == "candidates":
+        print(report())
+    elif step == "compare":
+        bas = [lb.budget_analysis(w, n, f) for w, n, f, _ in ALL_PAIRS]
+        print(pair_table(bas))
+        out = fa.DEFAULT_OUT_DIR / FIG_NAME
+        plt.close(fig_atmcorr_pairs(bas, out=out))
+        print(f"✓ {out}")
+    else:
+        raise ValueError(f"Unknown step {step!r}")
 
 
 if __name__ == "__main__":
-    main()
+    # python l2gen_samescan.py [candidates|compare]
+    main(*(sys.argv[1:2] or []))
