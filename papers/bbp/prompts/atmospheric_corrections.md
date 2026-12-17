@@ -17,8 +17,8 @@ We test this in two ways:
 
 1. Read the aerosol products NASA retrieved, and ask whether they change
    with the sun–view geometry.
-2. Run `l2gen` ourselves on two pairs of matchups, reproduce the NASA L2,
-   and switch one step of the correction at a time.
+2. Run `l2gen` ourselves on two or three pairs of matchups, reproduce the
+   NASA L2, and switch one step of the correction at a time.
 
 ## Context
 
@@ -322,7 +322,7 @@ latitude and season, which also set θ_s.
      Summary, numbered sections and a Files table.
    - **Write its "Aerosol products" section** with the figures of prompts
      3–5 and their key numbers.
-   - Leave a placeholder for the `l2gen` sections (prompt 11).
+   - Leave a placeholder for the `l2gen` sections (prompt 13).
 
    Use Opus 5.5. Log your work
 
@@ -347,7 +347,7 @@ bbp(700) equal to 5 %. Their L2 granules are
      index over the gas-free bands, and its implied Δbb(λ)
      (`fig_offset.implied_dbb`, with cycle 32 as the reference). Compare
      them with the two sample spectra in "What we know so far". This pair's
-     difference, not the sample median, is what prompts 8 and 10 must
+     difference, not the sample median, is what prompts 8, 10 and 12 must
      explain.
    - **Check:** Rrs(λ) at the fitted pixel against the NASA L2, band by
      band, for both cycles. Report the largest difference.
@@ -433,9 +433,87 @@ one day apart with Argo bbp(700) equal to 1 %. Their L2 granules are
 
    Use Opus 5.5. Log your work
 
-10. Draft, to be revised after prompts 8 and 9: switch one thing at a time
+10. Rayleigh test (Q&A/l2gen L3): does a larger Rayleigh term in the near
+cycle remove the pair's offset? Prompt 8 found that the offset of pair
+33/32 equals about +4 % of the near cycle's Lr, or −3 % of its Lt′, at
+every band. Changing the surface pressure changes the Rayleigh optical
+depth, so it changes Lr and nothing else directly.
+
+   - **Find the pressure** l2gen used at each fitted pixel: write the
+     `pressure` product (check the name in `product.xml`) in a run with
+     the baseline par file.
+   - **Runs**, for the near cycle of each pair (33 and 41), with
+     `pressure=` set to that value times (1 + f):
+     - f chosen so that Lr at 442 nm rises by the percentage prompt 8
+       found for that pair (start from f = that percentage; Lr is not
+       exactly proportional to pressure, so check the Lr change you got);
+     - f = half of that, to see whether the response is linear.
+     - `pressure=` sets one value for the whole box, which is fine for the
+       fitted pixel.
+     - As a control, apply the first f to the far cycle (32 and 40) too.
+       It should change that cycle's Rrs by about the same amount, so the
+       pair's difference should not close that way.
+   - **Expect the change to spread.** A larger Lr also changes the
+     aerosol retrieved in the NIR, and with it La in the visible. Keep the
+     budget products of prompt 8 in these runs (`l2gen_budget.py`, with
+     the run as an argument) and report the change of each term.
+   - **Report for each run and pair:**
+     - the change in Rrs of the near cycle, and the fraction of the pair's
+       offset it removes, at 442, 555, 620 and 672 nm;
+     - whether what remains is flat, smaller, or of the other sign;
+     - the change in Lr, La, `aot_865`, `angstrom` and the aerosol models.
+   - **Figure, `figs/fig_atmcorr_rayleigh_3902641.png`:** one panel per
+     pair, with the offset, the change each run makes, and what remains.
+   - **Be clear about what this does and does not show.**
+     - A real Rayleigh error near backscatter would depend on the
+       scattering angle, not on the pressure. The pressure is only a way
+       to change Lr by a known amount.
+     - If the offset closes, that shows a Lr error of that size would
+       explain it. It does not show that Lr is wrong.
+     - A ~3 % error in Lt′ (the radiance itself) would close it equally
+       well. Prompt 11 tests that alternative.
+
+   Use Opus 5.5. Log your work
+
+11. A pair at the same scan position (Q&A/l2gen L3). In both pairs so far
+the near cycle is mid-swath and the far cycle is at the low edge, so
+`back` and scan position change together. Find a pair in which only
+`back` changes.
+
+   - **Search the matchup table** (the sample of this doc: dt ≤ 3 h,
+     dx < 3 km, no flagged pixels, float 5907147 ignored) for two
+     matchups of one float with:
+     - `back` < 20° for one and > 50° for the other;
+     - fitted pixel columns (`iy`) within about 50 pixels of each other;
+     - Argo bbp(700) within 10 %;
+     - as few days apart as possible. A week or more is acceptable if
+       bbp(700) and the Argo chlorophyll agree.
+     - The tilt change of PACE (which side of the sub-solar point it
+       looks at) and the season both change `back` at a fixed scan
+       position, so such pairs may exist. Say if none do.
+   - **Report the candidates** in a table: float, cycles, dates, `ix`,
+     `iy`, `back`, θ_s, θ_v, R, Argo bbp(700), days apart, and the NASA
+     Rrs offset at 442, 555 and 672 nm. Recommend one, and say why.
+   - **Ancillary files.** The MERRA-2 files must be fetched on the CA
+     workstation. Download the NASA L2 of the recommended pair, read its
+     ancillary list, fetch the CMC files from PO.DAAC, add the MERRA-2
+     names to `fetch_anc.sh`, then **stop and ask me to fetch them**.
+   - **Then, once the files are in `anc_files/`,** repeat prompts 7 and 8
+     for this pair: the baseline and its check, its offset and index, and
+     the budget figure `figs/fig_atmcorr_budget_<wmo>_<near>_<far>.png`.
+   - **Compare all three pairs.**
+     - If this pair shows the same offset (size against `back`, and
+       shape), scan position is not the cause.
+     - If its offset is much smaller or gone, scan position (or the
+       radiance at that position) is the stronger candidate.
+     - Say whether its budget again points to Lr or Lt′.
+
+   Use Opus 5.5. Log your work
+
+12. Draft, to be revised after prompts 8–11: switch one thing at a time
 and see which removes the difference between the mid-swath and the edge
-cycle. Run every switch on both pairs (33/32 and 41/40).
+cycle. Run every switch on both pairs (33/32 and 41/40), and on the pair
+of prompt 11 if there is one.
 
    - **Aerosol first:**
      - fix the aerosol model pair and mixing ratio to those chosen for the
@@ -471,11 +549,12 @@ cycle. Run every switch on both pairs (33/32 and 41/40).
 
 ### Report
 
-11. Add the results of prompts 7–10 to
+13. Add the results of prompts 7–12 to
 `atmospheric_corrections_report.md`, the report started in prompt 6.
 
-   - Add the `l2gen` sections: the reproduction of the NASA L2, the budget
-     and the switches, for both pairs. Include the figures, their key
+   - Add the `l2gen` sections: the reproduction of the NASA L2, the budget,
+     the Rayleigh test, the same-scan-position pair and the switches, for
+     every pair. Include the figures, their key
      numbers and the conversion to Rrs units.
    - Write the Summary, a hypotheses section and a conclusions section.
      They say which steps of the correction were tested, what each did,
@@ -1737,7 +1816,376 @@ python l2gen_budget.py 3902641 33 32 report    # figure + the numbers above
     that only `back` changes.
 
   The first takes minutes. The second needs a search of the matchup table.
->A.
+>A.  Let us do both, but in separate prompts.  Modify our prompts accordingly.
+
+#### 4. The second pair, 41/40, and the two pairs compared (2026-12-16)
+
+**Prompts changed (L3).** Two new prompts after prompt 9:
+
+- **New prompt 10, the Rayleigh test.** The near cycle of each pair is
+  run with the surface pressure scaled so that Lr rises by the percentage
+  prompt 8 found, and by half that. The far cycle gets the same scaling as
+  a control. The budget products are kept, so the knock-on change in the
+  aerosol is visible. The prompt states that a closed offset shows only
+  that an Lr error of that size would explain it.
+- **New prompt 11, a pair at the same scan position.**
+  - It searches the matchup table for two matchups of one float with
+    `back` < 20° and > 50°, columns within about 50 pixels, and Argo
+    bbp(700) within 10 %.
+  - It lists the candidates and fetches the CMC files, then stops for you
+    to fetch the MERRA-2 files.
+  - After that it repeats prompts 7 and 8 and compares all three pairs.
+- **Renumbered:** the switches are now prompt 12 (on every pair, the third
+  included) and the report is prompt 13.
+- **References updated:**
+  - the report placeholder now points to prompt 13;
+  - "prompts 8 and 10 must explain" now reads 8, 10 and 12;
+  - the introduction says "two or three pairs".
+  - Older Q&A and log entries keep their original prompt numbers.
+
+**Baseline (as prompt 7).**
+
+- Downloaded the two L1B files (1.84 and 1.85 GB, 1.5 min each).
+- `nasaanc` found all 14 ancillary files.
+- Each run took 10–12 s.
+
+| | cycle 41 (`back` 18°) | cycle 40 (`back` 55°) |
+|---|---|---|
+| Fitted pixel: largest \|ours − NASA\| | one step (2.0 × 10⁻⁶; 3 bands) | one step (1 band) |
+| `aot_865`, `angstrom`, `l2_flags` at the pixel | equal (0.0463, 1.384, PRODWARN) | equal (0.0340, 1.198, PRODWARN) |
+| Box: valid masks identical | yes (9,329 pixels) | yes (7,307 pixels) |
+| Box: largest \|ΔRrs\| | one step | 6.6 × 10⁻⁵, at 1 pixel |
+| Box: flag differences | 11 pixels, STRAYLIGHT, all at the border | 28 STRAYLIGHT at the border; 2 PRODWARN |
+
+- **Accepted on quantization.** `compare_report` counts "169 of 172 bands
+  within 2e-06" only because one stored step is 2.0005 × 10⁻⁶. Every band
+  is within one step.
+- **Cycle 40 has two pixels with real differences**, 29 and 45 pixels
+  from the fitted pixel. The larger, 6.6 × 10⁻⁵, has α 1.030 against
+  NASA's 1.058, and NASA sets PRODWARN there but we do not. That is a
+  different aerosol retrieval at that one pixel. Something outside our box
+  probably affects it there (as with STRAYLIGHT). It does not touch the
+  fitted pixel.
+
+**This pair's offset** (Rrs(41) − Rrs(40), the same as NASA's), beside
+pair 33/32:
+
+| | 413 | 442 | 490 | 555 | 620 | 672 nm | red cont. | index 413–586 | index 413–672 |
+|---|---|---|---|---|---|---|---|---|---|
+| 41 − 40 (10⁻⁵ sr⁻¹) | 200 | 149 | 99 | 64 | 38 | 23 | 29 | −3.98 ± 0.40 | −4.15 ± 0.29 |
+| 33 − 32 | 223 | 182 | 121 | 72 | 42 | 28 | 34 | −3.79 ± 0.33 | −4.12 ± 0.24 |
+| ratio | 0.90 | 0.82 | 0.82 | 0.88 | 0.90 | 0.82 | 0.86 | | |
+| σ of one pair (Rrs_unc, added in quadrature) | 72 | 51 | 30 | 14 | 12 | 11 | | | |
+
+- **Implied Δbb** (cycle 40 as the reference, Argo bbp(700)
+  6.8 × 10⁻⁴): 11.9, 7.3, 4.5 and 7.7 × 10⁻⁴ m⁻¹ at 413, 442, 490 and
+  555 nm. Pair 33/32 gives 12.0, 8.4, 5.1 and 7.5.
+  - In the red it is 40 and 58 × 10⁻⁴ at 620 and 672 nm, against 23 and
+    26 for pair 33/32.
+  - That rise is not physical. Cycle 40's red Rrs is nearly zero
+    (4 × 10⁻⁵ at 672 nm, 0 at 698 nm), so the Gordon inversion has almost
+    nothing to work from.
+- Argo bbp(700) agrees to 1 % (prompt: 1 %).
+
+**Do the two offsets differ as "What we know so far" predicts?** Two
+effects pull in opposite directions:
+
+- **The weaker near cycle.** At `back` 18° (bin 10–20°) the sample's
+  offset is 1/1.47, 1/1.14 and 1/1.84 of its 0–10° value at 442 nm,
+  555 nm and the red continuum. On that alone, pair 41/40 should be about
+  0.68, 0.88 and 0.54 of pair 33/32.
+- **The cleaner reference.** Pair 33/32's reference at 46° still carries
+  about 14 × 10⁻⁵ at 555 nm. Pair 41/40's reference at 55° is clean,
+  which makes it relatively larger. At 555 nm the two effects predict a
+  ratio of about (72 + 14)/1.14/72 ≈ 1.05.
+- **Observed: 0.82 at 442 nm, 0.88 at 555 nm, 0.86 in the red continuum.**
+  The blue and green fall within what the sample predicts. The red
+  continuum falls less than predicted (0.86 against about 0.6). The shapes
+  are the same: the indices agree within 0.2, inside 1σ.
+- **A single pair cannot test this sharply.** Its σ is about 30 % of the
+  offset at 442 nm, and the sample ratios have wide intervals (0–10°:
+  1.25–1.98 at 442 nm). What can be said: **the two pairs have the same
+  shape and sizes within 20 %, as expected from a `back` dependence that
+  levels off below 20°, but they do not measure that dependence.**
+
+**Budget (as prompt 8):** `figs/fig_atmcorr_budget_3902641_41_40.png`.
+
+- Rrs rebuilt from the terms closes to within 0.42 × 10⁻⁵ sr⁻¹ over
+  400–700 nm.
+
+| | 41: 442 | 555 | 670 | 40: 442 | 555 | 670 nm |
+|---|---|---|---|---|---|---|
+| Lr / Lt′ | 0.773 | 0.720 | 0.650 | 0.833 | 0.814 | 0.785 |
+| La / Lt′ | 0.083 | 0.183 | 0.321 | 0.063 | 0.125 | 0.210 |
+| water / Lt′ | 0.144 | 0.097 | 0.029 | 0.103 | 0.061 | 0.004 |
+| 1 − tg_sol·tg_sen | 0.010 | 0.060 | 0.029 | 0.013 | 0.076 | 0.037 |
+| brdf | 0.982 | 0.985 | 0.987 | 0.994 | 1.005 | 1.011 |
+
+- Glint and whitecaps are again zero at both pixels, and |polcor − 1| ≤
+  2.5 × 10⁻⁴.
+
+| aerosol | 41 (`back` 18°) | 40 (`back` 55°) |
+|---|---|---|
+| models | r30f10 / r30f20, ratio 1.000 | r30f10 / r30f20, ratio 0.478 |
+| relative humidity | 36.6 % | 29.8 % |
+| `aot_865` | 0.046 | 0.034 |
+| `aot` 442 / 555 / 670 | 0.117 / 0.086 / 0.066 | 0.076 / 0.058 / 0.046 |
+| `angstrom` | 1.384 | 1.198 |
+| ABSAER | no | no |
+
+**By how much each term of the near cycle would have to be wrong:**
+
+| term | pair 41/40: 442 | 555 | 670 nm | pair 33/32: 442 | 555 | 670 nm |
+|---|---|---|---|---|---|---|
+| Lt′ | −2.6 % | −3.0 % | −2.5 % | −3.0 % | −3.3 % | −2.8 % |
+| Lr | +3.4 % | +4.2 % | +3.8 % | +3.9 % | +4.6 % | +4.3 % |
+| La | +31 % | +17 % | +7.7 % | +37 % | +18 % | +8.7 % |
+| t_sen or t_sol | +22 % | +46 % | +560 % | +26 % | +48 % | +230 % |
+| brdf | −18 % | −31 % | −85 % | −21 % | −32 % | −70 % |
+
+| power-law index, 413–586 nm | pair 41/40 | pair 33/32 |
+|---|---|---|
+| offset | −3.98 ± 0.40 | −3.79 ± 0.33 |
+| Lt′ (near) | −4.41 | −4.37 |
+| Lr (near) | −4.77 | −4.76 |
+| La (near) | −0.95 | −0.79 |
+
+- **BRDF factor:** 2.0 % lower for cycle 41 than for cycle 40 (1.3–2.4 %
+  across the bands). It changes Rrs by −9.4, −3.4 and −0.4 × 10⁻⁵ at 442,
+  555 and 670 nm. That is 6 %, 5 % and 2 % of the offset, with the
+  opposite sign. In pair 33/32 it was 11 %, 8 % and 3 %.
+- Panel (d) shows 2.7 % of Lt′(41) and 3.7 % of Lr(41) lying on the offset
+  from 400 nm out to 720 nm, better than in pair 33/32.
+
+**Which budget terms differ between the cycles in both pairs, and which in
+one:**
+
+| | pair 33/32 | pair 41/40 | in both? |
+|---|---|---|---|
+| Offset size and shape | 182 / 72 / 28; −3.8 | 149 / 64 / 23; −4.0 | **yes, the same within 20 %** |
+| % of the near cycle's Lr that makes the offset | +3.9 to +4.6, flat | +3.4 to +4.2, flat | **yes** |
+| % of the near cycle's Lt′ that makes the offset | −2.8 to −3.3, flat | −2.5 to −3.0, flat | **yes** |
+| Near has the lower BRDF factor | −2.5 to −3.2 % | −1.3 to −2.4 % | yes, against the offset both times |
+| Near has the smaller Lr and Lt′ in Rrs units | yes | yes (more so) | yes. Geometry, not error |
+| Same aerosol model family (r30f10/f20) | yes | yes | yes. It cannot make a difference |
+| Near has less aerosol (`aot_865`) | 0.047 vs 0.075 | **0.046 vs 0.034: more** | **no, opposite** |
+| Near minus far La in Rrs units at 442 nm | −259 × 10⁻⁵ | **+65 × 10⁻⁵** | **no, opposite** |
+| Near has higher α | no (1.213 vs 1.208) | yes (1.384 vs 1.198) | no |
+| ABSAER at the pixel | both cycles | neither | no |
+| Near mid-swath, far at the low edge | `iy` 779 / 236 | `iy` 557 / 131 | yes. A confound |
+
+- **The aerosol differences go opposite ways in the two pairs, while the
+  offset is the same.** In pair 33/32 the near cycle has 40 % less
+  aerosol; in pair 41/40 it has 36 % more. Neither α nor ABSAER is shared.
+  So the aerosol retrieved at the pixel cannot be what makes the offset in
+  both, unless the error is in the transfer of the NIR aerosol to the
+  visible, which these numbers cannot see.
+- **What both pairs share** is the same fractional requirement on Lr (or
+  Lt′): about +4 % on Lr, flat to within ±10 % from 442 to 670 nm, and the
+  scan-position confound. Prompts 10 and 11 test those two.
+- **One more observation.** The percentage of Lr needed is about the same
+  at `back` 18° (+3.4 to +4.2 %) as at 6° (+3.9 to +4.6 %). A Rayleigh
+  error near backscatter would have to stay about as large out to 18°.
+  The sample says the offset at 10–20° is 0.7–0.9 of the 0–10° value,
+  which fits that.
+
+**Code changes.**
+
+- `l2gen_budget.py` now has `pair_report`: geometry, offset, σ, implied
+  Δbb, the red continuum (`fig_offset.RED_CONT_BANDS`) and the indices
+  over 413–586 and 413–672 nm. It reproduces the numbers of prompt 7 for
+  pair 33/32.
+
+**Commands that worked:**
+
+```
+cd papers/bbp/Analysis/py
+python l2gen_run.py download 3902641 41        # and 40
+python l2gen_run.py nasaanc 3902641 41
+python l2gen_run.py run 3902641 41 baseline
+python l2gen_run.py compare 3902641 41 baseline
+python l2gen_budget.py 3902641 41 40 run
+python l2gen_budget.py 3902641 41 40 report
+```
+
+#### 5. The Rayleigh test: pressure raised in the near cycle (2026-12-16)
+
+**Setup.**
+
+- **Pressure at the fitted pixels** (written by l2gen in a probe run with
+  the baseline par file; the product `pressure`, in hPa):
+
+  | cycle | 33 | 32 | 41 | 40 |
+  |---|---|---|---|---|
+  | pressure (hPa) | 1018.9 | 1017.7 | 1015.2 | 1016.4 |
+  | wind (m s⁻¹) | 1.1 | 2.7 | 2.9 | 2.4 |
+
+  The low winds explain why the whitecap term was zero in prompt 8. Some
+  pixels in each box are at 800–880 hPa, which points to high ground
+  inside the box. They do not matter, because `pressure=` sets one value
+  for the box and only the fitted pixel is used.
+- **Runs** (each keeps the budget products; tags `_ray_full` and
+  `_ray_half`):
+  - near cycle with pressure × (1 + f), f = the Lr percentage of prompt 8
+    at 442 nm;
+  - near cycle with f/2;
+  - far cycle with f (control).
+- **The Lr change came out within 4 % of the target**, so f was not
+  rescaled. Pressure was raised by 3.94 % for 33 and 3.37 % for 41. Lr
+  at 442 nm rose by:
+
+  | | pair 33/32 | pair 41/40 |
+  |---|---|---|
+  | target | +3.94 % | +3.37 % |
+  | near, full | +3.80 % | +3.26 % |
+  | near, half | +1.90 % | +1.63 % |
+  | far control | +3.70 % | +3.07 % |
+
+- New module `papers/bbp/Analysis/py/l2gen_rayleigh.py` (`run`,
+  `report`). The f values are in `$PAB_DATA_DIR/scrutinize/rayleigh_f.json`.
+- `l2gen_budget.run_budget` and `read_budget` now take a tag and extra par
+  options. `aot_865` and `pressure` were added to the budget products.
+
+**Figure:** `figs/fig_atmcorr_rayleigh_3902641.png`. One panel per pair,
+showing:
+
+- the offset ± σ;
+- the change of the near cycle's Rrs for each run;
+- what remains;
+- the control.
+
+**Results (10⁻⁵ sr⁻¹):**
+
+| | 442 | 555 | 620 | 672 nm |
+|---|---|---|---|---|
+| **pair 33/32**: offset | 182 | 72 | 42 | 28 |
+| ΔRrs(33), full (Lr +3.8 %) | −125 | −34 | −15 | −8 |
+| fraction of the offset removed | **0.69** | 0.47 | 0.37 | **0.28** |
+| remaining | 57 | 39 | 27 | 20 |
+| ΔRrs(33), half (Lr +1.9 %) | −52 | −12 | −4 | −1 |
+| fraction removed | 0.29 | 0.16 | 0.10 | 0.04 |
+| control: ΔRrs(32), full | −117 | −27 | −10 | −4 |
+| 33 − 32 with both raised | 174 | 66 | 37 | 24 |
+| **pair 41/40**: offset | 149 | 64 | 38 | 23 |
+| ΔRrs(41), full (Lr +3.3 %) | −106 | −29 | −13 | −7 |
+| fraction removed | **0.71** | 0.45 | 0.35 | **0.31** |
+| remaining | 43 | 35 | 24 | 16 |
+| ΔRrs(41), half (Lr +1.6 %) | −60 | −18 | −9 | −6 |
+| fraction removed | 0.40 | 0.29 | 0.24 | 0.25 |
+| control: ΔRrs(40), full | −107 | −25 | −10 | −4 |
+| 41 − 40 with both raised | 149 | 60 | 34 | 19 |
+
+**Change of each term in the near cycle, full run (Rrs units,
+10⁻⁵ sr⁻¹):**
+
+| | 442 | 555 | 620 | 672 nm |
+|---|---|---|---|---|
+| 33: ΔLr | +198 | +61 | +36 | +25 |
+| 33: ΔLa | −45 | −29 | −23 | −20 |
+| 33: ΔLt′ (via the gas and transmittance terms) | +28 | −2 | −3 | −3 |
+| 41: ΔLr | +165 | +50 | +30 | +20 |
+| 41: ΔLa | −32 | −22 | −18 | −15 |
+| 41: ΔLt′ | +27 | −1 | −2 | −2 |
+
+**Aerosol retrieved:**
+
+| run | `aot_865` | α | models, ratio |
+|---|---|---|---|
+| 33 baseline | 0.0466 | 1.213 | r30f10/r30f20, 0.489 |
+| 33 full | 0.0443 | 1.058 | r30f10/r30f20, 0.000 |
+| 33 half | 0.0452 | 1.080 | r30f10/r30f20, 0.064 |
+| 32 baseline | 0.0754 | 1.208 | r30f10/r30f20, 0.508 |
+| 32 full | 0.0762 | 1.099 | r30f10/r30f20, 0.140 |
+| 41 baseline | 0.0463 | 1.384 | r30f10/r30f20, 1.000 |
+| 41 full | 0.0445 | 1.306 | r30f10/r30f20, 0.804 |
+| 41 half | 0.0456 | 1.374 | r30f10/r30f20, NaN |
+| 40 baseline | 0.0340 | 1.198 | r30f10/r30f20, 0.478 |
+| 40 full | 0.0351 | 0.986 | **r30f05/r30f10**, 0.841 |
+
+(A ratio of NaN probably means a single model was chosen; I did not check
+that.)
+
+**Power-law index over 413–586 nm (gas-free):**
+
+| | offset | −ΔRrs, full | −ΔRrs, half | ΔLr, full | −ΔLa, full | remaining, full |
+|---|---|---|---|---|---|---|
+| 33/32 | −3.77 | −5.74 | −6.54 | −5.28 | −1.92 | −0.66 |
+| 41/40 | −3.96 | −5.73 | −5.21 | −5.32 | −1.59 | −1.00 |
+
+**What it shows:**
+
+- **A larger Lr removes most of the blue offset but only a third of the
+  red.**
+  - Raising Lr by the full percentage removes 69–71 % of the offset at
+    442 nm, but 45–47 % at 555 nm and 28–31 % at 672 nm.
+  - The change is steeper than the offset (index −5.7 against −3.8 to
+    −4.0). It overshoots nowhere, but leaves a positive remainder that is
+    much flatter (index −0.7 to −1.0): about 40–55 × 10⁻⁵ from 400 to
+    550 nm, falling to about 10 × 10⁻⁵ at 720 nm.
+  - In 413–586 nm, the remainder is inside ±σ in only 11 and 20 of 70
+    bands.
+- **Why it falls short: the aerosol retrieval absorbs part of it.**
+  - The pressure raises Lr in the NIR as well. l2gen then retrieves less
+    aerosol (`aot_865` −5 %, α lower by 0.08–0.16), and La falls by 15–45
+    × 10⁻⁵ across the visible.
+  - That fall is flat (index −1.6 to −1.9), so it gives back most in the
+    red, where the offset is small.
+  - Prompt 8's percentages held La fixed. The real chain does not.
+- **It is not linear.**
+  - The half run removes 0.29 (33/32) and 0.40 (41/40) at 442 nm, against
+    0.34–0.36 for exact linearity.
+  - The aerosol mixing ratio jumps between runs (0.489 → 0.064 → 0.000 for
+    cycle 33), and cycle 40's control even moves to a coarser model pair.
+    The aerosol models are chosen in discrete steps, so the response
+    cannot be smooth.
+- **The control behaves as expected.**
+  - Raising the far cycle's pressure by the same f changes its Rrs almost
+    as much: −117 against −125 at 442 nm, and −107 against −106.
+  - With both cycles raised, the pair's difference stays at 174 against
+    182 and 149 against 149 at 442 nm.
+  - A uniform pressure change cannot make or remove a difference between
+    the geometries.
+- **The two pairs respond in the same way**, by fractions within 0.04 of
+  each other in the full run.
+
+**What this does and does not show:**
+
+- An Lr error that is the same fraction at every band, NIR included (as
+  a pressure error would be), **cannot by itself explain the offset**. It
+  can account for the blue part (about 70 %), but it leaves a flat
+  remainder of 30–60 % in the green and red.
+- An Lr error confined to the visible would leave the aerosol retrieval
+  alone, so prompt 8's fixed-La arithmetic would apply. That would close
+  the offset by construction. The same holds for a −3 % error in Lt′
+  confined to the visible. A Rayleigh error near backscatter need not be
+  the same fraction in the NIR as in the blue, so this test does not
+  exclude it.
+- The test does **not** show that Lr is wrong. The pressure is only a
+  handle on Lr.
+- The flat remainder (about 40–55 × 10⁻⁵ in the blue-green) is not
+  claimed to mean anything yet. It is what is left after a particular
+  perturbation, not a measured quantity.
+
+**Commands that worked:**
+
+```
+cd papers/bbp/Analysis/py
+python l2gen_rayleigh.py run      # probe, then full/half/control × 3 budget runs, both pairs
+python l2gen_rayleigh.py report
+```
+
+**Questions for you:**
+
+- L4. **Isolating Lr in the visible.** l2gen cannot change Lr in only
+  some bands. A run can, though, raise the pressure *and* hold the aerosol
+  at its baseline retrieval: fix the models and ratio, and the `aot` at
+  the baseline value. That reproduces a visible-only Lr error.
+  - Prompt 8's arithmetic says it should close the offset at every band.
+    The run would check that the budget arithmetic matches the full chain.
+  - It needs the fixed-aerosol options that prompt 12 uses anyway.
+  - Should I add it to prompt 12 as the first switch? Or skip it, since
+    the answer is nearly known?
+>A. Sure, add it to prompt 12 as the first switch.
 
 ### Report
 
@@ -2117,3 +2565,64 @@ Prompt 8 done. Model: Opus 5.5. Details are in Q&A/l2gen entry 3.
     the scan position (`back` and scan position change together here).
 - **Question:** L3 (a pressure-scaling run, or a same-scan-position pair,
   to separate Rayleigh from TOA).
+
+### 2026-12-16 (L3 prompts added; second pair 41/40 run, l2gen prompt 9)
+
+Model: Opus 5.5. Details are in Q&A/l2gen entry 4.
+
+- **L3 (do both, as separate prompts):**
+  - Added prompt 10 (Rayleigh test: pressure scaled for the near cycle,
+    half-scale, far-cycle control).
+  - Added prompt 11 (search for a pair at the same scan position, fetch
+    its files, repeat prompts 7–8, compare three pairs).
+  - Renumbered the switches to 12 and the report to 13, and updated the
+    forward references.
+- **Prompt 9:**
+  - Downloaded the L1B for cycles 41 and 40. The baselines reproduce NASA
+    at the fitted pixels to one quantization step.
+  - Cycle 40 has two box pixels, 29 and 45 pixels from the fitted pixel,
+    where the aerosol retrieval differs, probably because of what lies
+    outside the box. Accepted.
+- **Offset 41 − 40:** 149, 64, 38 and 23 × 10⁻⁵ sr⁻¹ at 442, 555, 620 and
+  672 nm; index −3.98 ± 0.40. That is 0.82–0.90 of pair 33/32, with the
+  same shape. The implied Δbb in the blue-green is the same (4.5–12 × 10⁻⁴).
+- **Budget:**
+  - Again only Lr (+3.4 to +4.2 %) or Lt′ (−2.5 to −3.0 %) fit with one
+    percentage.
+  - The aerosol differences are opposite in the two pairs: the near cycle
+    has less aot in 33/32 and more in 41/40, while the offset is the same.
+  - The BRDF works against the offset in both, at 6–11 % in the blue.
+- **Code:**
+  - `l2gen_budget.pair_report` (offset, σ, Δbb, red continuum, indices).
+  - `fig_atmcorr_budget_3902641_41_40.png`.
+
+### 2026-12-16 (Rayleigh test with the surface pressure, l2gen prompt 10)
+
+Model: Opus 5.5. Details are in Q&A/l2gen entry 5.
+
+- **Code:**
+  - New `papers/bbp/Analysis/py/l2gen_rayleigh.py` (probe the pixel
+    pressure; full, half and control runs; analysis; report; figure).
+  - `l2gen_budget.run_budget`/`read_budget` take a run tag and extra par
+    options. `aot_865` and `pressure` were added to the budget products.
+- **Runs:** near-cycle pressure raised by 3.94 % (33) and 3.37 % (41), so
+  Lr at 442 nm rose by 3.80 % and 3.26 % (targets 3.94 and 3.37); half
+  runs; far-cycle controls. Twelve budget runs of 10–12 s each.
+- **Result:**
+  - The larger Lr removes 69–71 % of the offset at 442 nm, but only
+    28–31 % at 672 nm. The change has index −5.7 against −3.8 to −4.0 for
+    the offset.
+  - It falls short because the higher NIR Lr lowers the retrieved aerosol
+    (`aot_865` −5 %, α −0.08 to −0.16). La then falls by a nearly flat
+    15–45 × 10⁻⁵, which gives the red back.
+  - The response is not linear, because the aerosol models are chosen in
+    steps.
+  - The controls leave the pair's difference unchanged (174 against 182,
+    149 against 149).
+  - Both pairs respond the same way.
+- **Learned:** an Lr error that is the same fraction at every band,
+  including the NIR, cannot explain the offset on its own. An error
+  confined to the visible (Lr or Lt′) is not tested by this.
+- **Figure:** `figs/fig_atmcorr_rayleigh_3902641.png`.
+- **Question:** L4 (pressure plus fixed aerosol, as the first switch of
+  prompt 12).

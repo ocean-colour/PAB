@@ -57,7 +57,7 @@ BUDGET_RUNS = {"budget_a": "Lt Lr La TLg tLf",
                "budget_c": "brdf aot nLw Lw Es"}
 #: Single-valued products added to every budget run.
 SCALAR_PRODUCTS = ("angstrom aer_model_min aer_model_max aer_model_ratio humidity "
-                   "solz senz glint_coef l2_flags")
+                   "solz senz glint_coef l2_flags aot_865 pressure")
 #: The model list of ``$OCDATAROOT/oci/msl12_defaults.par`` (``aermodels``);
 #: ``aer_model_min/max`` index it (0-based).
 AER_MODELS = [f"r{rh}f{fm}" for rh in (30, 50, 70, 75, 80, 85, 90, 95)
@@ -90,12 +90,17 @@ PLOT_RANGE = (400.0, 720.0)
 
 # ── runs and reading ──────────────────────────────────────────────────────────
 
-def run_budget(wmo: int, cycle: int) -> list[Path]:
-    """The three budget runs of one cycle (see :data:`BUDGET_RUNS`)."""
+def run_budget(wmo: int, cycle: int, tag: str = "", extra: dict | None = None) -> list[Path]:
+    """The three budget runs of one cycle (see :data:`BUDGET_RUNS`).
+
+    ``tag`` is appended to the run names (``budget_a<tag>``...) and ``extra``
+    adds par options, for perturbed runs (prompt 10 onwards); the defaults
+    give the baseline budget.
+    """
     out = []
     for run, per_band in BUDGET_RUNS.items():
         prods = "Rrs " + " ".join(f"{p}_vvv" for p in per_band.split()) + " " + SCALAR_PRODUCTS
-        out.append(lr.run_l2gen(wmo, cycle, run, products=prods))
+        out.append(lr.run_l2gen(wmo, cycle, run + tag, extra=extra, products=prods))
     return out
 
 
@@ -106,8 +111,12 @@ def _pixel(wmo: int, cycle: int) -> tuple[int, int]:
     return int(f["row"]["ix"]) - (b["sline"] - 1), int(f["row"]["iy"]) - (b["spixl"] - 1)
 
 
-def read_budget(wmo: int, cycle: int) -> dict:
+def read_budget(wmo: int, cycle: int, tag: str = "") -> dict:
     """Every budget product at the fitted pixel, on the Rrs band grid.
+
+    ``tag`` selects the runs ``budget_?<tag>`` (see :func:`run_budget`).
+    Untagged runs must give the baseline's Rrs exactly; tagged runs are
+    perturbed and are not checked against it.
 
     Returns:
         A dict with ``wave`` (the Rrs bands), ``Rrs``, ``Rrs_unc`` (from the
@@ -117,7 +126,7 @@ def read_budget(wmo: int, cycle: int) -> dict:
     rdir = lr.matchup_dir(wmo, cycle) / "runs"
     out = {}
     for run in BUDGET_RUNS:
-        with netCDF4.Dataset(rdir / run / "l2.nc") as nc:
+        with netCDF4.Dataset(rdir / (run + tag) / "l2.nc") as nc:
             g = nc["geophysical_data"]
             wave = np.asarray(nc["sensor_band_parameters"]["wavelength_3d"][:], float)
             names = np.rint(wave).astype(int)
@@ -129,14 +138,19 @@ def read_budget(wmo: int, cycle: int) -> dict:
                 out[p] = np.array([float(np.ma.filled(g[f"{p}_{n}"][i, j], np.nan))
                                    for n in names])
             for p in SCALAR_PRODUCTS.split():
-                out[p] = float(np.ma.filled(g[p][i, j], np.nan))
+                if p in g.variables:      # aot_865 is absent from the prompt-8 runs
+                    out[p] = float(np.ma.filled(g[p][i, j], np.nan))
     with netCDF4.Dataset(rdir / "baseline" / "l2.nc") as nc:
         g = nc["geophysical_data"]
         base = np.ma.filled(g["Rrs"][i, j, :].astype(float), np.nan)
         out["Rrs_unc"] = np.ma.filled(g["Rrs_unc"][i, j, :].astype(float), np.nan)
-        out["aot_865"] = float(np.ma.filled(g["aot_865"][i, j], np.nan))
-    if not np.array_equal(base, out["Rrs"], equal_nan=True):
-        raise RuntimeError("budget-run Rrs differs from the baseline")
+        base_aot = float(np.ma.filled(g["aot_865"][i, j], np.nan))
+    if not tag:
+        if not np.array_equal(base, out["Rrs"], equal_nan=True):
+            raise RuntimeError("budget-run Rrs differs from the baseline")
+        out["aot_865"] = base_aot
+    elif "aot_865" not in out:
+        raise RuntimeError(f"budget runs '{tag}' lack aot_865")
     out["l2_flags"] = int(out["l2_flags"])
     return out
 
@@ -211,9 +225,45 @@ def budget_analysis(wmo: int, near: int, far: int) -> dict:
         idx[(c, "Rrs")] = _loglog_index(w, cyc[c]["Rrs"], fit)
     for k in diff:
         idx[("diff", k)] = _loglog_index(w, np.abs(diff[k]), fit)
+    rows = {c: lr.matchup_row(wmo, c) for c in (near, far)}
+    idx["offset_loglog_672"] = _loglog_index(w, offset, free & (w >= 413) & (w <= 672))
+    idx["offset_weighted_672"] = fo.power_law(w, offset, sig, free & (w >= 413) & (w <= 672))
+    # implied Δbb of the offset, with the far cycle (and its Argo bbp700) as reference
+    dbb = fo.implied_dbb(w, bf["Rrs"], offset, float(rows[far]["bbp_argo"]))
     return {"wmo": wmo, "near": near, "far": far, "wave": w, "cyc": cyc, "rr": rr,
             "offset": offset, "sig": sig, "free": free, "fit": fit, "diff": diff,
-            "need": need, "idx": idx, "airmass": airmass}
+            "need": need, "idx": idx, "airmass": airmass, "dbb": dbb, "rows": rows}
+
+
+#: Bands of the pair-offset table.
+OFFSET_WAVES = (413, 442, 490, 555, 620, 672)
+
+
+def pair_report(ba: dict) -> str:
+    """The pair's geometry, offset, power-law index and implied Δbb."""
+    w, near, far = ba["wave"], ba["near"], ba["far"]
+    L = ["== pair"]
+    for c in (near, far):
+        r = ba["rows"][c]
+        L.append(f" {c}: {str(r['time_start'])[:16]}  ix {int(r['ix'])} iy {int(r['iy'])}  "
+                 f"back {r['back']:.1f}  θs {r['theta_s']:.1f}  θv {r['theta_v']:.1f}  "
+                 f"R {r['bbp700'] / r['bbp_argo']:.2f}  Argo bbp700 {r['bbp_argo']:.2e}")
+    bb = [ba["rows"][c]["bbp_argo"] for c in (near, far)]
+    L.append(f" Argo bbp700 near/far − 1 = {bb[0] / bb[1] - 1:+.3f}")
+    L.append("\n== offset (1e-5 sr^-1), implied Δbb (1e-4 m^-1), at "
+             + " ".join(f"{lam}" for lam in OFFSET_WAVES))
+    ks = [_band(w, lam) for lam in OFFSET_WAVES]
+    L.append("   offset " + " ".join(f"{1e5 * ba['offset'][k]:7.1f}" for k in ks))
+    L.append("   σ      " + " ".join(f"{1e5 * ba['sig'][k]:7.1f}" for k in ks))
+    L.append("   Δbb    " + " ".join(f"{1e4 * ba['dbb'][k]:7.2f}" for k in ks))
+    red = [_band(w, lam) for lam in fo.RED_CONT_BANDS]
+    L.append(f"   red continuum (mean of the {len(red)} bands of fig_offset.RED_CONT_BANDS): "
+             f"{1e5 * np.mean(ba['offset'][red]):.1f}")
+    for key, rng in (("", "413–586"), ("_672", "413–672")):
+        p = ba["idx"][f"offset_weighted{key}"]
+        L.append(f"   index {rng}: weighted {p['weighted']:.2f} ± {p['weighted_err']:.2f}, "
+                 f"log-log {ba['idx'][f'offset_loglog{key}']:.2f}")
+    return "\n".join(L)
 
 
 # ── report ────────────────────────────────────────────────────────────────────
@@ -375,6 +425,7 @@ def main(wmo: int, near: int, far: int, step: str = "report"):
         fa.DEFAULT_OUT_DIR.mkdir(parents=True, exist_ok=True)
         out = fa.DEFAULT_OUT_DIR / name
         plt.close(fig_atmcorr_budget(ba, out=out))
+        print(pair_report(ba))
         print(budget_report(ba))
         print(f"✓ {out}")
     else:
