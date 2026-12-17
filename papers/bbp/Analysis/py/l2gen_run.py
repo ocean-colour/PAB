@@ -211,9 +211,10 @@ def write_par(wmo: int, cycle: int, run: str, extra: dict | None = None,
 
 
 def run_l2gen(wmo: int, cycle: int, run_name: str = "baseline",
-              extra: dict | None = None, use_anc: bool = True) -> Path:
+              extra: dict | None = None, use_anc: bool = True,
+              products: str = BASE_PRODUCTS) -> Path:
     """Run ``l2gen`` for one matchup and return the output path."""
-    par = write_par(wmo, cycle, run_name, extra, use_anc=use_anc)
+    par = write_par(wmo, cycle, run_name, extra, products=products, use_anc=use_anc)
     rdir = par.parent
     t0 = time.time()
     res = ocssw("l2gen par=l2gen.par", rdir, log=rdir / "l2gen.log")

@@ -1551,6 +1551,192 @@ python l2gen_run.py compare 3902641 33 baseline
   the workstation and copy the 12 new MERRA-2 files (20250629 and
   20250630) into `anc_files/`? Nothing else needs the workstation;
   prompts 8 and 10 run here.
+>A.  I have downloaded those 12 additional files and copied them into `anc_files/`.
+
+#### 3. The atmospheric-correction budget of pair 33/32 (2026-12-16)
+
+All 14 files for pair 41/40 are now in `anc_files/` (your answer to L2),
+so prompt 9 can run on this Mac.
+
+**Code and runs.**
+
+- New module `papers/bbp/Analysis/py/l2gen_budget.py`. The pair is an
+  argument: `python l2gen_budget.py <wmo> <near> <far> [run|report]`.
+  Prompt 9 calls it with `3902641 41 40`.
+  - It is a separate module, not part of `fig_atmcorr.py`, because it
+    needs `l2gen_run.py`, which already imports `fig_atmcorr`.
+- **Three runs per cycle** (`runs/budget_{a,b,c}/`).
+  - l2gen refuses more than 1,000 products per file. With 195 visible
+    bands per term, the terms had to be split.
+  - Each run uses the baseline's par file and ancillary files. The code
+    checks that every budget run gives the baseline's Rrs exactly.
+- **Product names checked against this OCSSW's `product.xml`.**
+  - Per-band terms must be requested with a band suffix, `_vvv` for all
+    visible bands. A bare name such as `rhot` fails. (`Rrs` works bare
+    because its entry is defined differently.)
+  - Your guesses were right except `aer_ratio`, which is `aer_model_ratio`.
+  - I used `Lt` instead of `rhot`, so every term is a radiance.
+  - Added `tg_sol`, `tg_sen`, `tLf` (whitecaps), `Lw`, `nLw` and `Es`,
+    which the conversion needs.
+  - `F0` and `fsol` cannot be written by this l2gen. `F0` has an unknown
+    catalogue ID, and `fsol` has a netCDF type the writer rejects. Es
+    replaces both.
+
+**The conversion to Rrs units, and the check.** The OCSSW source is not
+installed, so I found the budget empirically from the products at the
+pixel:
+
+```
+Lt' = Lt / (tg_sol tg_sen polcor)              gas- and polarization-corrected TOA
+Lw  = tg_sol (Lt' − Lr − La − TLg − tLf) / t_sen
+nLw = Lw brdf / (t_sol tg_sol μ0 f_sol),   Rrs = nLw / F0,   Es = F0 f_sol μ0 t_sol tg_sol
+⇒  X_Rrs = X · tg_sol · brdf / (t_sen · Es)     for every TOA radiance term X
+    Rrs  = Lt'_Rrs − Lr_Rrs − La_Rrs − TLg_Rrs − tLf_Rrs
+```
+
+- `Lt` already includes the vicarious gain: the gain that closes the Lw
+  equation is 1.000.
+- The Lw formula matches l2gen's `Lw` (median ratio 1.0000, 5–95 % range
+  0.996–1.004).
+- **Rrs rebuilt from the terms matches l2gen's Rrs to within
+  0.43 × 10⁻⁵ sr⁻¹ over 400–700 nm, for both cycles.** That is 0.2 % of
+  the offset at 442 nm. The residual includes l2gen's Raman correction,
+  which the rebuild leaves out.
+- The pair's offset index comes out at −3.79 ± 0.33 (413–586 nm, 57
+  gas-free bands), the same as in prompt 7.
+
+**Figure:** `figs/fig_atmcorr_budget_3902641.png`.
+
+- (a, b): the terms of each cycle in Rrs units, with Rrs, the rebuilt Rrs
+  and the |offset|.
+- (c): the multiplicative factors.
+- (d): cycle 33 − cycle 32 for every term, with the offset and two scaled
+  curves. The additive terms are differenced directly. Each factor is
+  shown as the ΔRrs its near/far ratio makes on the mean spectrum.
+
+**Each term as a fraction of the corrected TOA radiance Lt′:**
+
+| | 442 | 555 | 670 nm |
+|---|---|---|---|
+| 33 Rayleigh Lr | 0.772 | 0.714 | 0.642 |
+| 33 aerosol La | 0.082 | 0.186 | 0.319 |
+| 33 water | 0.146 | 0.101 | 0.040 |
+| 32 Rayleigh Lr | 0.770 | 0.708 | 0.631 |
+| 32 aerosol La | 0.120 | 0.227 | 0.357 |
+| 32 water | 0.110 | 0.065 | 0.012 |
+
+- Glint (`TLg`) and whitecaps (`tLf`) are exactly zero at both pixels.
+  `glint_coef` is 4 × 10⁻¹⁴ at the `back` 6° pixel: near-backscatter
+  pixels are far from the glint.
+- The gas correction (1 − tg_sol·tg_sen) is 0.010, 0.067 and 0.033 for
+  cycle 33 at the three bands, and similar for cycle 32. It is small in the
+  gas-free bands.
+- |polcor − 1| ≤ 2 × 10⁻⁴.
+
+**Aerosol choices:**
+
+| | 33 (`back` 6°) | 32 (`back` 46°) |
+|---|---|---|
+| models (index in `aermodels`) | 5 r30f10 and 4 r30f20 | 5 r30f10 and 4 r30f20 |
+| `aer_model_ratio` | 0.489 | 0.508 |
+| relative humidity | 28.7 % | 25.3 % |
+| `aot_865` | 0.047 | 0.075 |
+| `aot` 442 / 555 / 670 | 0.105 / 0.079 / 0.063 | 0.170 / 0.128 / 0.101 |
+| `angstrom` | 1.213 | 1.208 |
+
+Both cycles get the same two models: the lowest humidity family (RH 30 %),
+with 10–20 % fine mode. The mixing ratio and α are nearly the same. The
+near cycle has 40 % less aerosol, and its aerosol term in Rrs units is
+smaller at every band. The model index is read as 0-based into the
+`aermodels` list of `msl12_defaults.par`. I did not verify that from the
+source, but either reading gives the same family.
+
+**By how much each term of cycle 33 would have to be wrong to make the
+offset** (+ means the true value is larger):
+
+| term | 442 | 555 | 670 nm | spread |
+|---|---|---|---|---|
+| Lt′ (TOA) | −3.0 % | −3.3 % | −2.8 % | ×1.2 |
+| Rayleigh Lr | +3.9 % | +4.6 % | +4.3 % | ×1.2 |
+| aerosol La | +37 % | +18 % | +8.7 % | ×4.3 |
+| t_sen or t_sol | +26 % | +48 % | +230 % | ×8.7 |
+| brdf | −21 % | −32 % | −70 % | ×3.3 |
+| glint, whitecaps | zero, so cannot be the cause | | | |
+
+**Power-law index over 413–586 nm (gas-free), in Rrs units:**
+
+| | cycle 33 | cycle 32 | \|33 − 32\| |
+|---|---|---|---|
+| offset | −3.79 ± 0.33 (log-log −3.77) | | |
+| Lt′ | −4.37 | −4.40 | −4.96 |
+| Lr | −4.76 | −4.80 | −5.78 |
+| La | −0.79 | −1.60 | −3.63 |
+| Rrs | −5.52 | −6.17 | |
+
+**BRDF factor:**
+
+| | 442 | 555 | 670 nm |
+|---|---|---|---|
+| brdf, 33 | 0.966 | 0.969 | 0.972 |
+| brdf, 32 | 0.991 | 1.000 | 1.004 |
+| ratio − 1 | −2.5 % | −3.0 % | −3.2 % |
+| ΔRrs it makes (×10⁻⁵) | −19.7 | −5.7 | −0.9 |
+| offset (×10⁻⁵) | +182 | +72 | +29 |
+
+The BRDF factor of the near cycle is 2.5–3.2 % lower. That changes Rrs by
+−11 %, −8 % and −3 % of the offset, the **opposite sign**. To explain the
+offset, the BRDF factor would have to be wrong by 21–70 % (table above).
+So a BRDF error is excluded as the cause, but the factor is large enough
+to count: without it, the offset would be about 10 % larger in the blue.
+
+**What it means:**
+
+- **Only the Rayleigh term or the TOA radiance as a whole can make the
+  offset with one percentage at every band:** about +4 % on Lr, or −3 % on
+  Lt′, in the near cycle.
+  - Panel (d) shows 4.3 % of Lr(33) and 3.1 % of Lt′(33) lying on the
+    offset from 400 to about 650 nm. Both indices, −4.8 and −4.4, are
+    close to the offset's −3.8.
+  - Above 650 nm the offset falls below both curves.
+- **Aerosol, transmittances, BRDF, glint, whitecaps and polarization are
+  disfavoured for this pair.**
+  - The aerosol term is too flat: its index is −0.8, and the percentage it
+    would need changes by ×4 across the bands.
+  - The transmittances and BRDF would need errors of 20–230 %.
+  - Glint and whitecaps are zero, and polcor is within 2 × 10⁻⁴ of 1.
+- **This pair cannot tell Rayleigh from TOA.** Their shapes are nearly the
+  same.
+- **A calibration (gain) error alone would cancel in the pair.** Lt′ is
+  almost the same in both cycles: 0.092 against 0.097 sr⁻¹ at 400 nm in
+  Rrs units. So the error would have to apply to one geometry and not the
+  other. Two candidates:
+  - a Rayleigh error that depends on the scattering angle near
+    backscatter;
+  - a radiance error that depends on the scan position. Cycle 33 is
+    mid-swath (`iy` 779) and cycle 32 is at the low edge (`iy` 236), so
+    `back` and scan position change together in this pair.
+- **The second pair will not separate them either.** Pair 41/40 has the
+  same arrangement (mid-swath against low edge).
+- These are the readings of a single pair. They are not yet a result.
+
+**Commands that worked:**
+
+```
+cd papers/bbp/Analysis/py
+python l2gen_budget.py 3902641 33 32 run       # 3 runs × 2 cycles, 12 s each
+python l2gen_budget.py 3902641 33 32 report    # figure + the numbers above
+```
+
+**Questions for you:**
+
+- L3. **Rayleigh against TOA.** Should prompt 10 get a run that separates
+  them? Two options:
+  - Scale the surface pressure by about 4 % for cycle 33 (with
+    `pressure=`), which changes Lr alone, and see whether the offset goes.
+  - Find a pair with the near and far cycles at the same scan position, so
+    that only `back` changes.
+
+  The first takes minutes. The second needs a search of the matchup table.
 >A.
 
 ### Report
@@ -1893,3 +2079,41 @@ Finished prompt 7. Model: Opus 5.5. Details are in Q&A/l2gen entry 2.
   - Fetched their 2 CMC files.
   - Added their 12 MERRA-2 files to `fetch_anc.sh`.
 - **Question:** L2 (fetch those MERRA-2 files on the workstation).
+
+### 2026-12-16 (Atmospheric-correction budget of pair 33/32, l2gen prompt 8)
+
+Prompt 8 done. Model: Opus 5.5. Details are in Q&A/l2gen entry 3.
+
+- **Read L2:** the pair-2 MERRA-2 files are in `anc_files/`, so prompt 9
+  can run here.
+- **Code:**
+  - New `papers/bbp/Analysis/py/l2gen_budget.py`, with the pair as an
+    argument: run, read, conversion, analysis, report, figure.
+  - `l2gen_run.run_l2gen` now accepts a product list.
+- **Runs:** three budget runs per cycle, because l2gen allows at most 1,000
+  products per file and each term needs the `_vvv` suffix. Each run's Rrs
+  equals the baseline's.
+- **Learned:**
+  - The l2gen budget, found empirically, gives X_Rrs = X·tg_sol·brdf /
+    (t_sen·Es). `Lt` already includes the gain.
+  - Rrs rebuilt from the terms closes to ≤ 0.43 × 10⁻⁵ sr⁻¹ over
+    400–700 nm.
+  - `F0` and `fsol` cannot be written as products.
+  - `aer_ratio` is `aer_model_ratio`.
+- **Figure:** `figs/fig_atmcorr_budget_3902641.png`.
+- **Result for this pair:**
+  - Only Rayleigh (+4 %) or the whole TOA radiance (−3 %) in the near
+    cycle can make the offset with one percentage at every band. Their
+    indices are −4.8 and −4.4, against −3.8 for the offset.
+  - Aerosol is too flat: it would need +37 % to +9 %, with index −0.8.
+  - The transmittances (26–230 %) and BRDF (−21 to −70 %) are excluded.
+  - Glint and whitecaps are zero, and polcor ≈ 1.
+  - The BRDF factor differs by −2.5 to −3.2 % between the cycles. That
+    reduces the offset by about 10 % in the blue.
+  - Both cycles have the same aerosol models (r30f10/f20) and α 1.21. The
+    near cycle has 40 % less aot.
+  - A gain error alone would cancel in the pair. So the candidates are a
+    Rayleigh error near backscatter, or a radiance error that depends on
+    the scan position (`back` and scan position change together here).
+- **Question:** L3 (a pressure-scaling run, or a same-scan-position pair,
+  to separate Rayleigh from TOA).
