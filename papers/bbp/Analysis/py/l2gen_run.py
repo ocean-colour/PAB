@@ -19,6 +19,9 @@ Usage:
     python papers/bbp/Analysis/py/l2gen_run.py <step> <wmo> <cycle> [run]
 
     download: L1B and NASA L2 into the matchup folder
+    nasa:     the NASA L2 only
+    ancnames: print the dynamic ancillary files listed in the NASA L2
+    cmc:      fetch the NASA L2's CMC SST file from PO.DAAC into anc_files/
     getanc:   the ancillary par file
     nasaanc:  the ancillary par file from the NASA L2's own list, with the
               files in $PAB_DATA_DIR/scrutinize/anc_files/ (no getanc)
@@ -58,6 +61,8 @@ ANC_DIR = SCRUTINIZE / "anc_files"
 ANC_KEYS = ("met1", "met2", "met3", "ozone1", "ozone2", "ozone3",
             "anc_profile1", "anc_profile2", "anc_profile3",
             "anc_aerosol1", "anc_aerosol2", "anc_aerosol3", "icefile", "sstfile")
+#: PO.DAAC collection serving the CMC SST files NASA uses (``cmc`` step).
+CMC_SHORT_NAME = "CMC0.1deg-CMC-L4-GLOB-v3.0"
 
 
 # ── paths and matchups ────────────────────────────────────────────────────────
@@ -86,11 +91,13 @@ def local_files(wmo: int, cycle: int) -> dict:
 
 # ── steps ─────────────────────────────────────────────────────────────────────
 
-def download(wmo: int, cycle: int) -> dict:
-    """Download the L1B and NASA L2 granules of a matchup (idempotent)."""
+def download(wmo: int, cycle: int, keys: tuple = ("nasa", "l1b")) -> dict:
+    """Download the NASA L2 and/or L1B granules of a matchup (idempotent)."""
     f = local_files(wmo, cycle)
     row = f["row"]
     for key, url in (("nasa", row["url"]), ("l1b", None)):
+        if key not in keys:
+            continue
         if f[key].exists():
             print(f"have {f[key]}")
             continue
@@ -150,6 +157,32 @@ def nasa_anc_names(wmo: int, cycle: int) -> dict:
             v = (v.decode() if isinstance(v, bytes) else str(v)).strip()
             if v and "$" not in v and "/" not in v:
                 out[k] = v
+    return out
+
+
+def fetch_cmc(wmo: int, cycle: int) -> Path:
+    """Fetch the CMC SST file of the NASA L2's ancillary list from PO.DAAC.
+
+    PO.DAAC's ``CMC0.1deg-CMC-L4-GLOB-v3.0`` serves the files under the
+    names OCSSW uses, through Earthdata (``~/.netrc``), so this works from
+    anywhere. The file goes to :data:`ANC_DIR`.
+    """
+    import earthaccess
+
+    name = nasa_anc_names(wmo, cycle)["sstfile"]
+    out = ANC_DIR / name
+    if out.exists():
+        print(f"have {out}")
+        return out
+    day = f"{name[:4]}-{name[4:6]}-{name[6:8]}"
+    earthaccess.login(strategy="netrc")
+    hits = earthaccess.search_data(short_name=CMC_SHORT_NAME, temporal=(day, day))
+    hits = [g for g in hits if any(name in u for u in g.data_links())]
+    if len(hits) != 1:
+        raise RuntimeError(f"{name}: {len(hits)} PO.DAAC granules")
+    ANC_DIR.mkdir(parents=True, exist_ok=True)
+    earthaccess.download(hits, str(ANC_DIR))
+    print(f"downloaded {out}")
     return out
 
 
@@ -310,13 +343,20 @@ def compare_report(c: dict, quant: float = 2e-6) -> str:
 
 # ── main ──────────────────────────────────────────────────────────────────────
 
-STEPS = ("download", "getanc", "nasaanc", "run", "compare")
+STEPS = ("download", "nasa", "ancnames", "cmc", "getanc", "nasaanc", "run", "compare")
 
 
 def main(step: str, wmo: int, cycle: int, run_name: str = "baseline"):
     """Run ``step`` (see :data:`STEPS`) for matchup ``wmo``/``cycle``."""
     if step == "download":
         download(wmo, cycle)
+    elif step == "nasa":
+        download(wmo, cycle, keys=("nasa",))
+    elif step == "ancnames":
+        for k, v in nasa_anc_names(wmo, cycle).items():
+            print(f"{k}={v}")
+    elif step == "cmc":
+        fetch_cmc(wmo, cycle)
     elif step == "getanc":
         getanc(wmo, cycle)
     elif step == "nasaanc":

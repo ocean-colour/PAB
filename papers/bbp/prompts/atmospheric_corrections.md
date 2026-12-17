@@ -515,7 +515,13 @@ and see which removes the difference between the mid-swath and the edge
 cycle. Run every switch on both pairs (33/32 and 41/40), and on the pair
 of prompt 11 if there is one.
 
-   - **Aerosol first:**
+   - **First, the visible-only Lr check (Q&A/l2gen L4):** raise the near
+     cycle's pressure by prompt 10's f, and hold the aerosol at that
+     cycle's baseline retrieval (models, mixing ratio and `aot`). This
+     stands in for an Lr error confined to the visible. Prompt 8's
+     arithmetic says it should close the offset at every band; say whether
+     it does, and so whether the budget arithmetic matches the full chain.
+   - **Aerosol next:**
      - fix the aerosol model pair and mixing ratio to those chosen for the
        other cycle of the pair;
      - then change the humidity used for model selection back to the
@@ -2187,6 +2193,133 @@ python l2gen_rayleigh.py report
     the answer is nearly known?
 >A. Sure, add it to prompt 12 as the first switch.
 
+**Done:** added to prompt 12 as its first item, ahead of the aerosol
+switches.
+
+#### 6. A pair at the same scan position (prompt 11, first half)
+
+**Answer in short:** no pair meets the prompt's limits, and the geometry
+says why. Two relaxed pairs have bbp(700) and chlorophyll that agree, and
+they point opposite ways on the NASA data alone. I recommend
+**1902605/309–221**, and suggest running **5905505/206–236** as well. The
+MERRA-2 files of both are now in `fetch_anc.sh`; prompt 11 stops here until
+they are fetched.
+
+**Why the strict search is empty:**
+
+| matchups | back < 20° | 20–40° | 40–50° | > 50° |
+|---|---|---|---|---|
+| iy < 300 (low edge) | 0 | 2 | 168 | 531 |
+| 300–500 | 0 | 255 | 147 | 56 |
+| 500–800 | 296 | 264 | 44 | 9 |
+| 800–1000 | 268 | 159 | 21 | 1 |
+| > 1000 (high edge) | 26 | 432 | 43 | 7 |
+
+- Near-backscatter views (back < 20°) occur only at iy > 500.
+- At those columns, back > 50° needs θ_s near 70° (median 72.7°, 10
+  matchups). Back 40–50° needs θ_s of 53–74°.
+- So at a fixed scan position, back changes only through θ_s, which means
+  through the season. The far cycle is always a winter, high-sun-zenith
+  scene, and the two cycles are 70 days or more apart.
+
+**Tiers searched** (all within one float; `l2gen_samescan.py`):
+
+| tier | back limits | max \|Δiy\| | bbp within | pairs |
+|---|---|---|---|---|
+| strict | < 20°, > 50° | 50 | 10 % | 0 |
+| far > 45 | < 20°, > 45° | 80 | 20 % | 7 |
+| far > 40 | < 20°, > 40° | 80 | 20 % | 20 |
+
+- All 20 are mid-swath (iy 556–1111), 70–439 days apart.
+- In 18 of 20, the Argo chlorophyll differs by more than 25 %, typically
+  0.02–0.07 mg m⁻³ in the near (summer) cycle against 0.1–0.45 in the far
+  (winter) one. Their blue offsets (300–560 × 10⁻⁵ at 442 nm) are then
+  mostly chlorophyll, not geometry.
+- The full table is in `$PAB_DATA_DIR/scrutinize/samescan_candidates.txt`.
+
+**The two pairs whose bbp(700) and chlorophyll agree.** Each cell is
+near/far. R is PACE/Argo bbp(700). The offsets are NASA Rrs, near minus
+far, in 10⁻⁵ sr⁻¹. The two pairs already run are given for reference.
+
+| float | cycles | dates | days | ix | iy | back | θ_s | θ_v | R | bbp(700) ×10⁴ | chl | Δ442 | Δ555 | Δ672 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1902605 | 309/221 | 2026-03-31 / 2025-01-15 | 439 | 1396/400 | 710/722 | 15.7/40.3 | 38.8/64.0 | 23.3/23.7 | 2.20/0.97 | 13.7/12.7 | 0.52/0.45 | 216 | 76 | 18 |
+| 5905505 | 206/236 | 2025-10-14 / 2026-06-02 | 231 | 423/891 | 849/802 | 11.7/42.8 | 39.0/65.6 | 30.4/27.4 | 1.09/1.05 | 12.6/12.1 | 0.39/0.43 | −50 | 26 | −10 |
+| 3902641 | 33/32 | 2025-06-22 / 06-21 | 1 | 1221/1374 | 779/236 | 6.3/46.4 | 20.0/18.6 | 26.2/45.4 | 3.63/0.92 | 6.1/5.8 | −0.02/−0.02 | 182 | 72 | 28 |
+| 3902641 | 41/40 | 2025-06-30 / 06-29 | 1 | 1316/1473 | 557/131 | 17.9/55.3 | 19.6/19.2 | 23.4/55.6 | 2.60/0.62 | 6.7/6.8 | −0.02/−0.02 | 149 | 64 | 23 |
+
+- **1902605/309–221** (Ligurian Sea, 42.6° N, 5.7–6.9° E) looks like the
+  reference pairs: R 2.2 against 1.0, offsets 216/76/18. The red continuum
+  is 61 against 41 × 10⁻⁵ (41 after scaling the far cycle by the bbp
+  ratio), an excess of 20.
+- **5905505/206–236** (Tasman Sea, 38–40° S, 166–167° E) shows no
+  offset: R 1.09 against 1.05, Δ442 = −50, red continuum 30 against 43.
+
+**Recommendation: 1902605/309–221.**
+
+- The view geometry is the same: iy 710 and 722, θ_v 23.3° and 23.7°.
+  Only back (and with it θ_s) changes.
+- bbp(700) agrees within 8 % and chlorophyll within 16 %.
+- Its NASA data carry the offset, so l2gen can test whether the budget
+  again points to Lr or Lt′ at a fixed scan position.
+- Against it: 439 days apart, a far `back` of only 40.3°, and a far
+  θ_s of 64° (air mass 3.37 against 2.37). Both cycles look close to the
+  principal plane (Δφ of −4.8° and 2.1°).
+
+**Why also run 5905505/206–236:** it is the only other clean candidate,
+and it has no offset. Two same-position pairs that disagree say more than
+one. Its view angles differ by 3° and its iy by 47.
+
+**A population check:** mid-swath matchups (500 < iy < 900, bbp 4–12 ×
+10⁻⁴), by back:
+
+| back | n | median R | median θ_s | median red continuum ×10⁵ |
+|---|---|---|---|---|
+| < 20° | 315 | 1.86 | 24.6 | 30 |
+| 20–30° | 151 | 1.69 | 38.0 | 28 |
+| 30–40° | 76 | 1.29 | 54.6 | 26 |
+| > 40° | 38 | 1.38 | 65.6 | 32 |
+| low edge (iy < 300), > 40° | 489 | 1.01 | 25.2 | — |
+
+- At mid-swath, R falls with back but stays at about 1.3–1.4 even beyond
+  40°, where the low edge has 1.0. This hints that scan position (or θ_v)
+  matters as well as back.
+- It is not controlled for θ_s, season or region: the mid-swath far views
+  are all winter scenes at θ_s ≈ 65°. Do not read it as a result yet.
+
+**Done so far:**
+
+- NASA L2s downloaded for all four cycles (all V3.2) to
+  `$PAB_DATA_DIR/scrutinize/<wmo>_<cycle>/nasa/`. L1Bs downloaded too
+  (V3, about 1.9 GB each).
+- The four CMC files fetched from PO.DAAC into `anc_files/`
+  (`python l2gen_run.py cmc <wmo> <cycle>`).
+- 24 MERRA-2 names added to `fetch_anc.sh` (6 per cycle; the first 24
+  are already present, so the script skips them).
+
+**Commands that worked:**
+
+```
+cd papers/bbp/Analysis/py
+python l2gen_samescan.py                  # the candidate report
+python l2gen_run.py nasa 1902605 309      # NASA L2 only (also 221; 5905505 206, 236)
+python l2gen_run.py ancnames 1902605 309  # the ancillary list of the NASA L2
+python l2gen_run.py cmc 1902605 309       # CMC from PO.DAAC
+```
+
+**Questions for you:**
+
+- L5. **Fetch the MERRA-2 files.** On the CA workstation run
+  `bash fetch_anc.sh` (it skips the 24 files from before) and copy the
+  new files into `$PAB_DATA_DIR/scrutinize/anc_files/`. Then I will run
+  the baselines and budgets.
+>A.
+- L6. **Which pairs?** Run the recommended pair 1902605/309–221 only, or
+  also 5905505/206–236? Its MERRA-2 files are in `fetch_anc.sh` either
+  way (12 of the 24 new names). The l2gen runs themselves take about 10 s
+  each.
+>A.
+
 ### Report
 
 ## Logs
@@ -2626,3 +2759,39 @@ Model: Opus 5.5. Details are in Q&A/l2gen entry 5.
 - **Figure:** `figs/fig_atmcorr_rayleigh_3902641.png`.
 - **Question:** L4 (pressure plus fixed aerosol, as the first switch of
   prompt 12).
+
+### 2026-12-16 (L4 added to prompt 12; same-scan-position pairs found, l2gen prompt 11 first half)
+
+Model: Opus 5.5. Details are in Q&A/l2gen entry 6.
+
+- **L4:** the visible-only Lr check (higher pressure, aerosol held at the
+  baseline) is now the first item of prompt 12.
+- **Code:**
+  - New `papers/bbp/Analysis/py/l2gen_samescan.py`: a tiered pair search
+    over the matchup table, with the Argo mixed-layer chlorophyll from
+    `pab.db` (read-only) and the NASA Rrs offsets.
+  - `l2gen_run.py`: `download` takes `keys`. New steps `nasa` (L2 only),
+    `ancnames` (print the L2's ancillary list) and `cmc` (fetch the CMC
+    SST file from PO.DAAC with earthaccess).
+  - `fetch_anc.sh`: 24 more MERRA-2 names, for 1902605/309, 221 and
+    5905505/206, 236.
+- **Result:**
+  - No pair meets the strict limits. Near-backscatter views exist only at
+    iy > 500, and there back > 50° needs θ_s ≈ 70°.
+  - At a fixed scan position, back changes only with θ_s, which means
+    with the season. So the candidates are 70–439 days apart and the far
+    cycle is a winter scene.
+  - Of 20 relaxed pairs (far > 40°, |Δiy| ≤ 80, bbp within 20 %), only
+    two also agree in chlorophyll. They disagree on the NASA data:
+    - 1902605/309–221 has the offset (R 2.2 against 1.0; 216/76/18 ×
+      10⁻⁵ at 442/555/672 nm).
+    - 5905505/206–236 has none (R 1.09 against 1.05).
+  - Recommended 1902605/309–221 (same iy and θ_v), with 5905505/206–236
+    suggested as a second.
+  - At mid-swath, the median R stays at 1.3–1.4 beyond back 40°, against
+    1.0 at the low edge. This hints at a scan-position term, but it is
+    uncontrolled for θ_s and season.
+- **Data:** NASA L2s, L1Bs and CMC files for the four cycles;
+  candidate table in `$PAB_DATA_DIR/scrutinize/samescan_candidates.txt`.
+- **Stopped** for the MERRA-2 fetch on the CA workstation (L5) and the
+  choice of pairs (L6).
