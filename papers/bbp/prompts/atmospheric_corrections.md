@@ -2825,6 +2825,125 @@ them on the CA workstation.
 and prompts 13 (classic aerosol tables), 14 (humid near cycle) and 15
 (another region at fixed θ_s). The report is now prompt 16.
 
+#### 9. The classic aerosol tables, and the workstation setup (prompt 13) (2026-12-17)
+
+**Answer in short:**
+
+- **Classic aerosol tables for OCI do not exist.** NASA has never served
+  any table for OCI other than the principal-component (PCA) ones. So the
+  fixed-aerosol modes (`aer_opt` −2, −5, −8, a fixed model) cannot run for
+  OCI with any public OCSSW. Following the prompt, I keep the substitutes
+  of prompt 12, and prompt 13 needs no l2gen run.
+- **The workstation is not set up yet.** It has no OCSSW install and no
+  cached matchup table. So I stopped before any l2gen run. Prompt 14
+  needs both (questions L11–L12 below).
+
+**Where I looked for the tables.** The OCSSW installer reads per-tag
+manifests from `https://oceandata.sci.gsfc.nasa.gov/manifest/tags/<tag>/<bundle>/manifest.json`
+(`src/manifest/install_ocssw.py`). I read the `oci` bundle at 12 tags,
+from T2022.0 to T2026.13:
+
+| tags | `share/oci/aerosol/` |
+|---|---|
+| up to T2023.24 (incl. V2022.3, V2023.3) | nothing |
+| T2023.25 – T2023.30 | 80 `aerosol_oci_rXXfYY.nc` (35.6 MB each) + `_default` link |
+| T2023.31 onward (V2024.0 … V2026.7, T2026.13; V2026.4 included) | the same 80 names, rebuilt (40.0 MB each) + `_default` → r75f01 |
+
+- The current files carry the title "PCA Aerosol Model Data for OCI".
+  They come from NASA's `ac-luts` repository (`version` 0.6.0,
+  `history: dvc repro pca@oci`, created 2023-11-09). Their dimensions are
+  9 `aot` × 45 θ_s × 20 Δφ × 41 θ_v × 30 principal components × 286
+  bands, with no phase function or single-scattering tables.
+- The T2023.25 versions are no longer served (the URL returns an OB.DAAC
+  error page), so I could not read their title. They have the same names
+  and nearly the same size, and come from the same pipeline, so they were
+  very likely PCA too.
+- The `ac-luts` repository it names (`oceandata.sci.gsfc.nasa.gov/rcs/rt/ac-luts.git`)
+  returns 502; it is not public.
+- The `aerosol` bundle is the dark-target/deep-blue land aerosol data, not
+  these tables.
+- Classic tables of other sensors cannot stand in. They are tabulated at
+  that sensor's bands, and l2gen takes the aerosol table bands as the
+  sensor's.
+
+**Why the fixed modes segfault (OCSSW source T2026.12, `src/l2gen/aerosol.c`).**
+
+- `load_aermod` tries `<aermodfile>_<model>.nc`, then `.hdf`. It switches
+  to the PCA path when the title contains "pca aerosol model data".
+- With a PCA table `alloc_aermodstr` allocates only the PC arrays. The
+  phase function, single-scattering albedo and multiple-scattering
+  coefficients are never allocated.
+- `aer_opt` −17/−18 go through `ahmadaer_pca` and `smaer_pca`. But
+  `fixedaer`, `fixedmodpair` (−5) and `fixedaot` (−8) call `model_epsilon`,
+  `rhoa_to_rhoas` and `rhoas_to_rhoa`, which read those classic arrays. So
+  the crash is in the code path, not in a missing file. A classic file
+  would cure it, but none exists for OCI.
+- The source tree on this workstation is T2026.12, not V2026.4. The
+  structure is the same as the laptop's log showed (only −17/−18 run).
+
+**What this means for the prompt 12 substitutes.** They stay, with their
+limits, and the report (prompt 16) should say so:
+
+- Visible-only Lr: the per-band `gain` substitute is exact at the fitted
+  pixel (it reproduces the baseline at gain = vcal). The pressure version
+  of prompt 13 needs `aer_opt=-8` and cannot run, so the gain version
+  stands alone.
+- Model pair of the other cycle: only the two-model `aermodels` lists
+  are possible. They do not reproduce a cycle's own retrieval (up to
+  176 × 10⁻⁵ at 442 nm off). Since both 3902641 pairs retrieved the same
+  pair of models in both cycles, the swap is moot there anyway.
+- Fixed `aot`: no substitute in l2gen.
+
+  A way round it, not tried: write our own Lr-only correction in Python
+  from the budget products (`Lr`, `La`, `t_sol`, `t_sen`), holding La
+  fixed. This is what the gain run already does at one pixel, so it adds
+  little.
+
+**Workstation setup check:**
+
+| item | needed | found |
+|---|---|---|
+| code | `l2gen_run.py`, `l2gen_budget.py`, `l2gen_rayleigh.py`, `l2gen_samescan.py`, `l2gen_switches.py`, `fetch_anc.sh` | all present (repo at `a768a38`) |
+| OCSSW | `l2gen --version` = `msl12 10.3.0-V2026.4` | **not installed.** `$OS_COLOR/ocssw` does not exist. `/mnt/tank/Oceanography/ocssw/ocssw_src` holds the T2026.12 source only, not built. No `l2gen` on the path |
+| python | `ocean14` | present. It imports `pab`, `fig_offset` and `l2gen_run` |
+| `pab.db` | `$PAB_DATA_DIR/v2/pab.db` | present |
+| cached table | `$PAB_DATA_DIR/scrutinize/red_scan_v2.1_620-680.csv` + `_spectra.npz` | **missing.** `scrutinize/` holds only `anc_files/` (48 MERRA-2 files) |
+
+- `PAB_DATA_DIR=/home/xavier/Oceanography/data/Color/PAB` and
+  `OS_COLOR=/home/xavier/Oceanography/data/Color` are set.
+- If OCSSW is installed at `$OS_COLOR/ocssw`, `ocssw_env.sh` needs no
+  change. It sets `OCSSWROOT=$OS_COLOR/ocssw` and sources
+  `OCSSW_bash.env`. Its `DYLD_FALLBACK_LIBRARY_PATH` line is macOS-only
+  and harmless on Linux.
+- Size of a V2026.4 install for OCI on linux_64, from the manifests:
+  - `common`: 10.7 GB
+  - `oci`: 4.9 GB
+  - `opt_linux_64`: 0.9 GB
+  - `bin` + `lib` + source: < 0.1 GB
+  - about 16.5 GB in all, prebuilt binaries, no compiling
+  - free space: 472 GB on `/`, 7.4 TB on `/mnt/tank`
+
+**What I did not do.** No OCSSW install, no l2gen run, no change to
+`l2gen_switches.py` and no new figure. `figs/fig_atmcorr_switches.png`
+stays as in prompt 12. The manifests I read and the one PCA table I
+downloaded are in the session scratchpad only.
+
+**Questions for you:**
+
+- L11. **Install OCSSW V2026.4 on the workstation?** I propose the
+  NASA installer with `--tag V2026.4 --oci`, the `linux_64` binaries,
+  into `$OS_COLOR/ocssw` (about 16.5 GB), then `update_luts oci`. Run it
+  yourself, or shall I? It downloads from oceandata.
+>A.
+- L12. **The cached table.** Please copy
+  `$PAB_DATA_DIR/scrutinize/red_scan_v2.1_620-680.csv` and
+  `red_scan_v2.1_620-680_spectra.npz` from the laptop. Prompts 14–15
+  search it. If you would rather I rebuild it here, say so; it is slow.
+>A.
+- L13. **Prompt 13 is closed** as "tables do not exist, substitutes
+  kept". Go straight to prompt 14 once L11–L12 are done?
+>A.
+
 ### Report
 
 ## Logs
@@ -3408,3 +3527,45 @@ Model: Opus 5.5.
     Optional: 3902641 pairs 16/15 and 44/43.
 - **Renumbered:** the report is now prompt 16 (results of prompts 7–15).
   Its placeholder in prompt 6 and the Deferred list were updated.
+
+### 2026-12-17 (Classic OCI aerosol tables do not exist; workstation not set up, l2gen prompt 13)
+
+Model: Opus 5.5. Run on the CA workstation (`profx`). Details are in
+Q&A/l2gen entry 9.
+
+- **Tables:** I read the OCSSW installer manifests on oceandata
+  (`/manifest/tags/<tag>/oci/manifest.json`) at 12 tags, T2022.0 to
+  T2026.13.
+  - OCI aerosol tables first appear at T2023.25 and were rebuilt at
+    T2023.31.
+  - V2026.4 has the 80 `aerosol_oci_rXXfYY.nc` files only. Their title is
+    "PCA Aerosol Model Data for OCI", from NASA's non-public `ac-luts`
+    repository.
+  - No classic (phase-function) table for OCI was ever served. The
+    superseded T2023.25 files are no longer downloadable.
+- **Why the fixed modes segfault:** in `aerosol.c`, a PCA table allocates
+  only the principal-component arrays. `fixedaer`, `fixedmodpair` and
+  `fixedaot` read the classic phase-function and multiple-scattering
+  arrays, which are never allocated. Only −17/−18 have PCA versions.
+- **Decision (per the prompt):** keep the prompt 12 substitutes. No new
+  runs, no change to `l2gen_switches.py`, no new figure. The pressure
+  version of the visible-only Lr check needs `aer_opt=-8` and cannot run;
+  the gain version stands alone.
+- **Workstation setup:**
+  - code: up to date
+  - `ocean14`: works
+  - `pab.db`: present
+  - **OCSSW:** not installed. There is only an unbuilt T2026.12 source
+    tree in `/mnt/tank/Oceanography/ocssw/ocssw_src`.
+  - **cached table:** `red_scan_v2.1_620-680.*` is missing.
+  - A V2026.4 OCI install is about 16.5 GB of prebuilt linux_64 binaries
+    and data. Installed at `$OS_COLOR/ocssw`, it works with
+    `ocssw_env.sh` unchanged.
+- **Learned:** l2gen's aerosol code switches to the PCA path from the
+  table's title. The classic and PCA modes are separate code, not
+  separate data, so a fixed-aerosol run for OCI would need new tables
+  from NASA.
+- **Questions:** L11 (install OCSSW V2026.4 here), L12 (copy the cached
+  table from the laptop), L13 (go straight to prompt 14).
+- **Files to copy back to the laptop:** none (only the prompt doc
+  changed).
