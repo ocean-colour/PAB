@@ -2935,6 +2935,18 @@ downloaded are in the session scratchpad only.
   into `$OS_COLOR/ocssw` (about 16.5 GB), then `update_luts oci`. Run it
   yourself, or shall I? It downloads from oceandata.
 >A.
+
+  **Done (2026-12-17, at your request in chat):**
+  - Command: `install_ocssw --tag V2026.4 --install_dir=$OS_COLOR/ocssw
+    --seadas --oci`. The installer came from
+    `oceandata.sci.gsfc.nasa.gov/manifest/install_ocssw` and ran with
+    `ocean14`'s python.
+  - It exited 0 with no failed downloads, and ran the OCI LUT update.
+  - The install takes 15 GB.
+  - After `source papers/bbp/ocssw_env.sh` (unchanged), `l2gen --version`
+    gives `msl12 10.3.0-V2026.4`, the laptop's version. `getanc` runs, and
+    `share/oci/aerosol/` holds the same 80 PCA tables plus the default
+    link.
 - L12. **The cached table.** Please copy
   `$PAB_DATA_DIR/scrutinize/red_scan_v2.1_620-680.csv` and
   `red_scan_v2.1_620-680_spectra.npz` from the laptop. Prompts 14–15
@@ -3569,3 +3581,10 @@ Q&A/l2gen entry 9.
   table from the laptop), L13 (go straight to prompt 14).
 - **Files to copy back to the laptop:** none (only the prompt doc
   changed).
+- **Update, same day (L11):** at your request I installed OCSSW V2026.4
+  on the workstation. Command: `install_ocssw --tag V2026.4 --seadas --oci`,
+  into `$OS_COLOR/ocssw`.
+  - The install takes 15 GB, exited 0, and ran the OCI LUT update.
+  - `l2gen --version` gives `msl12 10.3.0-V2026.4` through the unchanged
+    `ocssw_env.sh`.
+  - L12 (the cached table) is still open.
