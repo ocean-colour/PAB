@@ -2934,15 +2934,15 @@ downloaded are in the session scratchpad only.
   NASA installer with `--tag V2026.4 --oci`, the `linux_64` binaries,
   into `$OS_COLOR/ocssw` (about 16.5 GB), then `update_luts oci`. Run it
   yourself, or shall I? It downloads from oceandata.
->A.
+>A.  It is running
 - L12. **The cached table.** Please copy
   `$PAB_DATA_DIR/scrutinize/red_scan_v2.1_620-680.csv` and
   `red_scan_v2.1_620-680_spectra.npz` from the laptop. Prompts 14–15
   search it. If you would rather I rebuild it here, say so; it is slow.
->A.
+>A. Copied
 - L13. **Prompt 13 is closed** as "tables do not exist, substitutes
   kept". Go straight to prompt 14 once L11–L12 are done?
->A.
+>A. Yes, go straight to prompt 14.
 
 ### Report
 
