@@ -155,7 +155,9 @@ def report(df: pd.DataFrame | None = None) -> str:
 ALL_PAIRS = ((3902641, 33, 32, "mid-swath vs low edge"),
              (3902641, 41, 40, "mid-swath vs low edge"),
              (1902605, 309, 221, "same iy"),
-             (5905505, 206, 236, "same iy"))
+             (5905505, 206, 236, "same iy"),
+             (2902882, 96, 95, "humid, mid-swath vs low edge"),
+             (2902882, 113, 112, "humid, mid-swath vs low edge"))
 #: Output figure.
 FIG_NAME = "fig_atmcorr_pairs.png"
 

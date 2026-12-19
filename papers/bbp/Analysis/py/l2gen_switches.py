@@ -4,7 +4,9 @@ does to the near − far Rrs offset of each l2gen pair
 (``papers/bbp/prompts/atmospheric_corrections.md``, l2gen prompt 12).
 
 Pairs: 3902641/33–32 and 41–40 (mid-swath vs low edge), 1902605/309–221
-(same column, has the offset) and 5905505/206–236 (same column, no offset).
+(same column, has the offset) and 5905505/206–236 (same column, no offset);
+prompt 14 adds 2902882/96–95 and 113–112 (humid near cycles, NW Pacific, with
+and without the offset).
 
 Every cycle first gets a probe run (``sw_probe``, NASA options) that writes
 the aerosol it retrieved (models, mixing ratio, ``aot``), both humidities
@@ -69,7 +71,9 @@ import l2gen_run as lr
 # ── constants ─────────────────────────────────────────────────────────────────
 
 #: Pairs (wmo, near, far).
-PAIRS = ((3902641, 33, 32), (3902641, 41, 40), (1902605, 309, 221), (5905505, 206, 236))
+PAIRS = ((3902641, 33, 32), (3902641, 41, 40), (1902605, 309, 221), (5905505, 206, 236),
+         # prompt 14: humid near cycles, NW Pacific (with and without the offset)
+         (2902882, 96, 95), (2902882, 113, 112))
 #: Products of every switch run.
 PRODUCTS = ("Rrs aot_865 angstrom aer_model_min aer_model_max aer_model_ratio "
             "humidity sfc_humidity pressure l2_flags")

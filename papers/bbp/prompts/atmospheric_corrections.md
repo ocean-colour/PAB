@@ -2958,6 +2958,218 @@ downloaded are in the session scratchpad only.
   kept". Go straight to prompt 14 once L11–L12 are done?
 >A. Yes, go straight to prompt 14.
 
+#### 10. A pair whose near cycle is humid (prompt 14) (2026-12-17, finished 2026-12-18)
+
+**Status:**
+- Done on 2026-12-18. The search and humidity table date from 2026-12-17.
+- The l2gen part waited overnight: from about 19:00 PT on 2026-12-17,
+  NASA's Earthdata cloud archive, Earthdata login and oceandata returned
+  502/500 and TLS errors, and no granule could be downloaded. All was
+  back on 2026-12-18.
+- I ran prompt 7 (baseline and check), prompt 8 (budget) and every switch
+  on both 2902882 pairs.
+- I re-created the four earlier pairs on this workstation (baselines,
+  budgets, switches), so the pair and switch figures now hold all six
+  pairs.
+
+**Answer in short (l2gen, 2026-12-18):**
+
+- **The recommended humid pair, 2902882/96–95, has the offset.**
+  - Size: 196/47/17/4 × 10⁻⁵ at 442/555/620/672 nm.
+  - Index −5.74 ± 0.41 over 413–586 nm.
+  - It needs f = **+4.16 % of Lr at 442 nm**, the same as the three
+    Mediterranean offset pairs (3.4–4.2 %).
+  - Relative to Rrs(far), its offset follows the two 3902641 pairs from
+    400 to 560 nm (about 0.25; `figs/fig_atmcorr_pairs.png`, panel b).
+  - It is steeper in the red: red continuum 9.9 × 10⁻⁵ against 24–34.
+    So the percentage of Lr it needs falls with wavelength (+4.2/+2.9/
+    +0.9 % at 442/555/670 nm), like 1902605 and unlike 3902641 (about
+    4 % at every band).
+- **So a humid near cycle does not prevent the offset.** The null result
+  of 5905505/206–236 is not explained by humidity.
+- **The companion pair 2902882/113–112 has no offset**, and it is also
+  humid.
+  - Offset 17/3/−4/−7 × 10⁻⁵; f = +0.38 %.
+  - It is the same float, region and season, 17 days later, with near RH
+    87 % and the same model contrast as 96–95 (r85 near against r50 far).
+- **So in the same water, with the same geometry and the same humidity
+  contrast, one pair has the offset and the other does not.** What
+  differs between the two:
+  - `back` of the near cycle: 6.4° (96) against 12.6° (113);
+  - the far cycle's aerosol: 95 has `aot_865` 0.18 (r50f02/f05) against
+    0.10 for 112;
+  - Rrs(442) of the far cycle: 780 (95) against 1059 (112) × 10⁻⁵, while
+    the near cycles agree (976 and 1076; chlorophyll 0.03 and 0.01).
+
+  This pair alone cannot say which cycle carries the error. At equal
+  chlorophyll (0.03), 96 and 95 differ by 196 × 10⁻⁵, and 95 has twice
+  the aerosol of the other cycles. A high-`aot` far cycle that is too
+  low would produce the same offset as a near cycle that is too high.
+- **The switches on 96–95:**
+  - **Visible-only Lr check:** removes the offset fully at 442 nm (1.00)
+    but overshoots beyond (1.44/2.39/7.15 at 555/620/672). The removed
+    part has index −4.75, the offset −5.7.
+  - **Model choice:** unlike in the 3902641 pairs, the two cycles retrieved
+    different models (r90 near, r50 far). The two-model reference
+    (`ref_pair`) alone moves the offset by −98 × 10⁻⁵ at 442 nm, so the
+    swaps are again only a rough guide.
+  - **Near-surface RH:** *raises* the offset by 24 % at 442 nm.
+  - **absaer_opt = 0:** no change. **pol_opt = 0:** ≤ 1.6 × 10⁻⁵.
+  - **brdf_opt = 0:** exactly 1/brdf (predicted 40.3, got 40.4 at
+    442 nm); the offset grows by 21 %.
+  - Requirements met: none of the switches meets all four. The Lr check
+    meets 1, 3 and 4 but not 2 (size), because it over-removes the red.
+- **Reproduction is exact on this workstation.**
+  - All twelve baselines (the four new cycles and the eight earlier ones)
+    match the NASA L2 to zero at all 172 bands and over the whole box.
+    On the laptop they matched to one quantization step.
+  - The earlier pairs' budgets, f values (3.94/3.37/4.23/−0.88 %) and
+    every switch fraction of prompt 12 are reproduced to the last digit.
+- **Not claimed:** two pairs of one float. That humidity does not prevent
+  the offset is shown by one counter-example (96–95). That 113–112 lacks
+  the offset only shows that the offset is not set by the scene type.
+
+**The six l2gen pairs** (`$PAB_DATA_DIR/scrutinize/pairs_compare.txt`):
+
+| pair | back | θ_s | iy | near RH 925 hPa | offset 442/555/620/672 (10⁻⁵) | index 413–586 | f at 442 nm |
+|---|---|---|---|---|---|---|---|
+| 3902641/33–32 | 6.3/46.4 | 20.0/18.6 | 779/236 | 29 % | 182/72/42/28 | −3.79 ± 0.33 | +3.94 % |
+| 3902641/41–40 | 17.9/55.3 | 19.5/19.2 | 557/131 | 37 % | 149/64/38/23 | −3.98 ± 0.40 | +3.37 % |
+| 1902605/309–221 | 15.7/40.3 | 38.8/63.9 | 710/722 | 35 % | 216/76/34/18 | −3.97 ± 0.43 | +4.23 % |
+| 5905505/206–236 | 11.7/42.8 | 39.0/65.6 | 849/802 | 98 % | −50/26/−9/−10 | (none) | −0.88 % |
+| **2902882/96–95** | 6.4/58.3 | 24.7/23.0 | 727/141 | 91 % | 196/47/17/4 | −5.74 ± 0.41 | **+4.16 %** |
+| **2902882/113–112** | 12.6/59.7 | 18.7/15.6 | 704/126 | 87 % | 17/3/−4/−7 | (none) | +0.38 % |
+
+![](../figs/fig_atmcorr_budget_2902882_96_95.png)
+
+![](../figs/fig_atmcorr_pairs.png)
+
+![](../figs/fig_atmcorr_switches.png)
+
+**Commands that worked (workstation):**
+
+```
+cd papers/bbp/Analysis/py
+python l2gen_humid.py prep 2902882 96 95 113 112   # L1B, NASA L2, MERRA-2, CMC, anc par
+python l2gen_run.py run 2902882 96 && python l2gen_run.py compare 2902882 96
+python l2gen_budget.py 2902882 96 95 run && python l2gen_budget.py 2902882 96 95 report
+python l2gen_switches.py run && python l2gen_switches.py report
+python l2gen_samescan.py compare
+```
+
+The MERRA-2 names NASA used for 2902882/96 match the pattern of
+`l2gen_humid.anc_names` exactly (`l2gen_humid.py check 2902882 96`).
+
+**Questions for you:**
+
+- L14. **Which cycle carries the error?** Pairs cannot tell whether the
+  near cycle is too high or the far cycle too low. 96–95 hints at the far
+  cycle (high `aot`, low Rrs at equal chlorophyll). A test without a
+  reference: compare each cycle's Rrs with a clear-water model at its
+  Argo chlorophyll, or use the float's own radiometry where it has it.
+  Do you want that before the report?
+>A.
+- L15. **Prompt 15** asked for a pair from another region with the
+  3902641 geometry. 2902882/96–95 already is one (NW Pacific, mid-swath
+  against low edge, |Δθ_s| 1.6°, 1 day apart, bbp within 3 %). Accept it
+  as prompt 15's pair and run only the remaining parts (the all-pair
+  table, and the optional 3902641 16/15 and 44/43)? Or search for a third
+  region as written?
+>A.
+
+**Answer in short (search, 2026-12-17):**
+
+- **The humid null result is not a one-off, but humidity and region
+  cannot be told apart in this table.**
+  - Of 19 candidate near cycles with 925 hPa RH ≥ 80 %, 17 are in the
+    subtropical and tropical Pacific and Atlantic (|lat| < 35°).
+  - 28 of the 34 drier near cycles (RH < 80 %) are in the Mediterranean.
+  - The humid near cycles have a smaller NASA offset: median 22/3/−1 ×
+    10⁻⁵ sr⁻¹ at 442/555/672 nm, against 74/37/10 for RH < 60 %.
+  - Only 7 of the 19 have an offset above 50 × 10⁻⁵ at 442 nm, against
+    18 of 27 dry ones.
+  - The two humid mid-latitude near cycles split: 4903784/180 (Baltic,
+    RH 82 %) has an offset of 221/63/59; 6903825/133 (Adriatic, RH 86 %)
+    has none (−38/−26/−6).
+- **Recommended pair: 2902882/96–95** (NW Pacific, 24° N 147° E).
+  - Humid near cycle (925 hPa RH 91 %, far cycle 69 %), with a clear,
+    steep offset of 196/47/4 × 10⁻⁵.
+  - One day apart; Argo bbp(700) within 3 %, chlorophyll equal.
+  - Near cycle mid-swath, far cycle at the low edge, with θ_s 24.7°/23.1°:
+    the 3902641 geometry, so it also serves prompt 15's question in
+    another region.
+- **Its companion, the humid pair without an offset: 2902882/113–112**,
+  the same float 17 days later.
+  - Near RH 87 %, offset 17/3/−7, `back` 12.6°/59.7°, one day apart,
+    bbp within 4 %.
+  - Running both shows what differs in the l2gen budget between a humid
+    scene with the offset and one without, with float, region and season
+    held fixed.
+
+**How the humidity was found** (`papers/bbp/Analysis/py/l2gen_humid.py`):
+
+- The search covers near/far pairs of one float within this doc's sample.
+  - `back` < 20° and > 50° (the > 40° tier was not needed).
+  - Argo bbp(700) within 10 %, Argo chlorophyll within 25 %.
+  - The four pairs already run are left out.
+  - Result: 517 pairs, 202 distinct near cycles, 70 floats. No candidate
+    lies in the Tasman Sea.
+- RH is l2gen's own.
+  - `rh925`: the MERRA-2 PROFILE RH at level index 3.
+  - `rh_sfc`: near-surface RH from the MET file's PS, T10M and QV10M,
+    with a copy of `met_cvt_q_to_rh`.
+  - Both are bilinear in space and linear in time between the two
+    bracketing files.
+  - Check: for the eight cycles already run, the code gives the RH that
+    l2gen wrote in prompt 12 to 0.1 % (e.g. 33: 28.7/49.2 against
+    29/49; 206: 97.7/84.1 against 98/84).
+- I did not read the file names from each NASA L2, as the prompt asked,
+  because the L2 files cannot be downloaded. I used NASA's naming
+  pattern, taken from the six cycles whose NASA lists `fetch_anc.sh`
+  records:
+  - MET at the hour before and after the granule start;
+  - PROFILE at the 3-hourly times before and after.
+  `l2gen_humid.py check <wmo> <cycle>` compares the pattern with the
+  NASA L2 once it is on disk.
+- **Deviation from the prompt (more candidates).** The best 20 by time
+  apart were mostly Mediterranean summer scenes. So I first screened the
+  best 80 near cycles with the near-surface RH (3 MB MET files only), then
+  fetched PROFILE files for the best 20 plus the 48 screened near cycles
+  with near-surface RH ≥ 75 % (53 candidates).
+  - Far cycles got RH for the best 20 and for humid near cycles only.
+  - 13 files never arrived during the outage, so some cells are NaN.
+- Table: `$PAB_DATA_DIR/scrutinize/humid_candidates.txt` (and `.csv`).
+  - Each oceandata request spends ~35 s in the Earthdata redirects, so
+    `fetch` runs 6 downloads at once with up to 8 tries each.
+
+**Humid near cycles (925 hPa RH ≥ 80 %)** in the candidate table:
+
+| pair | region | days | back | RH near/far (925 hPa) | NASA offset 442/555/672 (10⁻⁵) |
+|---|---|---|---|---|---|
+| 2902882/96–95 | 24N 147E | 1 | 6.4/58.3 | 91/69 | 196/47/4 |
+| 2902882/113–112 | 23N 146E | 1 | 12.6/59.7 | 87/68 | 17/3/−7 |
+| 2902882/116–112 | 23N 146E | 4 | 12.0/59.7 | 89/68 | 23/3/−6 |
+| 3902342/249–247 | 21N 174W | 1 | 17.2/58.0 | 94/89 | 38/−5/−1 |
+| 2902911/9–6 | 34N 159E | 1 | 7.0/50.7 | 83/82 | −51/−41/−9 |
+| 1902347/347–351 | 0S 178W | 2 | 2.6/50.6 | 97/– | −38/−8/−2 |
+| 1902347/237–213 | 0N 176W | 12 | 5.8/54.8 | 94/96 | 109/35/9 |
+| 1902347/319–351 | 0S 177W | 16 | 4.6/50.6 | 96/– | 6/−2/1 |
+| 1902347/315–269 | 0S 177W | 23 | 12.4/50.3 | 96/93 | 1/−15/−8 |
+| 1902347/299–235 | 0S 177W | 32 | 16.0/59.0 | 96/95 | 144/24/7 |
+| 1902347/181–41 | 0S 175W | 70 | 8.2/59.5 | 83/87 | 62/24/0 |
+| 5906302/190–188 | 1N 172W | 20 | 9.9/53.4 | 99/– | 128/28/−2 |
+| 1902380/79–82 | 18N 46W | 30 | 2.7/52.6 | 96/86 | 220/65/11 |
+| 5906340/146–149 | 29N 50W | 30 | 19.4/50.1 | 86/83 | −152/1/11 |
+| 5906512/115–119 | 29N 164E | 41 | 11.7/62.3 | 94/94 | −83/14/−1 |
+| 2902913/56–68 | 17N 138E | 60 | 14.7/52.2 | 90/99 | 22/−2/2 |
+| 2902914/70–58 | 15N 127E | 60 | 12.5/62.1 | 92/97 | −266/−78/−20 |
+| 4903784/180–179 | 55N 14E | 5 | 17.1/60.2 | 82/51 | 221/63/59 |
+| 6903825/133–135 | 42N 18E | 10 | 15.5/63.8 | 86/61 | −38/−26/−6 |
+
+The 925 hPa RH of the near cycle is often far below the near-surface
+value in the Mediterranean summer (e.g. 6990685/74: 19 % against 90 %).
+So the near-surface screen only pre-selects; the 925 hPa value decides.
+
 ### Report
 
 ## Logs
@@ -3590,3 +3802,92 @@ Q&A/l2gen entry 9.
   - `l2gen --version` gives `msl12 10.3.0-V2026.4` through the unchanged
     `ocssw_env.sh`.
   - L12 (the cached table) is still open.
+
+### 2026-12-17 (Humid near cycles found; l2gen part blocked by NASA outage, l2gen prompt 14 in progress)
+
+Model: Opus 5.5. Run on the CA workstation. Details are in Q&A/l2gen
+entry 10.
+
+- **Setup:** L12/L13 answered (cached table copied; go to prompt 14).
+- **Code:** new `papers/bbp/Analysis/py/l2gen_humid.py`.
+  - `candidates`: the pair search.
+  - `screen`: near-surface RH of the near cycle, MET files only.
+  - `fetch`: parallel oceandata downloads with retries.
+  - `rh`: the 925 hPa and near-surface RH, as l2gen computes them.
+  - `check`: NASA's ancillary names against the pattern.
+- **Validation:** the RH code reproduces l2gen's `humidity` and
+  `sfc_humidity` of prompt 12 for all eight cycles to 0.1 %.
+- **Result:**
+  - Humid near cycles (925 hPa RH ≥ 80 %) carry a smaller offset than dry
+    ones: median 22/3/−1 against 74/37/10 × 10⁻⁵ at 442/555/672 nm.
+  - But 17 of 19 are subtropical or tropical, so humidity and region are
+    confounded.
+  - Recommended pair: 2902882/96–95 (NW Pacific; humid, with the offset,
+    3902641 geometry). Companion without an offset: 2902882/113–112.
+- **Blocked:** from about 19:00 PT, NASA's Earthdata cloud archive,
+  Earthdata login and oceandata return 502/500 and TLS errors. No granule
+  could be downloaded, and 13 MERRA-2 files are still missing. No l2gen
+  run yet.
+- **Learned:**
+  - Each oceandata `getfile` request spends ~35 s in the Earthdata
+    redirects whatever the file size, so parallel downloads matter.
+  - In the Mediterranean summer, the 925 hPa RH can be 70 points below
+    the near-surface RH.
+- **Files to copy back to the laptop:**
+  - `$PAB_DATA_DIR/scrutinize/humid_candidates.csv`, `humid_candidates.txt`
+    and `humid_screen.csv`;
+  - the new MERRA-2 files in `scrutinize/anc_files/` (optional; about
+    9 GB).
+
+### 2026-12-18 (Humid pairs through l2gen; six pairs on the workstation, l2gen prompt 14 done)
+
+Model: Opus 5.5. Run on the CA workstation. Details are in Q&A/l2gen
+entry 10.
+
+- **NASA back:** the archive answered again on 2026-12-18.
+  - Downloaded the L1B and NASA L2 of 2902882/96, 95, 113, 112 and of the
+    eight earlier cycles (about 2.2 GB per cycle, under a minute each).
+  - NASA's MERRA-2 names for 2902882/96 match the `anc_names` pattern
+    exactly.
+- **Code:**
+  - `l2gen_humid.py prep`: download, MERRA-2 from the NASA list, CMC and
+    `nasaanc` in one step.
+  - The two pairs are added to `l2gen_switches.PAIRS` and
+    `l2gen_samescan.ALL_PAIRS`.
+  - Their MERRA-2 names are added to `fetch_anc.sh`.
+- **Runs:**
+  - 12 baselines: every one matches the NASA L2 exactly (zero difference,
+    172 bands, whole box).
+  - 6 × 3 budget runs.
+  - Switches on all six pairs. The four earlier pairs reproduce prompt
+    12's f values and fractions to the last digit.
+- **Figures:**
+  - `figs/fig_atmcorr_budget_2902882_96_95.png`
+  - `figs/fig_atmcorr_budget_2902882_113_112.png`
+  - `figs/fig_atmcorr_pairs.png` (6 pairs)
+  - `figs/fig_atmcorr_switches.png` (6 pairs)
+- **Result:**
+  - 2902882/96–95 (humid near cycle, RH 91 %) has the offset, 196/47/17/4
+    × 10⁻⁵, index −5.7. It needs f = +4.16 % of Lr at 442 nm, like the
+    Mediterranean pairs, but less in the red. The visible-only Lr check
+    over-removes the red (1.44–7.15).
+  - 2902882/113–112, also humid, has none (f = +0.38 %). So humidity does
+    not decide the offset.
+  - Same float, region, season and humidity contrast: one pair with the
+    offset and one without. The far cycle 95 (`aot_865` 0.18, Rrs(442)
+    780 against 976 for 96 at equal chlorophyll) may carry it.
+  - No other switch removes the offset.
+- **Learned:**
+  - The Linux V2026.4 binaries reproduce NASA's V3.2 L2 bit for bit; the
+    macOS arm64 build matched to one quantization step.
+  - The first pair whose cycles retrieved different aerosol models
+    (r90 against r50) still needs the same f at 442 nm.
+- **Questions:** L14 (near or far: which cycle carries the error?) and L15
+  (take 96–95 as prompt 15's other-region pair?).
+- **Files to copy back to the laptop:**
+  - `$PAB_DATA_DIR/scrutinize/humid_candidates.csv`, `humid_candidates.txt`,
+    `humid_screen.csv`, `switches_f.json`, `switches_report.txt`,
+    `pairs_compare.txt`, `budget_2902882_96_95.txt`,
+    `budget_2902882_113_112.txt`;
+  - optionally the folders `2902882_96`, `_95`, `_113` and `_112` (runs
+    and par files, about 9 GB with the L1B).
