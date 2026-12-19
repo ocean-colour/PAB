@@ -3170,6 +3170,130 @@ The 925 hPa RH of the near cycle is often far below the near-surface
 value in the Mediterranean summer (e.g. 6990685/74: 19 % against 90 %).
 So the near-surface screen only pre-selects; the 925 hPa value decides.
 
+#### 11. Another region at fixed θ_s, and the 3902641 day-apart pairs (prompt 15) (2026-12-18)
+
+Following L15, 2902882/96–95 (NW Pacific) is prompt 15's other-region pair,
+and no new search was made. Following L14, the test of which cycle carries
+the error (each cycle's Rrs against Argo chlorophyll) waits and goes into
+the report as an open point. This entry runs the remaining parts: the
+optional 3902641 pairs 16/15 and 44/43 (prompts 7 and 8 and the Lr check)
+and the table of all pairs.
+
+**Answer in short:**
+
+- **The other-region pair (2902882/96–95) again needs f ≈ 4 % of Lr at
+  442 nm: +4.16 %.** But the visible-only Lr check does not close its
+  offset at every band: it removes 1.00/1.44/2.39/7.15 at
+  442/555/620/672 nm, against 0.80–1.00 for the first two 3902641 pairs.
+  Its offset is steeper (index −5.7) than Lr (−4.75), so a single
+  percentage of Lr fits the blue only.
+- **f is not a fixed property of the geometry.** At the same geometry
+  (mid-swath against low edge, θ_s 19–20°), within one float in the
+  Adriatic:
+  - 33–32: +3.94 %
+  - 41–40: +3.37 %
+  - 16–15: +2.50 %
+  - 44–43: +0.87 %
+
+  44–43 has the smallest `back` of the four but one of the smallest
+  offsets. Over all eight pairs f runs from −0.9 % to +4.2 %.
+- **Where there is an offset, its shape is that of Lr in five of the six
+  pairs.**
+  - In 3902641/33–32, 41–40 and 16–15 the Lr check closes it at every band
+    (0.80–1.00). 16–15 needs a flat 2.5–2.8 % of Lr from 442 to 670 nm.
+  - 1902605/309–221 and 2902882/96–95 need less in the red than in the
+    blue, so the check over-removes the red.
+- **All four new baselines reproduce the NASA L2 exactly**, and so do the
+  `gain = vcal` checks.
+
+**All pairs** (`$PAB_DATA_DIR/scrutinize/lr_check_table.txt`; f is prompt
+8's Lr requirement at 442 nm; the Lr check is the fraction of the offset
+removed by `lr_vis`):
+
+| pair | back | iy | offset 442/555/620/672 (10⁻⁵) | index 413–586 | f (442 nm) | Lr check 442/555/620/672 |
+|---|---|---|---|---|---|---|
+| 3902641/33–32 | 6.3/46.4 | 779/236 | 182/72/42/28 | −3.79 ± 0.33 | +3.94 % | 1.00/0.87/0.90/0.96 |
+| 3902641/41–40 | 17.9/55.3 | 557/131 | 149/64/38/23 | −3.98 ± 0.40 | +3.37 % | 1.00/0.80/0.82/0.96 |
+| 3902641/16–15 | 14.1/54.9 | 620/152 | 112/42/25/17 | −3.89 ± 0.55 | +2.50 % | 1.00/0.91/0.93/0.93 |
+| 3902641/44–43 (control) | 7.9/50.4 | 679/186 | 39/21/16/9 | −3.24 ± 1.42 | +0.87 % | 1.01/0.63/0.51/0.67 |
+| 1902605/309–221 | 15.7/40.3 | 710/722 | 216/76/34/18 | −3.97 ± 0.43 | +4.23 % | 1.00/0.98/1.32/1.72 |
+| 5905505/206–236 | 11.7/42.8 | 849/802 | −50/26/−9/−10 | (none) | −0.88 % | (no offset) |
+| 2902882/96–95 | 6.4/58.3 | 727/141 | 196/47/17/4 | −5.74 ± 0.41 | +4.16 % | 1.00/1.44/2.39/7.15 |
+| 2902882/113–112 | 12.6/59.7 | 704/126 | 17/3/−4/−7 | (none) | +0.38 % | (no offset) |
+
+The fraction at 442 nm is 1.00 by construction (f is chosen there).
+For the two pairs without an offset the fractions mean nothing.
+
+**The two new 3902641 pairs:**
+
+| | 16 | 15 | 44 | 43 |
+|---|---|---|---|---|
+| date | 2025-06-05 | 2025-06-04 | 2025-07-03 | 2025-07-02 |
+| `back` | 14.1° | 54.9° | 7.9° | 50.4° |
+| θ_s / θ_v | 20.1/22.1 | 19.1/53.5 | 20.1/22.5 | 19.3/50.1 |
+| R | 2.67 | 0.96 | 1.57 | 1.05 |
+| Argo bbp(700) (10⁻⁴ m⁻¹) | 6.63 | 6.61 | 5.95 | 5.87 |
+| models | r30f10/f20 | r30f10/f20 | r30f20/f30 | r30f20/f30 |
+| RH 925 hPa | 16 % | 34 % | 21 % | 28 % |
+| `aot_865` | 0.064 | 0.043 | 0.037 | 0.049 |
+| Lr % needed at 442/555/670 nm | +2.50/+2.76/+2.67 | | +0.87/+1.38/+1.23 | |
+
+- As in the other 3902641 pairs, both cycles of each pair retrieved the
+  same models.
+- 44–43's offset is within 1σ at 442 nm (39 ± 51 × 10⁻⁵) but above it at
+  555 nm (21 ± 14). It is a weak offset, not none: R falls from 1.57 to
+  1.05.
+- Figures: `figs/fig_atmcorr_budget_3902641_16_15.png` and
+  `figs/fig_atmcorr_budget_3902641_44_43.png`.
+
+**What this says about the offset (for the report):**
+
+- Its size varies from pair to pair (f from 0.9 % to 4.2 % at 442 nm)
+  at fixed geometry, float and season. So it is not a fixed function of
+  `back`, θ_s or scan position in l2gen.
+- The near cycles of 33 (back 6.3°) and 44 (back 7.9°) have almost the
+  same geometry, scene, models and humidity, yet need +3.9 % and +0.9 %.
+- **f does not follow the aerosol difference between the cycles.** I
+  checked whether f grows when the far cycle carries more aerosol than
+  the near one. It does not:
+
+  | pair | `aot_865` near/far | far − near | f (442 nm) |
+  |---|---|---|---|
+  | 3902641/33–32 | 0.047/0.075 | +0.029 | +3.94 % |
+  | 3902641/41–40 | 0.046/0.034 | −0.012 | +3.37 % |
+  | 3902641/16–15 | 0.064/0.043 | −0.021 | +2.50 % |
+  | 3902641/44–43 | 0.037/0.049 | +0.012 | +0.87 % |
+  | 1902605/309–221 | 0.051/0.096 | +0.045 | +4.23 % |
+  | 5905505/206–236 | 0.089/0.065 | −0.025 | −0.88 % |
+  | 2902882/96–95 | 0.093/0.181 | +0.088 | +4.16 % |
+  | 2902882/113–112 | 0.077/0.098 | +0.021 | +0.38 % |
+
+  41–40 and 16–15 have less aerosol in the far cycle yet need 2.5–3.4 %.
+  113–112 has more and needs 0.4 %. So the far cycle's aerosol alone
+  does not set the offset. L14 (which cycle carries the error) stays open
+  for the report.
+
+**Code:** `l2gen_switches.py` has two new steps:
+- `lronly`: probes, `gain_check` and `lr_vis` only, for
+  `LR_ONLY_PAIRS` = 3902641/16–15 and 44–43;
+- `table`: the all-pair table above, which also checks that every
+  `gain_check` reproduces the baseline exactly.
+
+**Commands that worked:**
+
+```
+cd papers/bbp/Analysis/py
+python l2gen_humid.py prep 3902641 16 15 44 43
+python l2gen_run.py run 3902641 16 && python l2gen_run.py compare 3902641 16   # etc.
+python l2gen_budget.py 3902641 16 15 run && python l2gen_budget.py 3902641 16 15 report
+python l2gen_switches.py lronly
+python l2gen_switches.py table
+```
+
+**Questions for you:**
+
+None. Prompt 15 is complete.
+
 ### Report
 
 ## Logs
@@ -3891,3 +4015,36 @@ entry 10.
     `budget_2902882_113_112.txt`;
   - optionally the folders `2902882_96`, `_95`, `_113` and `_112` (runs
     and par files, about 9 GB with the L1B).
+
+### 2026-12-18 (Remaining parts of l2gen prompt 15: 3902641 16/15 and 44/43, all-pair table)
+
+Model: Opus 5.5. Run on the CA workstation. Details are in Q&A/l2gen
+entry 11.
+
+- **Answers read:**
+  - L14: the Argo-chlorophyll test of which cycle carries the error waits
+    and goes into the report as an open point.
+  - L15: 2902882/96–95 is accepted as prompt 15's other-region pair, so
+    no new search was made.
+- **Runs:** 3902641/16, 15, 44 and 43.
+  - Baselines: all exact against the NASA L2.
+  - Budgets; probes; `gain_check` (exact) and `lr_vis`.
+- **Code:** `l2gen_switches.py` steps `lronly` and `table`
+  (`LR_ONLY_PAIRS`, `lr_table`).
+- **Figures:** `figs/fig_atmcorr_budget_3902641_16_15.png` and
+  `figs/fig_atmcorr_budget_3902641_44_43.png`.
+- **Result:**
+  - 96–95 needs f = +4.16 %, but the Lr check over-removes its red.
+  - 16–15 needs a flat +2.5 % of Lr; the check closes it at every band
+    (0.91–1.00).
+  - The control 44–43 has a weak offset (39/21/16/9 × 10⁻⁵) and needs
+    +0.87 %.
+  - At one geometry and in one float, f ranges from 0.9 % to 3.9 %, so it
+    is not fixed by the geometry.
+- **Checked:** f does not follow the far − near `aot_865` difference
+  across the eight pairs (41–40 and 16–15 have less aerosol in the far
+  cycle and need 2.5–3.4 %; 113–112 has more and needs 0.4 %).
+- **Files to copy back to the laptop:**
+  - `$PAB_DATA_DIR/scrutinize/lr_check_table.txt`, `switches_f.json`,
+    `budget_3902641_16_15.txt`, `budget_3902641_44_43.txt`;
+  - optionally the folders `3902641_16`, `_15`, `_44` and `_43`.

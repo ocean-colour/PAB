@@ -49,6 +49,8 @@ The aerosol model indices of the products are 0-based into the
 Usage:
     python l2gen_switches.py run       # probes and all switch runs
     python l2gen_switches.py report    # tables, figure
+    python l2gen_switches.py lronly    # Lr check only, for LR_ONLY_PAIRS (prompt 15)
+    python l2gen_switches.py table     # one table of every pair (prompt 15)
 """
 
 from __future__ import annotations
@@ -105,6 +107,11 @@ LABELS = {"baseline": "baseline (NASA options)", "gain_check": "gain = vcal (che
 F_FILE = lr.SCRUTINIZE / "switches_f.json"
 #: Figure name.
 FIG_NAME = "fig_atmcorr_switches.png"
+#: Pairs that get only the visible-only Lr check (prompt 15, optional):
+#: the day-apart 3902641 pairs 16/15 and the control 44/43.
+LR_ONLY_PAIRS = ((3902641, 16, 15), (3902641, 44, 43))
+#: Text table of every pair's offset, index, f and Lr-check fractions.
+TABLE_FILE = lr.SCRUTINIZE / "lr_check_table.txt"
 
 
 # ── reading ───────────────────────────────────────────────────────────────────
@@ -223,6 +230,17 @@ def run_pair(wmo: int, near: int, far: int):
         if run_path(wmo, c, run).exists():
             continue
         lr.run_l2gen(wmo, c, run, extra=extra, products=PRODUCTS)
+
+
+def run_lr_only(wmo: int, near: int, far: int):
+    """Probes of both cycles and the near cycle's ``gain_check`` and ``lr_vis`` only."""
+    for c in (near, far):
+        probe(wmo, c)
+    f = lr_f(wmo, near, far)
+    for run, extra in (("sw_gain_check", {"gain": _gain_str(vcal_gain(wmo, near)[1])}),
+                       ("sw_lr_vis", {"gain": _gain_str(lr_vis_gain(wmo, near, f))})):
+        if not run_path(wmo, near, run).exists():
+            lr.run_l2gen(wmo, near, run, extra=extra, products=PRODUCTS)
 
 
 # ── analysis ──────────────────────────────────────────────────────────────────
@@ -425,6 +443,30 @@ def fig_atmcorr_switches(analyses: list[dict], out=None):
     return fig
 
 
+def lr_table(pairs) -> str:
+    """One table of every pair: offset, index, f at 442 nm and the Lr-check fractions."""
+    F = json.loads(F_FILE.read_text())
+    L = ["pair              back       iy        offset 442/555/620/672 (1e-5)   "
+         "index 413–586      f(442)   Lr check: fraction removed 442/555/620/672   gain check"]
+    for wmo, near, far in pairs:
+        a = pair_analysis(wmo, near, far)
+        ba = lb.budget_analysis(wmo, near, far)
+        k = a["k"]
+        r = (lr.matchup_row(wmo, near), lr.matchup_row(wmo, far))
+        off = a["rows"]["baseline"]["offset"]
+        pl = ba["idx"]["offset_weighted"]
+        lv = a["rows"].get("lr_vis")
+        gc = a["rows"].get("gain_check")
+        L.append(f"{wmo}/{near}-{far:<5d} {r[0]['back']:5.1f}/{r[1]['back']:<5.1f} "
+                 f"{int(r[0]['iy']):4d}/{int(r[1]['iy']):<4d} "
+                 + " ".join(f"{off[x] * 1e5:6.0f}" for x in k)
+                 + f"     {pl['weighted']:+6.2f} ± {pl['weighted_err']:5.2f}   "
+                 f"{100 * F[f'{wmo}_{near}_{far}']:+6.2f} %   "
+                 + (" ".join(f"{lv['frac'][x]:5.2f}" for x in k) if lv else "  —  ")
+                 + ("        exact" if gc is not None and not np.any(gc["d_off"]) else "        DIFFERS"))
+    return "\n".join(L)
+
+
 # ── main ──────────────────────────────────────────────────────────────────────
 
 def main(step: str = "report"):
@@ -440,10 +482,18 @@ def main(step: str = "report"):
         out = fa.DEFAULT_OUT_DIR / FIG_NAME
         plt.close(fig_atmcorr_switches(analyses, out=out))
         print(f"✓ {out}")
+    elif step == "lronly":
+        for p in LR_ONLY_PAIRS:
+            run_lr_only(*p)
+    elif step == "table":
+        txt = lr_table(PAIRS + LR_ONLY_PAIRS)
+        TABLE_FILE.write_text(txt + "\n")
+        print(txt)
+        print(f"✓ {TABLE_FILE}")
     else:
         raise ValueError(f"Unknown step {step!r}")
 
 
 if __name__ == "__main__":
-    # python l2gen_switches.py [run|report]
+    # python l2gen_switches.py [run|report|lronly|table]
     main(*(sys.argv[1:2] or []))
