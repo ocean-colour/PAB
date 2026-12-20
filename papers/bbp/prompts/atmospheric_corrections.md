@@ -695,7 +695,7 @@ again needs f ≈ 4 % of Lr at 442 nm elsewhere.
      line under §7 that points to the new report and says in one sentence
      what it found. Keep the rest as it is.
 
-   Use Opus 5.5. Log your work
+   Use Fable. Log your work
 
 ### Deferred
 
@@ -3296,6 +3296,92 @@ None. Prompt 15 is complete.
 
 ### Report
 
+#### 1. The `l2gen` results in the report (prompt 16) (2026-12-19)
+
+**Done:** `papers/bbp/Analysis/atmospheric_corrections_report.md` now holds
+the `l2gen` work. `additive_offset_report.md` got one dated line under §7.
+
+**What was added:**
+
+| section | content |
+|---|---|
+| Summary | rewritten: the `l2gen` findings first, then the aerosol products, then what is not established |
+| §7 | the eight pairs, the run setup, and the reproduction of the NASA L2 |
+| §8 | the offsets of the eight pairs (figure 4), scan position and `back` |
+| §9 | the budget: the conversion to Rrs units, the terms, and the percentage each term would need (figure 5) |
+| §10 | the Rayleigh test with the pressure (figure 6) |
+| §11 | the switches and their substitutes (figure 7) |
+| §12 | what separates the pairs with an offset from those without: f, humidity, aerosol, and which cycle carries the error |
+| §13 | the aerosol tables |
+| §14 | hypotheses, each tested step scored against the four requirements |
+| §15 | conclusions and open points |
+
+**What was revised in the "Aerosol products" sections** (each marked with
+the date):
+
+- §2: a pointer to where the model pair and humidity now come from.
+- §5: ABSAER marks the worst matchups but does not change their Rrs.
+- §6: a new block on what the `l2gen` runs do to the two readings. The
+  "aerosol step" reading survives only as an error in the spectral
+  extrapolation of the aerosol; the "something brightens the scene" reading
+  is not supported by the glint and whitecap terms.
+
+**The figures of prompts 14 and 15 were not on this laptop.** The six
+workstation figures (four budgets, and the six-pair versions of
+`fig_atmcorr_pairs.png` and `fig_atmcorr_switches.png`) were never added
+to git, and the caches were not copied back. oceandata answers from here
+today, so I re-ran those prompts' runs on the laptop instead of asking
+you to copy files:
+
+- Downloaded the L1B, NASA L2 and ancillary files of 2902882/96, 95, 113,
+  112 and 3902641/16, 15, 44, 43 (about 17 GB under `scrutinize/`).
+- Baselines: 4 of the 8 match the NASA L2 exactly and 4 to one
+  quantization step.
+- Budgets, all switches, the Lr-only runs, `lr_check_table.txt` and the
+  two shared figures.
+- **Every number agrees with the workstation's** (Q&A/l2gen entries 10
+  and 11): the offsets, indices, f values and the Lr-check fractions of
+  all eight pairs.
+
+**Numbers the report corrects or adds, against the Q&A entries:**
+
+- **Glint is not zero at every near pixel.** Cycle 113 has a glint term
+  of 0.3–1.8 % of Lt′. It is zero at the other 15 pixels.
+- **One aerosol model moves the offset by up to ±430 × 10⁻⁵ sr⁻¹** at
+  442 nm (2902882/96–95 with r50f80), not ±270 (the largest of the first
+  four pairs).
+- **The BRDF factor of the near cycle is 1.3–7.3 % lower** over all
+  pairs (entry 8 had 2–4 % for four pairs).
+- **R of the 2902882 cycles**, which entry 10 did not give: 4.41 (96),
+  1.17 (95), 1.60 (113) and 2.08 (112). So by the Argo bbp, cycle 96 is
+  high and cycle 95 agrees with Argo. That is against entry 10's hint
+  that the far cycle 95 carries the error. The report gives both hints
+  and leaves L14 open, as you asked.
+
+**A point of interpretation you may want to change.** Entries 3 and 4
+called the aerosol "too flat" to make the offset. That holds for one
+factor on La. It does not exclude an error in the extrapolation of the
+aerosol from the near infrared (the ratio ε), which by its nature grows
+to the blue. The report lists this under "Not tested" in §14, because
+no fixed-aerosol run is possible for OCI.
+
+**Questions for you:**
+
+- R1. **The untracked figures.** `figs/` now holds 8 budget figures and
+  the six-pair `fig_atmcorr_pairs.png` and `fig_atmcorr_switches.png`,
+  made on this laptop. Only three `l2gen` figures are in git. If you
+  also add the workstation's copies there, the two shared figures will
+  conflict; they should be identical in content.
+>A.
+- R2. **Budget figures in the report.** §9 embeds only the budget figure
+  of 33–32 and lists the other seven by path. Embed all eight?
+>A.
+- R3. **The next step.** §15 proposes, in order: the clear-water test of
+  which cycle carries the error (L14), what differs between 33–32 and
+  44–43, f mapped over tens of pairs, and an independent Rayleigh
+  calculation near backscatter. Which should become the next prompt?
+>A.
+
 ## Logs
 
 ### 2026-12-15 (Doc created from additive_offset.md, Next prompt doc prompt 1)
@@ -4048,3 +4134,37 @@ entry 11.
   - `$PAB_DATA_DIR/scrutinize/lr_check_table.txt`, `switches_f.json`,
     `budget_3902641_16_15.txt`, `budget_3902641_44_43.txt`;
   - optionally the folders `3902641_16`, `_15`, `_44` and `_43`.
+
+### 2026-12-19 (l2gen sections, hypotheses and conclusions added to the report, Report prompt 16)
+
+Model: Fable 5.2. Run on the laptop. Details are in Q&A/Report entry 1.
+
+- **Report:** `atmospheric_corrections_report.md` now has §7–§13 (the
+  `l2gen` sections), §14 (hypotheses, scored against the four
+  requirements) and §15 (conclusions and open points). The Summary is
+  rewritten, and §2, §5 and §6 carry dated revisions.
+- **Old report:** one dated line under §7 of `additive_offset_report.md`.
+- **Runs:** the figures of prompts 14 and 15 existed only on the
+  workstation, so I re-ran those prompts here.
+  - `l2gen_humid.py prep` for 2902882/96, 95, 113, 112 and 3902641/16,
+    15, 44, 43 (about 17 GB under `scrutinize/`; 48 more MERRA-2 and 8
+    more CMC files in `anc_files/`).
+  - Baselines, budgets, `l2gen_switches.py run`, `lronly`, `report`,
+    `table`, and `l2gen_samescan.py compare`.
+  - No code was changed.
+- **Check:** the laptop reproduces every workstation number of entries
+  10 and 11. Four of the eight new baselines match the NASA L2 exactly
+  and four to one quantization step.
+- **Figures made here:** `fig_atmcorr_budget_2902882_96_95.png`,
+  `_2902882_113_112.png`, `_3902641_16_15.png`, `_3902641_44_43.png`, and
+  the six-pair `fig_atmcorr_pairs.png` and `fig_atmcorr_switches.png`.
+- **Learned:**
+  - Cycle 113 has a small glint term (0.3–1.8 % of Lt′); the Q&A had
+    glint as zero everywhere.
+  - By the Argo bbp, cycle 96 is the high one (R 4.41) and cycle 95
+    agrees with Argo (R 1.17). The Rrs at equal chlorophyll hints the
+    other way. L14 stays open.
+  - "Aerosol too flat" excludes one factor on La, not an error in the
+    extrapolation ratio ε. The report now says so.
+- **Questions:** R1 (untracked figures), R2 (embed all budget figures),
+  R3 (the next prompt).

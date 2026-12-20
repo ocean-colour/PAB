@@ -419,6 +419,13 @@ directly. It splits the group into `back` bins and subtracts the
    leading candidate. An additive atmospheric-correction term near
    backscatter is the leading candidate. It is not yet tested.
 
+*Added 19 December 2026:* the tests are in
+[`atmospheric_corrections_report.md`](atmospheric_corrections_report.md).
+In `l2gen` runs on eight pairs of matchups, the offset has the size and
+spectrum of 2.5–4.2 % of the Rayleigh radiance in the visible, no other
+step that could be switched reproduces it, and its cause is not
+established.
+
 ## Files
 
 | item | path |
