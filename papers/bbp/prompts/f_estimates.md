@@ -30,8 +30,8 @@ retrieve-or-bust.
 
 Outputs for the analysis are in `$PAB_DATA_DIR/v2`
 
-The analysis may run on the laptop, on the CA workstation or on Nautilus,
-depending on the data and compute needed (see Q&A/Prep F4).
+Every prompt of "Prompts/f estimates" is run on the CA workstation,
+`profx` (Q&A/Prep F4 and Prep prompt 2).
 
 Reports, to read before starting. All are in `papers/bbp/Analysis/`:
 
@@ -71,6 +71,67 @@ uses most are repeated.
   It reports the fraction of the offset removed at 442, 555, 620 and
   672 nm. The fraction at 442 nm is 1.00 by construction.
 - R: PACE bbp(700) / Argo bbp(700).
+- **`f_442`**: `f` as defined above, from the one band at 442 nm.
+- **`f_fit`**: the one percentage of Lr that best fits the offset over
+  all gas-free bands from 413 to 586 nm. Its residual says whether the
+  offset has the shape of Lr.
+- **Control pair**: two far cycles of one float (both at `back` > 50°),
+  within the same limits as a real pair. Its `f` should be zero, so the
+  scatter of the control pairs measures the noise.
+- **Shortcut `f`**: `f` with Lr in Rrs units computed in Python from the
+  OCSSW Rayleigh tables, with no L1B file and no `l2gen` run.
+
+### Decisions (Q&A/Prep entry 1)
+
+- **Design (F1):** pairs first. An `f` of single cycles against a
+  reference Rrs may be added later as a second column. It is not ruled
+  out, and not planned in detail.
+- **Limits of a pair (F2):** the limits of prompt 14 of
+  `atmospheric_corrections.md`, with the far cycle at `back` > 50° only.
+  The pair list must say how many pairs each limit removes.
+- **Wavelengths (F3):** the table carries `f_442` and `f_fit`, and the
+  Lr check at 555, 620 and 672 nm.
+- **Machine (F4):** the CA workstation. Long jobs run in the background
+  and must survive a logout. They must be resumable, and write a log
+  that shows the progress.
+- **L1B files (F5):** delete each L1B file after its baseline, budget
+  and Lr check have passed. Keep the par files, the NASA L2 and our
+  outputs.
+- **Control pairs (F6):** one for every two or three real pairs.
+- **Number of pairs (F7):** take every pair that passes the limits,
+  without looking at R or at the offset. Report the count before any
+  download. The user then decides between all of them and a random
+  draw.
+- **Comparisons (F8):** `back`, θ_s, θ_v, the scan pixel `iy`, the air
+  mass, the date, latitude and region, `aot_865`, `angstrom`, the ABSAER
+  flag, the humidity at 925 hPa, wind speed, surface pressure, ozone,
+  the cloud fraction in the 101 × 101 box, and the same quantities of
+  the far cycle.
+- **Shortcut first (F9):** try the shortcut `f` before any new download,
+  and test it on the 16 cycles already run.
+- **Report (F10):** a new report,
+  `papers/bbp/Analysis/f_estimates_report.md`.
+- **Models (F10):** Fable writes the prompts. Opus 5.5 runs them.
+
+### Decisions (Q&A/Prep entry 2)
+
+- **Limits of a pair (F11):** near cycle at `back` < 20°, far cycle at
+  `back` > 50°, Argo bbp(700) within 20 %, Argo mixed-layer chlorophyll
+  within 25 %, and **at most 30 days apart**. A column says whether the
+  bbp match is also within 10 %.
+- **One pair for each near cycle (F12):** its far cycle is the one
+  closest in time. A far cycle may serve more than one near cycle, and
+  a flag marks it.
+- **Shortcut test (F13):** the shortcut passes if its Lr in Rrs units at
+  442 nm is within 2 % of `l2gen` on all 16 cycles already run.
+  - **If it passes:** the shortcut `f` for every pair and control pair,
+    and `l2gen` with the Lr check for a random 30 pairs only.
+  - **If it fails:** `l2gen` for every pair.
+- **Disk (F14):** up to 150 GB under `$PAB_DATA_DIR/scrutinize/` on
+  `profx`.
+- **Background jobs:** `nohup`, a log file, and a status file with one
+  line per cycle. A re-run skips the cycles already done.
+- **A control pair's `f`** is normalised by the Lr of its earlier cycle.
 
 ### What we know so far
 
@@ -141,6 +202,15 @@ These counts have no limit on the days apart or on the match of Argo bbp
 and chlorophyll. With the limits of prompt 14 of
 `atmospheric_corrections.md` the search gave 53 candidate pairs.
 
+The limits of prompt 14, as coded in `l2gen_humid.py` (`TIERS`,
+`CHL_TOL`):
+
+- Argo bbp(700) of the two cycles within 10 % (first tier) or within
+  20 % (second tier).
+- Argo mixed-layer chlorophyll within 25 %.
+- **No limit on the days apart.** The pairs were only sorted by it.
+- A third tier, far cycle at `back` > 40°, is dropped here (F2).
+
 ### Code and data already in place
 
 - `papers/bbp/Analysis/py/l2gen_run.py`: `download`, `nasa`, `ancnames`,
@@ -190,23 +260,244 @@ Use **all Argo bbp(700) values** unless a prompt says otherwise.
 
 1. I have read this prompt doc and answered the questions in the
 Q&A/Prep section. Please read my responses, revise the doc where they
-call for it, and write the prompts as a series of short prompts under
-"Prompts/f estimates". I will then execute them one by one.
+call for it.  Then continue the conversation with me.  Do not yet
+write the prompts.
+Use Fable. Log your work.
+
+2. I have answerd the second round of questions in `Q&A/Prep`.
+Read those and then  write a series of prompts under
+"Prompts/f estimates". I will then execute them one by one on my workstation.
 Use Fable. Log your work.
 
 ### f estimates
 
-No prompts yet. A draft plan, to be turned into prompts after Q&A/Prep:
+Run on the CA workstation, `profx`. The prompts follow the Decisions
+sections of Context. New modules go in `papers/bbp/Analysis/py/` and
+start with `f_`. Caches go under `$PAB_DATA_DIR/scrutinize/f_estimates/`.
 
-1. Build the list of pairs and control pairs (F1, F2, F7).
-2. Check the setup of the machine that will run `l2gen`, and run a
-   pilot of about ten pairs end to end (F4, F5).
-3. Run the rest in batches, with every baseline checked against the
-   NASA L2.
-4. Make the table of `f` and its uncertainty, with the control pairs
-   (F3, F6).
-5. Figures: `f` against `back`, θ_s, scene and date (F8).
-6. Report (F10).
+1. Build the list of pairs and control pairs. Download nothing.
+
+   - **Check the setup first** and say what is missing: the repository
+     is up to date, the `ocean14` environment (or the nearest one),
+     `$PAB_DATA_DIR/v2/pab.db`, and the cached tables that
+     `fig_offset.load_table()` and `l2gen_humid.load()` need. If data
+     are missing, stop and ask me to copy them from the laptop.
+   - **Write `f_pairs.py`.** Reuse `l2gen_humid.load()` and `search()`.
+     Do not leave out the eight pairs already run; mark them in a
+     column.
+   - **Real pairs:** the limits of Decisions F11, then one pair for each
+     near cycle (F12). Do not use R or the offset anywhere in the
+     selection.
+   - **Count what each limit removes.** Start from every near/far
+     combination of one float. Give the number of combinations and of
+     near cycles left after each limit, applied in this order: far at
+     `back` > 50°, bbp within 20 %, chlorophyll within 25 %, at most 30
+     days. Also give what each limit would remove on its own.
+   - **Control pairs:** two far cycles of one float (both `back` > 50°)
+     within the same limits. The earlier cycle takes the place of the
+     near cycle. Keep one pair for each earlier cycle, with the partner
+     closest in time. Then draw one control pair for every two real
+     pairs, at random with a fixed seed, so that their days apart have
+     about the same distribution as the real pairs. Say how you drew
+     them, and how many were available.
+   - **Write** `f_pairs.csv`: float, both cycles, dates, days apart,
+     `back`, θ_s, θ_v, `ix`, `iy` of both cycles, Argo bbp(700) and
+     chlorophyll of both, the 10 % column, the far-reuse flag, the
+     already-run column, and real or control.
+   - **Report** the number of real pairs, control pairs, floats and
+     distinct cycles; histograms of `back` (near), days apart, latitude
+     and date in `figs/fig_f_pairs.png`; and how the eight pairs already
+     run fare under these limits.
+   - **Stop** and ask me whether to keep all pairs or a random draw
+     (F7).
+
+   Use Opus 5.5. Log your work
+
+2. The shortcut: Lr in Rrs units without an L1B file (F9, F13).
+
+   - **Target:** for one cycle, Lr_Rrs(λ) = Lr · tg_sol · brdf /
+     (t_sen · Es) at the Rrs bands, computed in Python. Write
+     `f_shortcut.py`.
+   - **Truth:** the budget runs of the 16 cycles of the eight pairs
+     (`l2gen_budget.read_budget` and `to_rrs_units`). If a cycle folder
+     is not on `profx`, re-create it (`l2gen_humid.py prep`, baseline,
+     `l2gen_budget.py run`).
+   - **Lr:** from the OCSSW Rayleigh tables for OCI under
+     `$OCSSWROOT/share/oci/`, read as `l2gen` reads them (see
+     `rayleigh.c` in the OCSSW source tree): the geometry, the wind
+     speed, and the pressure correction. Say which terms you
+     implemented.
+   - **Inputs:** the geometry from `fig_red_scan.view_angles`; pressure,
+     wind and ozone from the MERRA-2 MET files, interpolated as
+     `l2gen_humid.humidity` does. First check each input against what
+     `l2gen` wrote in the budget and probe runs of the 16 cycles.
+   - **The factors** tg_sol, brdf, t_sen and Es: compute what you can
+     from the same inputs. Where one cannot be computed without the
+     aerosol retrieval or the L1B file, say so, and test the simplest
+     substitute (for example a Rayleigh-only t_sen). Give the error of
+     each factor on its own.
+   - **Report,** for each of the 16 cycles: the shortcut Lr_Rrs against
+     `l2gen` at 442 nm, and the worst band of the gas-free bands from
+     413 to 586 nm. Then the shortcut `f` at 442 nm against the `f` of
+     the eight pairs.
+   - **Say** whether the shortcut passes: within 2 % at 442 nm on all 16
+     cycles. If it fails, say which factor is responsible and whether a
+     fix is in sight.
+   - **Stop** and report. Do not go on to prompt 3.
+
+   Use Opus 5.5. Log your work
+
+3. The table of `f` from the shortcut, for every pair and control pair
+   I kept after prompt 1. **Skip this prompt if the shortcut failed.**
+
+   - **Fetch** the MERRA-2 MET and PROFILE files of every cycle
+     (`l2gen_humid.fetch`). If this takes more than a few minutes, run
+     it in the background as in Decisions, and tell me how to check it.
+   - **Offset:** Rrs(near) − Rrs(far) from the NASA L2 spectra already
+     in the matchup table, with its uncertainty from the two Rrs
+     uncertainties.
+   - **`f_442`** and its 1σ.
+   - **`f_fit`:** a weighted fit of one percentage of Lr_Rrs to the
+     offset over the gas-free bands from 413 to 586 nm. Give its 1σ, the
+     reduced χ², and the largest residual as a fraction of the offset.
+     The bands of one spectrum are correlated and the L2 files do not
+     give the covariance. So also give the error from a fit with one
+     free additive constant, and say how much `f_fit` moves.
+   - **The quantities of F8** for both cycles of every pair. Take the
+     aerosol products from `atmcorr_aerosol_v2.1.csv`. For the cloud
+     fraction in the 101 × 101 box, use a remote read of the NASA L2 as
+     in Aerosol products prompt 2 of `atmospheric_corrections.md`; if
+     that is slow, leave the column empty for prompt 6 and say so.
+   - **Write `f_table.csv`** and report: the number of pairs; the
+     median, the 16th and 84th percentiles of `f_442` and `f_fit` for
+     the real and for the control pairs; and `f_442` against `f_fit`.
+   - Make no figures of `f` against other quantities yet (prompt 7).
+
+   Use Opus 5.5. Log your work
+
+4. The `l2gen` driver and a pilot of five pairs (F4, F5).
+
+   - **Check OCSSW:** `l2gen --version` must give
+     `msl12 10.3.0-V2026.4`. If not, stop and say so.
+   - **Choose the pairs for `l2gen`.** If the shortcut passed: a random
+     30 real pairs and 10 control pairs from `f_pairs.csv`, with a fixed
+     seed, without looking at `f`. Leave out the eight pairs already
+     run; they are added to the table as they are. If the shortcut
+     failed: every pair. Write the list to `f_l2gen_list.csv`.
+   - **Write `f_batch.py`.** For one cycle: `l2gen_humid.py prep`, the
+     baseline, the comparison with the NASA L2 (`l2gen_run.compare`),
+     and the budget runs. For one real pair, when both cycles are done:
+     the Lr check (`l2gen_switches.run_lr_only`). Control pairs get no
+     Lr check.
+   - **Delete the L1B file** of a cycle only when its baseline agrees
+     with the NASA L2 as in prompt 7 of `atmospheric_corrections.md`,
+     its budget closes, and every pair that uses it has finished its Lr
+     check. Keep the par files, the NASA L2 and the outputs.
+   - **Status:** one line per cycle and step in
+     `f_estimates/f_batch_status.csv` (done, failed and why, seconds, GB
+     kept). A re-run skips what is done and retries what failed.
+     `f_batch.py status` prints a summary.
+   - **Pilot:** run four real pairs and one control pair in this
+     session. Report the time and disk per pair, each baseline check,
+     and anything that had to change.
+   - **Stop** and report. Do not start the full run.
+
+   Use Opus 5.5. Log your work
+
+5. The full `l2gen` run, in the background.
+
+   - **Check the disk** free under `$PAB_DATA_DIR/scrutinize/` against
+     the pilot's GB per cycle. The limit is 150 GB (F14).
+   - **Start** `f_batch.py run` on the rest of `f_l2gen_list.csv` with
+     `nohup`, detached from the terminal, with its output in
+     `f_estimates/f_batch.log`. At most six downloads at a time.
+   - **Confirm** that it survives the end of your shell: start it,
+     check the process from a new shell, and report its PID.
+   - **Tell me** the commands to check the progress
+     (`f_batch.py status`, `tail` of the log), to stop it, and to
+     restart it. Give an estimate of when it will finish.
+   - **Stop.** I will log off, and run prompt 6 when it has finished.
+
+   Use Opus 5.5. Log your work
+
+6. Collect the `l2gen` results.
+
+   - **Check the run:** `f_batch.py status`. List the cycles that
+     failed, with the reason. Retry them once. Say which pairs are lost.
+   - **For every pair run:** `f_442` and `f_fit` from the budget
+     (`l2gen_budget`), and for the real pairs the Lr check at 555, 620
+     and 672 nm (`l2gen_switches.lr_table`). Add the eight pairs already
+     run.
+   - **If the shortcut passed:** compare the shortcut `f_442` and
+     `f_fit` with the `l2gen` values on these pairs, in one figure,
+     `figs/fig_f_shortcut_check.png`. Give the median and the largest
+     difference. This is the second test of the shortcut, on pairs it
+     was not tuned on.
+   - **Add** the columns to `f_table.csv`, with a column that says
+     where each `f` comes from. Fill the cloud fraction from the box of
+     each baseline where prompt 3 left it empty.
+   - **Report** how many pairs the Lr check closes at every band
+     (fractions of 0.8–1.2, as for the 3902641 pairs), how many it
+     over-corrects in the red, and how many have no offset to check.
+
+   Use Opus 5.5. Log your work
+
+7. What does `f` look like, and what does it follow? (Goals 1–3, F6, F8)
+
+   - **Distribution:** histograms of `f_442` and of `f_fit` for the real
+     and the control pairs, in `figs/fig_f_distribution.png`.
+   - **Noise:** compare the spread of the control pairs with the spread
+     expected from the Rrs uncertainties. Then say how much of the
+     spread of the real pairs is noise, and how much is left. Give the
+     intrinsic spread with a bootstrap interval.
+   - **Is the mean of the control pairs zero?** If not, say what that
+     implies for the far cycles as a reference.
+   - **Dependences:** `f` against each quantity of F8, for the near and
+     for the far cycle, in `figs/fig_f_vs_geometry.png`,
+     `fig_f_vs_atmosphere.png` and `fig_f_vs_scene.png`. Use
+     `fig_red_scan.binned_boot` for the binned medians. Give the
+     Spearman coefficient and its p-value in one table, sorted. There
+     are about 30 comparisons, so say which survive a correction for
+     that.
+   - **Days apart:** `f` and its spread against the days apart, for
+     real and control pairs.
+   - **Floats:** for floats with three or more pairs, compare the spread
+     of `f` within a float with the spread between floats.
+   - **Say** which of the three goals are answered, and how firmly.
+
+   Use Opus 5.5. Log your work
+
+8. Write the report, `papers/bbp/Analysis/f_estimates_report.md` (F10).
+
+   - Follow the layout and style of
+     `atmospheric_corrections_report.md`.
+   - **Sections:** the question; the pairs and the limits (prompt 1);
+     the shortcut and its two tests (prompts 2 and 6); the `l2gen` runs
+     and the Lr check; the distribution of `f` and the noise; what `f`
+     follows; what is still open.
+   - Give every figure of prompts 1–7 with a caption that says what to
+     look at.
+   - State what the larger sample changes in "What we know so far" of
+     this doc, and in §12 and §15 of
+     `atmospheric_corrections_report.md`. Do not edit that report; list
+     the changes for me.
+
+   Use Opus 5.5. Log your work
+
+9. Optional, and a draft to be revised after prompt 8: `f` of single
+   cycles against a reference Rrs (F1 b).
+
+   - **Reference:** the median Rrs spectrum of the far cycles
+     (`back` > 50°) with nearly the same Argo bbp(700) and chlorophyll.
+     Say how many far cycles each reference rests on.
+   - **`f_single`** for every near cycle and every far cycle, with the
+     shortcut Lr_Rrs.
+   - **Compare** `f_single`(near) − `f_single`(far) with the pair `f`
+     on the pairs of `f_table.csv`.
+   - **Say** which cycle of a pair carries the offset, where the
+     reference allows it.
+
+   Use Opus 5.5. Log your work
 
 ### Deferred
 
@@ -239,20 +530,20 @@ Where I have a preference I give it.
 
   I would do (a) first and add (b) as a second column of the same table,
   so the two can be compared on the same cycles. Do you agree?
->A.
+>A. Yes, I agree.  I am not sure we will want to do (b) in the long run, but let us not rule that out yet.
 - F2. **How strict should a pair be?** Prompt 14 used Argo bbp(700)
   within 10–20 %, chlorophyll within about 25 %, and as few days apart
   as possible. Should I keep those limits, and should the far cycle be
   at `back` > 50° only (the clean reference) or > 40°? I would keep
   them, take > 50°, and say how many pairs each limit removes.
->A.
+>A. Yes, keep them, take > 50°, and say how many pairs each limit removes.
 - F3. **Which wavelengths?** `f` is defined at 442 nm, where one pair's
   noise is about 1.1 % in `f`. A fit of one percentage of Lr to the
   offset over all gas-free bands from 413 to 586 nm would be less noisy,
   and its residual would say whether the offset has the shape of Lr.
   Should the table carry both, and also the Lr check at 555, 620 and
   672 nm (one more 10 s run per pair)?
->A.
+>A. Yes, carry both and also the Lr check at 555, 620 and 672 nm.
 - F4. **Where does it run?** The cost is the L1B download (1.7–1.9 GB
   per cycle), not the compute.
   - **Workstation:** OCSSW V2026.4 is installed and reproduced the NASA
@@ -262,31 +553,31 @@ Where I have a preference I give it.
     only pays off for many hundreds of cycles.
 
   Which machine, and how much disk may the L1B files take there?
->A.
+>A.  We will use the workstation.  Make sure the prompt runs the job in the background so that I can log off with it continuing to run.
 - F5. **Keep the L1B files?** I would delete each L1B file after its
   baseline, budget and Lr check have passed, and keep the par files, the
   NASA L2 and our outputs (about 0.4–0.6 GB per cycle). A later switch
   on that cycle would need the download again. Is that acceptable?
->A.
+>A. Yes, that is acceptable.
 - F6. **Control pairs for the noise.** To know how much of the spread of
   `f` is noise, I would run far–far pairs of one float (both cycles at
   `back` > 50°, same limits on bbp and chlorophyll). Their `f` should
   scatter around zero. I suggest one control pair for every two or three
   real pairs. Agreed?
->A.
+>A. Agreed
 - F7. **How many, and how chosen?** The eight pairs were picked for a
   large R. For an unbiased sample I would take every pair that passes
   the limits, without looking at R or at the offset. If that is more
   than about 100 pairs, I would draw a random 100 and say how. Is 100
   the right order, or do you want all of them?
->A.
+>A.  I may want all of them.  Let us see how many we get.
 - F8. **What should `f` be compared with?** My list: `back`, θ_s, θ_v,
   the scan pixel `iy`, the air mass, the date (for a drift in
   calibration), latitude and region, `aot_865`, `angstrom`, the ABSAER
   flag, the humidity at 925 hPa, wind speed, surface pressure, ozone,
   cloud fraction in the 101 × 101 box, and the same quantities of the
   far cycle. Anything to add or drop?
->A.
+>A.  That is exhaustive enough
 - F9. **A shortcut without `l2gen`.** The offset is already in the NASA
   L2. Only Lr in Rrs units needs `l2gen`. Lr depends on the geometry,
   the pressure and the wind, so it could be computed from the OCSSW
@@ -294,12 +585,105 @@ Where I have a preference I give it.
   approximate `f` for every pair in minutes. I do not know how close it
   would come; the 16 cycles already run would test it. Should a prompt
   try this first, or should every `f` come from an `l2gen` budget run?
->A.
+>A.  Yes, try this first.  It might save us a lot of time and data downloads.
 - F10. **Report and models.** Should the results go into a new report,
   `papers/bbp/Analysis/f_estimates_report.md`, or into a new section of
   `atmospheric_corrections_report.md`? And which model should run the
   prompts: Opus 5.5, as for prompts 13–15 there, or Fable?
->A.
+>A. Let us generate a new report.  We will use Opus to run prompts but Fable to generate them.
+
+#### 2. Answers read; follow-up questions (2026-12-25)
+
+I read the answers to F1–F10 and revised the doc: the new section
+"Decisions" in Context, four new definitions, the limits of prompt 14 as
+they are coded, and the draft plan. Nothing was run. Four points are
+still open. Each changes how the prompts are written.
+
+- F11. **The bbp limit and the days apart.** "10–20 %" in F2 was two
+  tiers of the old search: within 10 %, then within 20 %. And the old
+  search had no limit on the days apart. It only sorted by it. I would
+  take one limit of 20 % on bbp, keep the tier as a column, and set no
+  limit on the days. The days apart would be a column, the control
+  pairs would be drawn with the same spread of days, and a figure would
+  show `f` against it. The other choice is a hard limit, such as 30
+  days. Which do you want?
+>A.  Let us set a hard limit on days apart of 30 days
+- F12. **A near cycle with several partners.** One near cycle can pass
+  the limits with several far cycles of its float, and one far cycle
+  can serve several near cycles. All combinations would inflate the
+  count with pairs that are not independent. I would keep one pair for
+  each near cycle, with the far cycle closest in time, and allow a far
+  cycle to serve more than one near cycle, with a flag. The count of F7
+  would then be a count of near cycles. Do you agree?
+>A. Yes, that is fine.
+- F13. **If the shortcut works, how much `l2gen` is left?** The shortcut
+  can give `f_442` and `f_fit` with no download. It cannot give the Lr
+  check at 555, 620 and 672 nm, which is an `l2gen` run on the L1B
+  file. So F3 and F9 pull in different directions. I would do this:
+  - Accept the shortcut if its Lr in Rrs units at 442 nm is within 2 %
+    of `l2gen` on all 16 cycles. For `f` = 4 % that is an error of
+    0.08 % in `f`, far below the noise of one pair.
+  - If it passes: the shortcut `f` for every pair and control pair, and
+    `l2gen` with the Lr check for a random 30 pairs only.
+  - If it fails: `l2gen` for every pair, as first planned.
+
+  Is the 2 % limit right, and is a subset of 30 enough for the Lr
+  check?
+>A. Yes, the 2 % limit is right, and a subset of 30 is enough for the Lr check.
+- F14. **Disk on the workstation.** F4 gave the machine but not the
+  disk. With each L1B file deleted after its runs, a batch of six
+  parallel downloads holds about 12 GB of L1B at one time, and each
+  finished cycle keeps 0.4–0.6 GB. Two hundred cycles would end near
+  100 GB. May the job use up to 150 GB under
+  `$PAB_DATA_DIR/scrutinize/` there?
+>A. Yes, there is plenty of disk space on `profx`, my workstation.  
+
+Three smaller points I have decided myself. Say so if you disagree.
+
+- **Background jobs** use `nohup`, a log file, and a status file with
+  one line per cycle. A re-run skips the cycles already done.
+- **A control pair's `f`** is normalised by the Lr of its earlier cycle,
+  so its sign is not chosen by me.
+- **The shortcut runs on the laptop**, since it needs no L1B file.
+
+#### 3. Prompts written (2026-12-25)
+
+I read the answers to F11–F14 and wrote nine prompts under "Prompts/f
+estimates". Nothing was run.
+
+| prompt | what it does | stops for you? |
+|---|---|---|
+| 1 | list of pairs and control pairs, counts for each limit | yes: all pairs or a draw (F7) |
+| 2 | the shortcut, tested on the 16 cycles | yes: pass or fail |
+| 3 | table of `f` from the shortcut, all pairs | no |
+| 4 | `l2gen` driver, pilot of five pairs | yes |
+| 5 | full `l2gen` run in the background | yes: log off, wait |
+| 6 | collect the runs, second test of the shortcut, Lr check | no |
+| 7 | distribution, noise, dependences | no |
+| 8 | report | no |
+| 9 | optional: single cycles against a reference | – |
+
+Points where the prompts go beyond your answers:
+
+- **The shortcut now runs on `profx`,** not on the laptop, because Prep
+  prompt 2 says every prompt is run there. This replaces my third small
+  point of entry 2.
+- **Prompt 2 tests each factor of the conversion on its own.** Lr comes
+  from the Rayleigh tables, but Lr in Rrs units also needs t_sen, tg_sol,
+  brdf and Es. t_sen depends on the aerosol. This is the most likely
+  place for the shortcut to fail.
+- **Control pairs:** one for every two real pairs in the list. Ten of
+  them go through `l2gen`, beside the 30 real pairs.
+- **The eight pairs already run** stay in the list if they pass the
+  limits, and are marked. They were chosen for a large R, so prompt 7
+  should show the results with and without them. I did not write that
+  into prompt 7; say if you want it.
+- **`f_fit` and correlated bands.** The L2 files give no covariance
+  between bands. Prompt 3 therefore reports a second fit with a free
+  constant, as a check on the error of `f_fit`.
+- **If the shortcut fails,** prompt 3 is skipped and prompt 4 takes
+  every pair. Then prompts 4 and 5 should be re-read before they are
+  run: the disk and the run time depend on the count from prompt 1.
 
 ## Logs
 
@@ -319,3 +703,37 @@ Created this prompt doc. No `l2gen` run was made. Model: Fable 5.2.
 - **Noted:** one pair's offset has a 1σ of about 1.1 % in `f` at 442 nm,
   from the L2 uncertainties. That is why F3 and F6 ask about a spectral
   fit and control pairs.
+
+### 2026-12-25 (Answers F1–F10 read, doc revised, Prep prompt 1)
+
+Model: Fable 5.2. Nothing was run, and no prompts were written.
+
+- **Revised:** a new section "Decisions" in Context with the ten
+  answers; definitions of `f_442`, `f_fit`, control pair and shortcut
+  `f`; the machine line in Context (workstation for `l2gen`); the draft
+  plan, now with the pair count and the shortcut ahead of any download.
+- **Learned from `l2gen_humid.py`:** the limits of prompt 14 were two
+  tiers on bbp (10 % and 20 %) and 25 % on chlorophyll. There was no
+  limit on the days apart.
+- **Learned:** F3 and F9 conflict in part. The shortcut gives `f` with
+  no download, but the Lr check needs the L1B file.
+- **Questions:** Q&A/Prep entry 2, F11–F14 (bbp limit and days,
+  several partners, how much `l2gen` after the shortcut, disk).
+
+### 2026-12-25 (Answers F11–F14 read, nine prompts written, Prep prompt 2)
+
+Model: Fable 5.2. Nothing was run.
+
+- **Revised:** a second Decisions section in Context (30-day limit, one
+  pair for each near cycle, the 2 % test of the shortcut, 30 pairs
+  through `l2gen` if it passes, 150 GB on `profx`). The machine line now
+  says every prompt runs on `profx`.
+- **Written:** prompts 1–9 under "Prompts/f estimates", replacing the
+  draft plan. Each is for Opus 5.5. Prompts 1, 2, 4 and 5 end with a
+  stop.
+- **Read for the prompts:** the docstrings of `l2gen_run.py`,
+  `l2gen_budget.py`, `l2gen_switches.py` and `l2gen_humid.py`, to name
+  the functions each prompt should reuse.
+- **Noted:** the conversion of Lr to Rrs units needs t_sen, which
+  depends on the aerosol. Prompt 2 asks for the error of each factor.
+- **Details:** Q&A/Prep entry 3.
