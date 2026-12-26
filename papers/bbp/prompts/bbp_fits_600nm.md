@@ -29,8 +29,9 @@ retrieve-or-bust.
 
 Outputs for the analysis are in `$PAB_DATA_DIR/v2`
 
-The analysis may run on the laptop, on the CA workstation or on Nautilus,
-depending on the data and compute needed (see Q&A/Prep B5).
+The pilot runs on the laptop. The fits of the Matchup Sample run on
+Nautilus, started from the CA workstation, `profx` (Q&A/Prep B5, B13).
+Each prompt says where it runs.
 
 Reports, to read before starting. All are in `papers/bbp/Analysis/`:
 
@@ -65,6 +66,87 @@ Prompt docs, in `papers/bbp/prompts/`:
   500–1000, high edge ≥ 1000.
 - **Red continuum**: the mean Rrs over the 12 gas-free bands at 618–672 nm
   (`fig_offset.red_continuum`).
+- **Oligotrophic subset**: Argo bbp(700) of 3–8 × 10⁻⁴ m⁻¹
+  (`fig_red_scan.BBP_ARGO_RANGE`). It holds 1,524 matchups of 408
+  floats.
+- **Red prediction**: the Rrs at 613–699 nm computed from a blue fit's
+  posterior. **Red difference**: observed minus predicted red Rrs, in
+  sr⁻¹ and as a ratio.
+
+### Decisions (Q&A/Prep entry 1)
+
+- **The cut (B1):** `wave_max = 600`. It keeps the 76 bands at
+  400–588 nm. Nothing else changes: same model, priors, forward model
+  and geometry, and the same Rrs replayed from the chain files.
+- **Comparison with Argo (B2):** bbp(700) from the blue fit's own B_nw
+  and β. A comparison at 600 nm is not planned, and not ruled out.
+- **Red prediction (B3):** a main product, for every matchup. Plot the
+  red difference against `iy`, `back`, the date and the Rrs level.
+- **Order (B4):** a pilot on the 16 cycles of the `l2gen` pairs, then
+  the Matchup Sample of 2,730. All 15,971 fits wait for the result.
+- **Machines (B5):** the pilot on the laptop, the Matchup Sample on
+  Nautilus.
+- **Store (B6):** a separate store under
+  `$PAB_DATA_DIR/scrutinize/blue_fits/`: a copy of the database and its
+  own chain folder. The tag was first `v2.2`; it is now `2.1-blue`
+  (B11).
+- **Fluorescence (B7):** the term stays on. The pilot checks that it
+  has no effect below 600 nm.
+- **What counts as an answer (B8):** fixed before the fits are looked
+  at. The numbers are in "The test, fixed in advance" below.
+- **Report (B9):** a new report,
+  `papers/bbp/Analysis/bbp_fits_600nm_report.md`.
+- **Models (B9):** Fable writes the prompts. Opus 5.5 runs them.
+
+### The test, fixed in advance (B8)
+
+Median R of the standard fits, counted on 25 December from
+`fig_offset.load_table()`:
+
+| subset | all: matchups | all: median R | oligotrophic: matchups | oligotrophic: median R |
+|---|---|---|---|---|
+| near (`back` < 20°) | 590 | 1.67 | 344 | 2.02 |
+| far, `back` > 50° | 605 | 1.00 | 330 | 1.13 |
+| low edge (`iy` < 300) | 699 | 1.01 | 408 | 1.14 |
+| mid-swath (`iy` 500–1000) | 1,061 | 1.56 | 574 | 1.91 |
+| mid-swath and near | 564 | 1.69 | 327 | 2.07 |
+| mid-swath and not near | 497 | 1.43 | 247 | 1.79 |
+
+- **The statistic:** the median R of the 344 near matchups of the
+  oligotrophic subset. It is 2.02 in the standard fits.
+- **The red bands drive the excess** if it falls below about 1.3 in the
+  blue fits.
+- **They do not** if it stays above about 1.7.
+- **In between,** both terms are present.
+- The same matchups are used for both fits. A matchup whose blue fit
+  fails is dropped from both.
+- **The second number (B10):** the ratio of the near median to the
+  median of the 330 far matchups (`back` > 50°) of the oligotrophic
+  subset. It is 2.02 / 1.13 = 1.79 in the standard fits. The red bands
+  drive the near excess only if this ratio also falls below about 1.2.
+
+### Decisions (Q&A/Prep entry 2)
+
+- **The test has two numbers (B10),** as above.
+- **Tag (B11):** the fits are stamped `2.1-blue`, and their `fit_id`s
+  end in `_v2.1-blue`. The package stays at `pab_version = "2.1"`. The
+  name 2.2 is kept free for a later release.
+- **Changes to `pab/` (B12):** allowed. The `pab` command gets two
+  options: the upper end of the fit window and the version stamp. The
+  defaults do not change. The user commits.
+- **Nautilus (B13):** the image is built and the job is started on
+  `profx`. The store on the PVC is a new folder, `/data/blue_fits/`.
+  The job reads `/data/v2/fit_chains/` and never writes under
+  `/data/v2/`. Whether the v2 database and chains are still on the PVC
+  must be checked first.
+- **Replay:** the spectrum comes from the v2.0 chain file, as for the
+  v2.1 fits.
+- **Store:** `$PAB_DATA_DIR/scrutinize/blue_fits/` holds `pab.db` (a
+  copy of the v2 database, with the new fits added) and `fit_chains/`.
+- **Posterior width:** the 16–84 % interval of log₁₀ bbp(700), of
+  log₁₀ B_nw and of β.
+- **Models:** Fable writes the prompts. Opus 5.6 runs them (Prep
+  prompt 2).
 
 ### The two detectors and the fitted bands
 
@@ -143,10 +225,18 @@ From the v2.1 run on Nautilus (`nautilus/v21_fit_job.yaml`):
   window.
 - `pab/fit/replay.py`: re-fits a spectrum read from an earlier fit's
   chain file, so the blue fit sees exactly the Rrs the standard fit saw.
-- **The `pab` command has no option for the fit window.** The v2.1 job
-  ran `pab --stage fit --matchups-csv … --replay-chains …` with the
-  default `FitConfig()`. A blue fit needs a small code change, and a new
-  image if it runs on Nautilus.
+- **The `pab` command has options for the fit window and the version
+  stamp** since Blue fits prompt 1: `--wave-max NM` and
+  `--fit-version LABEL`. Without them it runs the default `FitConfig()`,
+  as the v2.1 job did. A blue fit on Nautilus still needs a new image.
+- **The command for a blue fit** (Q&A/Blue fits entry 1):
+
+  ```
+  S=$PAB_DATA_DIR/scrutinize/blue_fits
+  PAB_DATA_DIR=$S python -m pab.pipeline --db $S/pab.db --stage fit \
+      --matchups-csv <csv> --replay-chains <v2 store>/fit_chains \
+      --wave-max 600 --fit-version 2.1-blue --jobs <n>
+  ```
 - `$PAB_DATA_DIR/v2/pab.db` (read-only) and the chains in
   `v2/fit_chains`.
 - `fig_offset.load_table()`: the Matchup Sample with R, β, B_nw, the
@@ -168,7 +258,11 @@ From the v2.1 run on Nautilus (`nautilus/v21_fit_job.yaml`):
 - Put new analysis modules in `papers/bbp/Analysis/py/`.
 - Cache anything slow to build under `$PAB_DATA_DIR/scrutinize/`.
 - **Do not write to `$PAB_DATA_DIR/v2/pab.db`** or add files to
-  `v2/fit_chains`. Where the blue fits are stored is question B6.
+  `v2/fit_chains`. The blue fits go to
+  `$PAB_DATA_DIR/scrutinize/blue_fits/` (Decisions).
+- **Do not run `git add`, `commit` or `push`.** When a prompt changes
+  `pab/` or `nautilus/`, end with the list of changed files for the
+  user to commit.
 
 If you need to run python, use the `ocean14` conda environment.
 
@@ -186,24 +280,250 @@ Use **all Argo bbp(700) values** unless a prompt says otherwise.
 
 1. I have read this prompt doc and answered the questions in the
 Q&A/Prep section. Please read my responses, revise the doc where they
-call for it, and write the prompts as a series of short prompts under
-"Prompts/Blue fits". I will then execute them one by one.
-Use Fable. Log your work.
+call for it, and continue the conversation with me. Do not yet
+write the prompts. Use Fable. Log your work.
+
+2. I have read and answerd the second round of questions.
+Read my responses and then 
+write the prompts as a series of short prompts under
+"Prompts/Blue fits". I will then execute them one by one using
+Opus 5.6.
+Use Fable to create the prompts. Log your work.
 
 ### Blue fits
 
-No prompts yet. A draft plan, to be turned into prompts after Q&A/Prep:
+The prompts follow the two Decisions sections and "The test, fixed in
+advance" of Context. New analysis modules go in
+`papers/bbp/Analysis/py/` and start with `blue_`.
 
-1. Make the fit window selectable without changing the standard fit,
-   and check that a fit with the standard window reproduces a v2.1 fit
-   (B1, B6).
-2. Pilot: blue fits of the 16 cycles of the `l2gen` pairs. Compare R,
-   β and the posterior widths with the standard fits (B4).
-3. Blue fits of the Matchup Sample (B4, B5).
-4. Figures: R of the blue fit against R of the standard fit; R against
-   `iy`, `back` and Argo bbp; the observed red Rrs minus the blue fit's
-   prediction (B2, B3, B7).
-5. Report (B9).
+1. **On the laptop.** Make the fit window and the version stamp options
+   of the `pab` command (B11, B12).
+
+   - **Read first** how `pab --stage fit --matchups-csv … --replay-chains …`
+     builds a fit: `pab/pipeline.py`, `pab/fit/run.py` (`make_fit_id`,
+     `prepare_spectrum`, `build_fits`), `pab/fit/replay.py` and
+     `pab/fit/models.py`.
+   - **Add two options,** with names of your choice: the upper end of
+     the fit window (default 700) and the version stamp (default
+     `pab.config.pab_version`). The stamp must reach the `fit_id`, the
+     `pab_version` column and the name of the chain file. Without the
+     options the command must behave exactly as now.
+   - **Check what a non-numeric version does** elsewhere:
+     `_version_key`, `resolve_versions` and `overlay_patch` in
+     `pab/metrics/compare.py`, and the figure stage. `2.1-blue` must
+     not be taken for a patch of 2.1, and must not break a query. Fix
+     what needs it, and say what you changed.
+   - **Add tests** in `pab/tests/` for both options and for the
+     defaults. Run the test suite.
+   - **Set up the store:** copy `$PAB_DATA_DIR/v2/pab.db` to
+     `$PAB_DATA_DIR/scrutinize/blue_fits/pab.db` and make
+     `blue_fits/fit_chains/`. Say how the command is pointed at this
+     store while it replays from `v2/fit_chains`. Confirm with the file
+     times and sizes that nothing under `v2/` changed.
+   - **Check the change:** fit two cycles of the `l2gen` pairs
+     (3902641/33 and 5905505/236) with the standard window through the
+     new options, stamped `2.1-check`. Compare with their v2.1 fits:
+     bbp(700), B_nw, β, each with its 16–84 % interval, and χ². They
+     must agree within the Monte Carlo noise. Give the seconds per fit.
+   - **End** with the list of changed files for me to commit.
+
+   Use Opus 5.6. Log your work
+
+2. **On the laptop.** Pilot: blue fits of the 16 cycles of the eight
+   `l2gen` pairs (B4).
+
+   - **Fit** the 16 cycles with the window cut at 600 nm, stamped
+     `2.1-blue`. Check that each fit used the 76 bands at 400–588 nm.
+     Give the seconds per fit beside the standard fit's.
+   - **Write `blue_table.py`:** for one matchup, the standard and the
+     blue fit side by side: bbp(700), R, B_nw, β, their 16–84 %
+     intervals, χ² over the bands each fit used, and whether β sits
+     within 0.05 of 0 or 2.
+   - **Red prediction:** from the blue fit's chain, the forward model
+     at the 60 bands at 613–699 nm, as the median and the 16–84 %
+     interval of at least 200 posterior draws. Then the red difference
+     in sr⁻¹ and as a ratio, on the red continuum (618–672 nm).
+   - **Fluorescence (B7):** at the posterior median of each blue fit,
+     compute the model Rrs with the fluorescence term on and off. Give
+     the largest difference below 600 nm, in sr⁻¹ and in units of σ.
+   - **Report** one table of the 16 cycles, ordered as pairs: `back`,
+     `iy`, R standard, R blue, β of both, the widths, the red
+     difference. Then for each pair the near/far ratio of R in both
+     fits.
+   - **Figure** `figs/fig_blue_pilot.png`: one panel per cycle with the
+     observed Rrs, the standard fit, the blue fit and its red
+     prediction with the interval.
+   - **Say** what the pilot suggests, and that 16 cycles chosen for a
+     large R do not decide the test. Do not compute the test statistic
+     on them.
+   - **Stop** and report.
+
+   Use Opus 5.6. Log your work
+
+3. **On `profx`.** Prepare Nautilus and run a slice (B5, B13). I will
+   have committed the changes of prompt 1 and pulled them on `profx`.
+
+   - **Check the tree:** the two options exist, and the tests pass in
+     the workstation's environment.
+   - **Check the PVC** with `nautilus/inspect_pod.yaml` or the like:
+     does `/data/v2/pab.db` exist, how many 2.0 and 2.1 fits does it
+     hold, and are the v2.0 chain files of the Matchup Sample in
+     `/data/v2/fit_chains/`? If the database or chain files are
+     missing, stop and tell me what must be copied up, and how large
+     it is.
+   - **Selection:** write `blue_selection.py`, which writes the 2,730
+     matchups of `fig_offset.load_table()` in the format of
+     `/data/v2/v21/refit_all.csv`, with a sha256. The 16 pilot cycles
+     must be in it.
+   - **Stage** `/data/blue_fits/` on the PVC: the selection, a copy of
+     the workstation's `$PAB_DATA_DIR/v2/pab.db` (give its sha256), and
+     an empty `fit_chains/`.
+   - **Image:** build and push `pab:2.1.0-blue` with
+     `nautilus/build_image.sh`. Do not move the `:latest` or `:2.1.0`
+     tags. Say which git commit of each package went in.
+   - **Slice:** a job modelled on `nautilus/v21_slice_job.yaml`, on the
+     16 pilot cycles and 34 more of the selection. Database on local
+     disk, as in the v2.1 jobs. Show me the yaml before `kubectl
+     apply`.
+   - **Report** the seconds per fit from the `created` stamps, the
+     memory, and the 16 pilot cycles against the laptop's blue fits
+     (bbp(700), β, within the Monte Carlo noise). Confirm that nothing
+     under `/data/v2/` changed.
+   - **Stop** and report.
+
+   Use Opus 5.6. Log your work
+
+4. **On `profx`.** The blue fits of the Matchup Sample on Nautilus.
+
+   - **Write `nautilus/blue_fit_job.yaml`,** modelled on
+     `nautilus/v21_fit_job.yaml`. Keep its safeguards: the sha checks
+     of the selection and of the database, the database on local disk
+     with a checkpoint to `/data/blue_fits/` every 2 minutes, the
+     resume that skips finished fits, and the log. `PAB_DATA_DIR` must
+     point at `/data/blue_fits`, with the replay from
+     `/data/v2/fit_chains`. The job must refuse to start if its
+     database path is under `/data/v2/`.
+   - **Estimate** the wall time from the slice, for 50 workers.
+   - **Show me the yaml and wait** for my go-ahead. Then apply it.
+   - **Tell me** the commands to follow the log, to count the finished
+     fits, and to stop the job.
+   - **Stop.** I will run prompt 5 when the job has finished.
+
+   Use Opus 5.6. Log your work
+
+5. **On `profx`.** Bring the blue fits back.
+
+   - **Check the job:** the number of `2.1-blue` fits against 2,730,
+     the failures and their reasons. Retry the failures once. Check
+     that the 2.0 and 2.1 rows of the copied database are unchanged,
+     and that nothing under `/data/v2/` changed.
+   - **Copy** `/data/blue_fits/pab.db` and the 2,730 chain files to
+     `$PAB_DATA_DIR/scrutinize/blue_fits/` on `profx`, with sha256 on
+     both sides for the database.
+   - **Give me** the `rsync` command that copies this folder to the
+     laptop, and its size. The laptop's pilot fits can be overwritten:
+     say whether the 16 agree first.
+   - Prompts 6–10 can run on either machine, with the store in
+     `$PAB_DATA_DIR/scrutinize/blue_fits/`.
+
+   Use Opus 5.6. Log your work
+
+6. Build the table of the blue fits. Make no comparison with Argo yet.
+
+   - **Extend `blue_table.py`** to the Matchup Sample: the columns of
+     prompt 2 for all 2,730 matchups, joined to
+     `fig_offset.load_table()`. Cache it as
+     `$PAB_DATA_DIR/scrutinize/blue_fits/blue_table.csv`, with the red
+     predictions in an `.npz` beside it.
+   - **Quality:** how many blue fits failed, how many have β within
+     0.05 of 0 or of 2 (the standard fits: 20 % below 0.1), how many
+     have B_nw at a prior bound, and the distribution of χ² per band
+     against the standard fits over the same 76 bands.
+   - **Report** these counts by zone (low edge, mid-swath, high edge)
+     and for near and far.
+   - **Say** whether any group of fits should be left out of the test,
+     and fix that rule now, before prompt 7.
+
+   Use Opus 5.6. Log your work
+
+7. The test (B8, B10). Do this before any other figure of R.
+
+   - **Compute the two numbers** of "The test, fixed in advance" for
+     the blue fits, on the same matchups as the standard fits, with the
+     rule of prompt 6: the median R of the near matchups of the
+     oligotrophic subset (2.02 in the standard fits), and its ratio to
+     the far median (1.79). Give each with a bootstrap interval,
+     resampling floats.
+   - **State the outcome** in the words of the test: the red bands
+     drive the excess, they do not, or both terms are present.
+   - **Redo the table** of "The test, fixed in advance" with a column
+     for the blue fits.
+   - **Figures:** R blue against R standard
+     (`figs/fig_blue_R_vs_R.png`); the median R of both fits against
+     `iy`, against `back` and against Argo bbp(700)
+     (`figs/fig_blue_R_trends.png`), with `fig_red_scan.binned_boot`.
+   - **Near backscatter:** fit R = 1 + Δbb/bbp to the near group for
+     both fits, as in `additive_offset_report.md` §2, and give Δbb of
+     each.
+
+   Use Opus 5.6. Log your work
+
+8. The red difference (B3, goal 2).
+
+   - **Distribution** of the red difference over the sample, in sr⁻¹
+     and as a ratio, and by zone. Compare it with the red residual of
+     the standard fits (+0.42σ, about 4 × 10⁻⁵ sr⁻¹).
+   - **Against** `iy`, `back`, the date and the red continuum level,
+     in `figs/fig_blue_red_difference.png`.
+   - **Which does it follow, `back` or the scan pixel?** Compare the
+     near and the not-near matchups within mid-swath, and the zones at
+     `back` > 40°. Use the rows of the table "What the two readings
+     predict" and say which column each result supports.
+   - **Its spectrum:** the median observed minus predicted Rrs at each
+     of the 60 red bands, for near and far, in
+     `figs/fig_blue_red_spectrum.png`. Say whether it looks like a
+     scale, a constant, or the near − far offset of
+     `additive_offset_report.md` §4 (16 and 6 × 10⁻⁵ sr⁻¹ at 620 and
+     672 nm).
+   - **Check on the interval:** how often does the observed red
+     continuum lie inside the 16–84 % interval of the prediction?
+
+   Use Opus 5.6. Log your work
+
+9. What the blue fit loses (goal 3).
+
+   - **Widths:** the 16–84 % interval of log₁₀ bbp(700), log₁₀ B_nw and
+     β, blue against standard, as medians and in
+     `figs/fig_blue_widths.png`.
+   - **Amplitude or slope?** With bbp(700) = B_nw (6/7)^β, split the
+     change of log bbp(700) between the two fits into the part from
+     B_nw and the part from β. Give both parts for the near and the far
+     group of the oligotrophic subset.
+   - **Scatter against Argo:** the 16–84 % spread of log R in both
+     fits, for the far group, where no offset is expected.
+   - **Say** whether the blue fit's bbp(700) is usable on its own, and
+     whether a comparison at 600 nm (B2 b) or a fixed β (B2 c) is worth
+     a later prompt.
+
+   Use Opus 5.6. Log your work
+
+10. Write the report, `papers/bbp/Analysis/bbp_fits_600nm_report.md`
+    (B9).
+
+    - Follow the layout and style of `red_scan_report.md`.
+    - **Sections:** the question and the two readings; the blue fit
+      and how it was run; the test and its outcome; the red
+      difference; what the blue fit loses; what is still open.
+    - Give every figure of prompts 2 and 7–9 with a caption that says
+      what to look at.
+    - **State** what the result changes in "What we know so far" of
+      this doc, and in the statement "R is set mostly by the red end
+      of the fit" of `atmospheric_corrections_report.md` §12. Do not
+      edit that report; list the changes for me.
+    - **Recommend** whether to run the blue fits on all 15,971
+      matchups, and whether to adopt the cut as v2.2.
+
+    Use Opus 5.6. Log your work
 
 ### Deferred
 
@@ -226,7 +546,7 @@ choices that shape the prompts. Where I have a preference I give it.
   588–613 nm. Is that the cut you want? I would change nothing else in
   the fit: same model, priors, forward model and geometry, and the same
   Rrs replayed from the v2.1 chain files.
->A.
+>A. Yes, that is the cut I want.
 - B2. **What to compare with Argo.** A blue fit gives bbp(700) only by
   extrapolation with its own β. Options:
   - **(a)** bbp(700) from the blue fit's B_nw and β, as now.
@@ -237,25 +557,26 @@ choices that shape the prompts. Where I have a preference I give it.
   I would report (a) as the main result and (b) beside it, so that the
   extrapolation can be told from the amplitude. Do you agree, and what
   slope should (b) use?
->A.
+>A. (a) is fine.  We can always consider (b) later.
 - B3. **The red prediction.** Each blue fit predicts the Rrs at
   613–699 nm. The observed minus predicted red Rrs, in sr⁻¹ and as a
   ratio, measures the suspected red error without Argo, for every
   matchup. I would make it a main product and plot it against `iy`,
   `back`, date and the Rrs level. Agreed?
->A.
+>A. Yes, that is useful
 - B4. **Which matchups first?** I would start with a pilot on the 16
   cycles of the `l2gen` pairs (about 1 h on the laptop), then the
   Matchup Sample of 2,730. All 15,971 fits would wait for the result.
   Is that the right order?
->A.
+>A. Yes, that is the right order.
 - B5. **Where does it run?** The 2,730 fits need about 185 core-hours:
   3.7 h on Nautilus with 50 workers, about 10 h on the 18 cores of the
   laptop. How many cores does the workstation have? Nautilus needs a new
   image, since the fit window is not an option of the `pab` command
   today. I would run the pilot on the laptop and the sample on whichever
   of the workstation and Nautilus you prefer.
->A.
+>A.  The workstation has a similar number of cores as the laptop. Let us run
+the pilot on the laptop and the full sample in Nautilus.
 - B6. **Where do the blue fits live?** The docs so far forbid writing to
   `pab.db`. Options:
   - **(a)** a separate store, for example a copy of the database and a
@@ -266,12 +587,12 @@ choices that shape the prompts. Where I have a preference I give it.
 
   I would use (a) until the result is known. Which do you prefer, and
   what tag should the fits carry?
->A.
+>A. Ok, use (a).  Let us tag this version `v2.2`
 - B7. **The fluorescence term.** The standard fit includes chlorophyll
   fluorescence, whose peak near 683 nm a blue fit does not see. I would
   leave the term on, so that only the window changes, and check on the
   pilot that it has no effect below 600 nm. Or should it be turned off?
->A.
+>A. Leave it on.  It should have no effect
 - B8. **What would count as an answer?** My proposal, to be fixed before
   the fits are looked at:
   - the red bands drive the excess if the median R near backscatter in
@@ -281,11 +602,263 @@ choices that shape the prompts. Where I have a preference I give it.
   - in between, both terms are present.
 
   Do you want these numbers changed?
->A.
+>A. That is a reasonable set of criteria
 - B9. **Report and models.** Should the results go into a new report,
   `papers/bbp/Analysis/bbp_fits_600nm_report.md`? And which model should
   run the prompts: Opus 5.5 or Fable?
->A.
+>A. Yes, a new report.  We will use Fable to generate the prompts, but Opus to run them.
+
+#### 2. Answers read; follow-up questions (2026-12-25)
+
+I read the answers to B1–B9 and revised the doc: the new sections
+"Decisions" and "The test, fixed in advance" in Context, and three new
+definitions. No fit was run. I counted the median R of the standard fits
+in the subsets of the test. Four points are still open.
+
+- B10. **The far group in the test.** B8 named one number, and I have
+  now pinned it: the median R of the 344 near matchups of the
+  oligotrophic subset, 2.02 today. But the far group of that subset
+  (`back` > 50°, 330 matchups) is at 1.13, not 1. And a blue fit may
+  move the far group too, because its bbp(700) is an extrapolation. If
+  both groups fell by the same factor, the near value could pass 1.3
+  with no change in the near excess. I would keep your thresholds on
+  the near value, and add a second number to be reported with it: the
+  ratio of the near to the far median, 1.79 today. The red bands would
+  drive the near excess only if that ratio also falls, to below about
+  1.2. Do you agree, or should the test stay with the one number?
+>A.  I agree
+- B11. **What "v2.2" means in the code.** The version of the package is
+  one constant, `pab.config.pab_version = "2.1"`. It sets the end of
+  every `fit_id` and the `pab_version` column. I would not change it. I
+  would let the fit command take the version as an option, so that
+  these fits are stamped `2.2` and their ids end in `_v2.2`, while the
+  package stays at 2.1. Two things follow:
+  - a later release of PAB could not also be called 2.2;
+  - if these fits were ever copied into the v2 store, the code would
+    take 2.2 as the newest version and report it by default.
+
+  Is `2.2` still the tag you want, or a name that cannot be mistaken
+  for a release, such as `2.1-blue`?
+>A. Ok, let's use `2.1-blue` for now.  It might be we will adopt a v2.2
+- B12. **A change to the `pab` package.** The blue fit needs two new
+  options of the `pab` command in `pab/pipeline.py`: the upper end of
+  the fit window, and the version stamp of B11. The defaults stay as
+  they are, so a run without the options is a v2.1 fit. I would add
+  tests for both. The Nautilus image is built from the working tree, so
+  the change must be in the tree that builds the image. May the prompts
+  edit `pab/`, with you doing the commit?
+>A. Yes, the prompts can edit `pab/`, and I will do the commit.
+- B13. **Nautilus: where from, and which store.** `nautilus/build_image.sh`
+  has the workstation's paths, and the v2.1 job was started from the
+  workstation. So I would write the Nautilus prompts for `profx`: build
+  an image `pab:2.2.0` there, and start the job there. On the PVC I
+  would use a new folder, `/data/blue_fits/`, with a copy of the
+  database and its own chain folder, and read the replayed spectra from
+  `/data/v2/fit_chains/` without writing there. Two questions:
+  - Is `profx` the right machine for the image and for `kubectl`?
+  - Are `/data/v2/pab.db` and `/data/v2/fit_chains/` still on the PVC?
+    If not, the 2,730 chain files (about 2,730 of 31,993 files) must be
+    copied up first.
+>A. Yes, use `profx`.  I believe the database and chain folder are still on the PVC but you will need to check.
+
+Points I have decided myself. Say so if you disagree.
+
+- **The replayed spectrum** comes from the v2.0 chain file, as it did
+  for the v2.1 fits. So the blue fit and the standard fit saw the same
+  Rrs to the last bit.
+- **The pilot's store** is `$PAB_DATA_DIR/scrutinize/blue_fits/` on the
+  laptop. The fits from Nautilus are pulled into the same folder.
+- **The width of the posterior** (goal 3) is measured as the 16–84 %
+  interval of log₁₀ bbp(700), of log₁₀ B_nw and of β, blue fit against
+  standard fit.
+- **The first check of the code change** is a fit with the standard
+  window through the new options. It must reproduce a v2.1 fit of the
+  pilot to within the Monte Carlo noise.
+
+#### 3. Prompts written (2026-12-25)
+
+I read the answers to B10–B13 and wrote ten prompts under "Prompts/Blue
+fits". No fit was run.
+
+| prompt | machine | what it does | stops for you? |
+|---|---|---|---|
+| 1 | laptop | two options of the `pab` command, tests, the store, a check against v2.1 | yes: you commit |
+| 2 | laptop | pilot: blue fits of the 16 cycles, red prediction | yes |
+| 3 | `profx` | PVC check, selection, image `pab:2.1.0-blue`, slice of 50 fits | yes |
+| 4 | `profx` | the job on 2,730 matchups | yes: before the apply, and while it runs |
+| 5 | `profx` | bring the fits back, copy to the laptop | no |
+| 6 | either | the table, and the quality of the fits | no |
+| 7 | either | the test, and R against `iy`, `back`, Argo bbp | no |
+| 8 | either | the red difference | no |
+| 9 | either | widths; amplitude or slope | no |
+| 10 | either | report | no |
+
+Points where the prompts go beyond your answers:
+
+- **Opus 5.6.** Prep prompt 2 names Opus 5.6, so every prompt says
+  that. Your answer to B9 said only "Opus", and the other docs use
+  Opus 5.5. Change the lines if 5.6 was a slip.
+- **Between prompts 2 and 3 you commit and pull on `profx`.** The image
+  is built from the workstation's tree.
+- **A non-numeric version.** `2.1-blue` goes through code that sorts
+  versions and treats `X.Y.Z` as a patch of `X.Y`. Prompt 1 checks
+  that and fixes what needs it. This is the main risk of the new tag.
+- **The image is `pab:2.1.0-blue`,** not `2.2.0`, to match the tag.
+- **Prompt 6 fixes the rule for leaving fits out before the test is
+  computed.** Without it, the choice could be made after seeing R.
+- **Prompt 9 splits the change of bbp(700) into B_nw and β.** That
+  answers part of B2 (b) without a slope for the Argo value.
+- **Prompt 10 ends with a recommendation** on the 15,971 fits and on
+  adopting the cut as v2.2, since you said that might happen.
+
+### Blue fits
+
+#### 1. The fit window and the version stamp as options (prompt 1) (2026-12-25)
+
+Run on the laptop. Model: Fable 5.2 (the prompt names Opus 5.6; you
+asked me to run it in this session).
+
+**The two options**
+
+- **`--wave-max NM`:** the upper end of the fit window. Default: the
+  release window, 700 nm.
+- **`--fit-version LABEL`:** the version stamp. Default:
+  `pab.config.pab_version`, 2.1.
+- **Where the stamp lives:** a new field `FitConfig.fit_version`
+  (default `None`), read through the property `FitConfig.version`. It
+  sets the end of the `fit_id`, and with it the name of the chain file,
+  and the `pab_version` column.
+- **A safeguard I added:** `--wave-max` other than 700 is refused
+  without `--fit-version`. A fit over another window can then never be
+  stamped 2.1.
+- **The label is checked:** letters, digits and `._+-` only, since it
+  ends up in a file name.
+- **Without the options** the command builds `FitConfig()` exactly, and
+  the ids end in `_v2.1` as before. A test pins this.
+
+**A version that is not a number**
+
+Before the change, `2.1-blue` did not break a query and was not taken
+for a patch of 2.1. But it sorted above 2.1. So in a store that holds
+both, every default (the report, the figure stage) would have taken
+`2.1-blue` as the newest version. That is the case of the blue store,
+which is a copy of the v2 database. I changed `pab/metrics/compare.py`:
+
+- **New: `is_variant_version`.** A version with a `-` in its name is a
+  variant: an experiment, not a release.
+- **The defaults skip variants** (`newest_bing_version`,
+  `version_family`, and so `resolve_versions` and the figure stage). A
+  store with only variants still has a default.
+- **A variant is never a patch** and is its own base
+  (`is_patch_version`, `base_version`). So `2.0.1-test` would not
+  supersede 2.0 fits.
+- **A variant is reported when named:** `pab_version="2.1-blue"`, or
+  `--figure-version 2.1-blue`.
+
+**Tests**
+
+- New file `pab/tests/test_fit_window_version.py`, 18 tests: the
+  defaults, the stamp in the `fit_id`, the chain file name and the
+  column, the window cut, the refusal without a stamp, and the variant
+  rules above.
+- **The whole suite passes:** 594 passed, 2 skipped (both skips are old:
+  a live L1B read and an SQLite build check).
+
+**The store**
+
+- `$PAB_DATA_DIR/scrutinize/blue_fits/pab.db` is a copy of
+  `$PAB_DATA_DIR/v2/pab.db` (sha256 `d0c286bf…8cc5` before any fit), and
+  `blue_fits/fit_chains/` holds the new chain files.
+- **How the command is pointed at it:** `PAB_DATA_DIR` set to the store
+  for that one command (the chain files go to `$PAB_DATA_DIR/fit_chains`),
+  `--db` set to the store's `pab.db`, and `--replay-chains` set to the
+  v2 chain folder. The full command is in "Code and data already in
+  place".
+- **Nothing under `v2/` changed.** After all fits `v2/pab.db` has the
+  same size, modification time and sha256. `v2/fit_chains` has the same
+  31,993 files, the same newest file and the same folder time.
+
+**The check against v2.1**
+
+Two cycles, standard window, through the new options, stamped
+`2.1-check`. Both replayed the same v2.0 spectrum as the v2.1 fit.
+
+| cycle | fit | bbp(700) (10⁻³ m⁻¹) | B_nw (10⁻³ m⁻¹) | β | χ² |
+|---|---|---|---|---|---|
+| 3902641/33 | v2.1 (Nautilus) | 2.212 [2.172, 2.247] | 2.223 [2.184, 2.256] | 0.020 [0.005, 0.055] | 1.735 |
+| | `2.1-check` | 2.207 [2.168, 2.243] | 2.216 [2.179, 2.251] | 0.019 [0.005, 0.050] | 1.736 |
+| 5905505/236 | v2.1 (Nautilus) | 1.275 [1.186, 1.356] | 1.310 [1.233, 1.383] | 0.140 [0.037, 0.343] | 0.623 |
+| | `2.1-check` | 1.259 [1.176, 1.341] | 1.291 [1.225, 1.367] | 0.131 [0.031, 0.338] | 0.616 |
+
+Values are the posterior median and the 16–84 % interval.
+
+- **The medians of bbp(700) differ by −0.26 % and −1.3 %.** That is
+  0.15 and 0.20 of the half-width of the posterior.
+- **Is that Monte Carlo noise? The first estimate said "barely".** I
+  took the error of a median from the scatter of the 16 walkers. By
+  that measure the differences were 1.5 to 2.8 errors, all of one
+  sign. So I measured the noise directly, with four more fits of each
+  cycle on the laptop:
+  - two repeats of the check (`2.1-check2`, `2.1-check3`);
+  - one fit through the default path, with no options, in a scratch
+    store that I then deleted.
+
+| cycle | Nautilus v2.1 | laptop, no options | laptop, three checks |
+|---|---|---|---|
+| 3902641/33, bbp(700) (10⁻³ m⁻¹) | 2.2124 | 2.2120 | 2.2067, 2.2066, 2.2084 |
+| 5905505/236, bbp(700) (10⁻³ m⁻¹) | 1.2751 | 1.2654 | 1.2585, 1.2749, 1.2591 |
+
+- **The fits agree within the run-to-run scatter.** Five fits of one
+  spectrum span 0.26 % (cycle 33) and 1.3 % (cycle 236) in bbp(700).
+  The fit without options falls inside the range of the fits with
+  them. So the options do not change the fit.
+- **The Monte Carlo noise of a fit is about 0.1–0.2 of its posterior
+  half-width** in bbp(700). The walker-based estimate is too small by a
+  factor of about two. Prompt 2 should not read differences of this
+  size between a blue and a standard fit as real.
+- **χ² agrees** to 0.002 (cycle 33) and 0.008 (cycle 236).
+
+**Time**
+
+- **About 45 s per fit on the laptop,** for two fits in parallel. Of
+  that, the start of the worker and the JAX compilation are a large
+  part: the first result came after 41.8 s and the second 4 s later.
+  The fit itself is therefore much shorter than 45 s. I did not time it
+  alone.
+- The v2.1 run on Nautilus took 244 s per fit with 50 workers. The
+  table "Cost of the fits" rests on that number. The 16 pilot fits will
+  take minutes on the laptop, not an hour.
+
+**Two things I noticed**
+
+- **The laptop's retrieve-or-bust is newer than the v2.1 image's**
+  (commit `205a5e4` against `78d7de7`). Between them the default ZTT
+  variant changed. The `robust_hybrid` model pins the variant its
+  emulator was trained on, and the fits above agree, so the fits are
+  not affected. But the image of prompt 3 will be built from the
+  workstation's tree, which may differ again. Prompt 3's comparison of
+  the 16 pilot cycles covers this.
+- **The blue store now holds 6 check fits** (`2.1-check`, `-check2`,
+  `-check3` of two cycles). They do no harm, since variants are skipped
+  by default. Prompt 5 replaces this database with the one from
+  Nautilus.
+
+**New module:** `papers/bbp/Analysis/py/blue_check.py` prints the
+comparison of two versions of the same pixels (medians, 16–84 %
+intervals, χ²).
+
+**Files for you to commit**
+
+- `pab/fit/models.py`: `FitConfig.fit_version`, `FitConfig.version`.
+- `pab/fit/run.py`: the `fit_id` takes the config's version.
+- `pab/fit/artifacts.py`: the `pab_version` column takes it too.
+- `pab/pipeline.py`: `--wave-max`, `--fit-version`,
+  `fit_config_from_args`, a log line for a fit that is not the release
+  configuration.
+- `pab/metrics/compare.py`: the variant rules.
+- `pab/tests/test_fit_window_version.py` (new).
+- `papers/bbp/Analysis/py/blue_check.py` (new).
+- `papers/bbp/prompts/bbp_fits_600nm.md`.
 
 ## Logs
 
@@ -307,3 +880,67 @@ Created this prompt doc. No fit was run. Model: Fable 5.2.
   every wavelength, and flat in backscatter terms. That predicts that a
   blue fit alone will not remove the excess near backscatter. The doc
   states both predictions so the fits can decide.
+
+### 2026-12-25 (Answers B1–B9 read, doc revised, Prep prompt 1)
+
+Model: Fable 5.2. No fit was run, and no prompts were written.
+
+- **Revised:** new sections "Decisions" and "The test, fixed in
+  advance" in Context; definitions of the oligotrophic subset, the red
+  prediction and the red difference; the machine line (pilot on the
+  laptop, sample on Nautilus).
+- **Counted** from `fig_offset.load_table()`: the median R of the
+  standard fits by subset. Near and oligotrophic: 2.02 (344 matchups).
+  Far (`back` > 50°) and oligotrophic: 1.13 (330). So the far group is
+  not at 1, which led to question B10.
+- **Checked in the code:** the version is one constant
+  (`pab.config.pab_version`), and `make_fit_id` takes it for the end of
+  the `fit_id`. The `pab` command has no option for the version or the
+  fit window. `nautilus/build_image.sh` has the workstation's paths.
+- **Questions:** Q&A/Prep entry 2, B10–B13 (the far group in the test,
+  the meaning of the tag, the change to `pab/`, the Nautilus setup).
+
+### 2026-12-25 (Answers B10–B13 read, ten prompts written, Prep prompt 2)
+
+Model: Fable 5.2. No fit was run.
+
+- **Revised:** a second Decisions section in Context (two numbers in
+  the test, the tag `2.1-blue`, changes to `pab/` allowed, Nautilus
+  from `profx` with `/data/blue_fits/`). The second number of the test
+  is now in "The test, fixed in advance". The Code section names the
+  store and repeats that git is the user's.
+- **Written:** prompts 1–10 under "Prompts/Blue fits", replacing the
+  draft plan. Prompts 1–2 are for the laptop, 3–5 for `profx`, 6–10
+  for either.
+- **Model line:** "Use Opus 5.6", as Prep prompt 2 says. The other
+  docs use Opus 5.5.
+- **Noted:** a version that is not a number passes through the
+  version sorting and the patch overlay of `pab/metrics/compare.py`.
+  Prompt 1 checks it.
+- **Details:** Q&A/Prep entry 3.
+
+### 2026-12-25 (Fit window and version stamp as options; check against v2.1, Blue fits prompt 1)
+
+Model: Fable 5.2, on the laptop. Details are in Q&A/Blue fits entry 1.
+
+- **Done:** `pab` has `--wave-max` and `--fit-version`. The stamp is a
+  new field, `FitConfig.fit_version`. Another window without a stamp is
+  refused.
+- **Done:** versions with a `-` are variants in
+  `pab/metrics/compare.py`. The defaults skip them, and they are never
+  patches.
+- **Tests:** 18 new, and the whole suite passes (594 passed, 2 skipped).
+- **Store:** `$PAB_DATA_DIR/scrutinize/blue_fits/` set up. `v2/` is
+  unchanged (size, time and sha256 of `pab.db`; count and newest file
+  of `fit_chains`).
+- **Check:** standard-window fits of 3902641/33 and 5905505/236 through
+  the options agree with v2.1: bbp(700) within 0.26 % and 1.3 %.
+- **Learned:** the run-to-run scatter of bbp(700) is about 0.1–0.2 of
+  the posterior half-width. An error taken from the scatter of the 16
+  walkers is too small by about a factor of two.
+- **Learned:** a fit takes about 45 s on the laptop including the JAX
+  compilation, against 244 s on Nautilus with 50 workers.
+- **Learned:** the laptop's retrieve-or-bust is newer than the v2.1
+  image's. The fits agree all the same.
+- **Not done:** no commit. The file list is at the end of the Q&A
+  entry.

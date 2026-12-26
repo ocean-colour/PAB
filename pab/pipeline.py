@@ -747,6 +747,12 @@ def fit(store, config: PipelineConfig, *, opener=None) -> dict[str, Any]:
             "fit: replaying 2.0 spectra from chain NPZs under %s (no granule reads)",
             config.replay_chains,
         )
+    if config.fit.version != _pab_version or config.fit.wave_max != FitConfig().wave_max:
+        _log.info(
+            "fit: NOT the release configuration — version stamp %r, window "
+            "%g–%g nm",
+            config.fit.version, config.fit.wave_min, config.fit.wave_max,
+        )
     return build_fits(
         store,
         opener=opener,
@@ -1119,6 +1125,26 @@ def build_parser() -> argparse.ArgumentParser:
         "granule is opened and fits.rrs_source is stamped "
         "'L2_AOP:replay:<2.0 fit_id>'. The 2.0.1 re-fit path (HOWTO §3).",
     )
+    p.add_argument(
+        "--wave-max",
+        type=float,
+        default=None,
+        metavar="NM",
+        help="With --stage fit: upper end of the fit window in nm (default "
+        f"{FitConfig().wave_max:g}, the release window). Anything else is an "
+        "experiment and needs --fit-version, so a fit over another window can "
+        "never be stamped as a release fit.",
+    )
+    p.add_argument(
+        "--fit-version",
+        default=None,
+        metavar="LABEL",
+        help="With --stage fit: stamp the fits with LABEL instead of "
+        f"pab_version ({_pab_version}): the end of the fit_id, the chain NPZ's "
+        "name and fits.pab_version. For experiments kept beside the release "
+        "fits; use a label with a '-' (e.g. 2.1-blue), which the report never "
+        "takes for a release or a patch.",
+    )
     p.add_argument("--replace", action="store_true", help="Re-do completed work.")
     p.add_argument("--no-figures", action="store_true", help="Skip the figure stage.")
     p.add_argument(
@@ -1217,11 +1243,49 @@ def figure_root_pair(text: str) -> tuple[str, str]:
     return old, os.path.expanduser(os.path.expandvars(new))
 
 
+def fit_config_from_args(args, parser=None) -> FitConfig:
+    """The ``FitConfig`` the CLI options ask for.
+
+    Without ``--wave-max`` and ``--fit-version`` this is ``FitConfig()``
+    exactly — the release configuration. ``--wave-max`` away from the release
+    window is refused unless ``--fit-version`` names the experiment: a fit over
+    another window stamped with the release version would be indistinguishable
+    from a release fit by its ``fit_id``.
+
+    Args:
+        args: The parsed CLI namespace.
+        parser: The parser, for a usage error; ``None`` raises ``ValueError``.
+    """
+    base = FitConfig()
+    changes: dict[str, Any] = {}
+    if args.wave_max is not None and float(args.wave_max) != base.wave_max:
+        changes["wave_max"] = float(args.wave_max)
+    if args.fit_version is not None:
+        changes["fit_version"] = args.fit_version
+    problem = None
+    if "wave_max" in changes and "fit_version" not in changes:
+        problem = (
+            f"--wave-max {args.wave_max:g} is not the release window "
+            f"({base.wave_max:g}); give the experiment a --fit-version"
+        )
+    elif "wave_max" in changes and changes["wave_max"] <= base.wave_min:
+        problem = f"--wave-max must exceed wave_min ({base.wave_min:g})"
+    if problem is None:
+        try:
+            return replace(base, **changes) if changes else base
+        except ValueError as err:  # a malformed --fit-version label
+            problem = str(err)
+    if parser is not None:
+        parser.error(problem)
+    raise ValueError(problem)
+
+
 def main(argv=None) -> int:
     """CLI entry point (``pab``). Returns a process exit code."""
     from pab.db import Store
 
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
     # Without a handler the stages' progress/failure logs vanish (only WARNING+
     # reached stderr via logging's last-resort handler during the 1k run).
     logging.basicConfig(
@@ -1234,6 +1298,7 @@ def main(argv=None) -> int:
         matchups_csv=args.matchups_csv,
         figure_version=args.figure_version,
         replay_chains=args.replay_chains,
+        fit=fit_config_from_args(args, parser),
         outdir=args.outdir,
         replace=args.replace,
         make_figures=not args.no_figures,
