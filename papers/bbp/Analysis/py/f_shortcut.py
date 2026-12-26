@@ -38,9 +38,6 @@ Inputs: the angles, position and Rrs of the matchup table, ``aot_865`` and
 wind from the MERRA-2 MET files, and RH from the PROFILE files. The pressure's correction for terrain
 height is left out, as all matchups are at sea.
 
-l2gen reports its model numbers 1-based (``aerosol.c``), so they index
-``l2gen_budget.AER_MODELS`` after subtracting one.
-
 The test compares every input and factor with ``l2gen`` on the 16 cycles of
 the eight pairs already run. An ``l2gen`` run ``f_inputs`` writes the wind,
 ozone, azimuth and chlorophyll, which the budget and probe runs lack.
@@ -417,7 +414,6 @@ def truth(wmo: int, cycle: int) -> dict:
              ("windspeed", "ozone", "pressure", "solz", "senz", "sena", "sola", "chlor_a")}
     p = lsw.read_pixel(wmo, cycle, "sw_probe")
     k870 = int(np.argmin(np.abs(p["aot_wave"] - 870)))
-    names = lb.AER_MODELS
     mu0 = np.cos(np.radians(s["solz"]))
     f0fsol = b["Es"] / (mu0 * b["t_sol"] * b["tg_sol"])
     # table F0 in mW cm^-2 um^-1, products in W m^-2 um^-1
@@ -432,8 +428,7 @@ def truth(wmo: int, cycle: int) -> dict:
                   "aot_865": b["aot_865"], "angstrom": b["angstrom"],
                   "aot_870": p["aot"][k870], "rh": b["humidity"],
                   # 1-based numbers; the models of the lower table humidity only
-                  "models": (names[int(p["aer_model_min"]) - 1],
-                             names[int(p["aer_model_max"]) - 1]),
+                  "models": (lb.model_name(p["aer_model_min"]), lb.model_name(p["aer_model_max"])),
                   "ratio": p["aer_model_ratio"]}}
 
 

@@ -59,7 +59,7 @@ BUDGET_RUNS = {"budget_a": "Lt Lr La TLg tLf",
 SCALAR_PRODUCTS = ("angstrom aer_model_min aer_model_max aer_model_ratio humidity "
                    "solz senz glint_coef l2_flags aot_865 pressure")
 #: The model list of ``$OCDATAROOT/oci/msl12_defaults.par`` (``aermodels``);
-#: ``aer_model_min/max`` index it (0-based).
+#: ``aer_model_min/max`` number it from 1 (``aerosol.c``): use :func:`model_name`.
 AER_MODELS = [f"r{rh}f{fm}" for rh in (30, 50, 70, 75, 80, 85, 90, 95)
               for fm in ("95", "80", "50", "30", "20", "10", "05", "02", "01", "00")]
 #: The pairs, with their figure names (prompts 8 and 9).
@@ -268,10 +268,18 @@ def pair_report(ba: dict) -> str:
 
 # ── report ────────────────────────────────────────────────────────────────────
 
+def model_name(number: float) -> str:
+    """Name of a default-list model from l2gen's 1-based ``aer_model_min/max``."""
+    n = int(number)
+    if not 1 <= n <= len(AER_MODELS):
+        raise ValueError(f"aerosol model number {n} is outside 1–{len(AER_MODELS)}")
+    return AER_MODELS[n - 1]
+
+
 def _models(b: dict) -> str:
     """The two aerosol models and the ratio, as text."""
     lo, hi = int(b["aer_model_min"]), int(b["aer_model_max"])
-    return (f"models {lo} ({AER_MODELS[lo]}) and {hi} ({AER_MODELS[hi]}), "
+    return (f"models {lo} ({model_name(lo)}) and {hi} ({model_name(hi)}), "
             f"ratio {b['aer_model_ratio']:.3f}")
 
 

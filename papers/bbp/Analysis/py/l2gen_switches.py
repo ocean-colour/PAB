@@ -43,7 +43,7 @@ through the inputs that −18 does accept:
 ``brdf0``       brdf_opt=0 (NASA uses 7); :data:`BRDF_OPT` is the option
                 value, so other BRDF models can be tried later.
 
-The aerosol model indices of the products are 0-based into the
+The aerosol model numbers of the products are 1-based into the
 ``aermodels`` list of the run.
 
 Usage:
@@ -90,7 +90,7 @@ SWITCHES = ("gain_check", "lr_vis", "swap_near", "swap_far") + tuple(
     f"one_{m}" for m in ONE_MODELS) + ("humid_sfc", "absaer0", "pol0", "brdf0")
 #: Reference of each switch (offset whose change is reported); default baseline.
 REFERENCE = {"swap_near": "ref_pair", "swap_far": "ref_pair"}
-#: Runs whose aermodels list is not the default (indices are not into AER_MODELS).
+#: Runs whose aermodels list is not the default (numbers are not into AER_MODELS).
 SHORT_LIST = ("sw_ref_pair", "sw_swap") + tuple(f"sw_one_{m}" for m in ONE_MODELS)
 #: Report bands (nm).
 WAVES = (442, 555, 620, 672)
@@ -206,7 +206,7 @@ def _gain_str(g: np.ndarray) -> str:
 def _models(p: dict) -> list[str]:
     """Names of the two models retrieved in probe ``p`` (default list order)."""
     i = sorted({int(p["aer_model_min"]), int(p["aer_model_max"])})
-    return [lb.AER_MODELS[k] for k in i]
+    return [lb.model_name(k) for k in i]
 
 
 def run_pair(wmo: int, near: int, far: int):
@@ -332,7 +332,7 @@ def _aer(d: dict) -> str:
         return ""
     mn, mx = int(d["aer_model_min"]), int(d["aer_model_max"])
     mods = (f"list#{mn}/{mx}" if d.get("run") in SHORT_LIST
-            else f"{lb.AER_MODELS[mn]}/{lb.AER_MODELS[mx]}")
+            else f"{lb.model_name(mn)}/{lb.model_name(mx)}")
     return (f"{mods} r={d['aer_model_ratio']:.2f} "
             f"aot865={d['aot_865']:.4f} α={d['angstrom']:.2f} RH={d['humidity']:.0f}")
 

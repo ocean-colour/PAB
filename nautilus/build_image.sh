@@ -8,6 +8,8 @@
 #
 #   bash nautilus/build_image.sh                # build only
 #   bash nautilus/build_image.sh --push         # build + push :2.0.0 and :latest
+#   TAG=2.1.0-blue LATEST=0 bash nautilus/build_image.sh --push
+#                                               # an experiment: :latest is not moved
 #
 # Requires `docker login gitlab-registry.nrp-nautilus.io` (deploy token) for
 # --push. The image is PUBLIC, so pods need no imagePullSecret.
@@ -18,6 +20,7 @@ OS_COLOR_SRC=${OS_COLOR:-/home/xavier/Oceanography/data/Color}
 IMAGE=${IMAGE:-gitlab-registry.nrp-nautilus.io/profx/pab}
 TAG=${TAG:-2.0.0}
 STAGE=${STAGE:-/tmp/pab_build_ctx}
+LATEST=${LATEST:-1}   # 0: neither tag nor push :latest (images of experiments)
 
 echo "== staging build context in $STAGE (from $SRC)"
 rm -rf "$STAGE"
@@ -91,7 +94,8 @@ case "$SHAS" in *unknown*) echo "WARNING: at least one SHA is unknown";; esac
 echo "== building $IMAGE:$TAG"
 docker build -f "$STAGE/PAB/Dockerfile" \
   --build-arg "PAB_GIT_SHAS=$SHAS" \
-  -t "$IMAGE:$TAG" -t "$IMAGE:latest" "$STAGE"
+  -t "$IMAGE:$TAG" "$STAGE"
+if [[ "$LATEST" == 1 ]]; then docker tag "$IMAGE:$TAG" "$IMAGE:latest"; fi
 
 echo "== smoke test"
 docker run --rm "$IMAGE:$TAG" --dry-run
@@ -110,6 +114,6 @@ print('PROVENANCE OK', shas); print('STAGES OK', STAGES)"
 if [[ "${1:-}" == "--push" ]]; then
   echo "== pushing"
   docker push "$IMAGE:$TAG"
-  docker push "$IMAGE:latest"
+  if [[ "$LATEST" == 1 ]]; then docker push "$IMAGE:latest"; fi
   docker manifest inspect "$IMAGE:$TAG" >/dev/null && echo "push OK: $IMAGE:$TAG"
 fi

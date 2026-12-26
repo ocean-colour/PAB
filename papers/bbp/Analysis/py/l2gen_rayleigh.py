@@ -143,7 +143,7 @@ def _aer(b: dict) -> str:
     """Aerosol summary of one run."""
     lo, hi = int(b["aer_model_min"]), int(b["aer_model_max"])
     return (f"aot_865 {b['aot_865']:.4f}  α {b['angstrom']:.3f}  "
-            f"{lb.AER_MODELS[lo]}/{lb.AER_MODELS[hi]} ratio {b['aer_model_ratio']:.3f}  "
+            f"{lb.model_name(lo)}/{lb.model_name(hi)} ratio {b['aer_model_ratio']:.3f}  "
             f"P {b.get('pressure', np.nan):.1f}")   # absent from the prompt-8 runs
 
 

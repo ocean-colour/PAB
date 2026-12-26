@@ -1,0 +1,33 @@
+# Staging pod for the blue fits: files are copied to /data/blue_fits/ on the
+# pab-data PVC with `kubectl cp` (papers/bbp/prompts/bbp_fits_600nm.md, Blue
+# fits prompt 3). /data/v2 is mounted READ-ONLY over the writable /data, so
+# nothing in it can be changed from this pod.
+#
+#   kubectl apply -f nautilus/blue_stage_pod.yaml
+#   B=$PAB_DATA_DIR/scrutinize/blue_fits; N=sea-meets-the-stars
+#   kubectl -n $N exec pab-blue-stage -- mkdir -p /data/blue_fits/fit_chains
+#   kubectl -n $N cp $B/blue_selection.csv pab-blue-stage:/data/blue_fits/blue_selection.csv
+#   kubectl -n $N cp $B/blue_slice_50.csv  pab-blue-stage:/data/blue_fits/blue_slice_50.csv
+#   kubectl -n $N cp $PAB_DATA_DIR/v2/pab.db pab-blue-stage:/data/blue_fits/pab.db
+#   kubectl -n $N exec pab-blue-stage -- sha256sum /data/blue_fits/pab.db   # compare
+#   kubectl -n $N delete pod pab-blue-stage
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pab-blue-stage
+  namespace: sea-meets-the-stars
+spec:
+  restartPolicy: Never
+  activeDeadlineSeconds: 7200
+  containers:
+  - name: stage
+    image: python:3.12-slim
+    command: ["sleep", "7000"]
+    resources:
+      requests: {cpu: "1", memory: "2Gi", ephemeral-storage: "2Gi"}
+      limits: {cpu: "1", memory: "2Gi", ephemeral-storage: "2Gi"}
+    volumeMounts:
+    - {name: data, mountPath: /data}
+    - {name: data, mountPath: /data/v2, subPath: v2, readOnly: true}
+  volumes:
+  - {name: data, persistentVolumeClaim: {claimName: pab-data}}

@@ -1,0 +1,127 @@
+# Blue fits: the 50-matchup SLICE (papers/bbp/prompts/bbp_fits_600nm.md, Blue
+# fits prompt 3). The v2.1 fit with the spectrum cut at 600 nm (76 bands at
+# 400-588 nm), stamped 2.1-blue, on the 16 cycles of the l2gen pairs and 34
+# more matchups of the selection. Modelled on nautilus/v21_slice_job.yaml.
+#
+# READS   /data/v2/fit_chains/<2.0>.npz        (the replayed spectra)
+#         /data/blue_fits/pab.db               (copy of the workstation v2 DB)
+#         /data/blue_fits/blue_slice_50.csv
+# WRITES  /data/blue_fits/slice/               (pab.db, fit_chains/, slice.log)
+# The staged /data/blue_fits/pab.db and fit_chains/ stay untouched, so the full
+# job (prompt 4) starts from the staged sha. /data/v2 is mounted READ-ONLY: a
+# write there fails instead of changing the release store.
+#
+# 25 workers on 25 cpus: the 1 cpu per worker of the v2.1 job, with TWO rounds
+# of fits. With 50 workers each would make one fit, and the time per fit could
+# not be told apart from the JAX compilation. Expect ~15 min.
+#
+# *** DB-LOCAL, not optional. *** SQLite on CephFS wedged four pods in the 1.0
+# run. Copy to emptyDir, run there, checkpoint back every 2 min by local
+# sqlite3.backup() + plain file copy. Never sqlite3.backup() onto CephFS.
+#
+# Usage (after JXP confirms):
+#   kubectl -n sea-meets-the-stars delete job pab-blue-slice --ignore-not-found
+#   kubectl apply -f nautilus/blue_slice_job.yaml
+#   kubectl -n sea-meets-the-stars logs -f job/pab-blue-slice
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: pab-blue-slice
+  namespace: sea-meets-the-stars
+spec:
+  backoffLimit: 2                # a retry resumes from the slice checkpoint
+  activeDeadlineSeconds: 7200    # 2 h against a ~15 min expectation
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: pab
+        image: gitlab-registry.nrp-nautilus.io/profx/pab:2.1.0-blue
+        imagePullPolicy: Always
+        env:
+        - {name: HOME, value: /root}
+        - {name: PAB_DATA_DIR, value: /data/blue_fits/slice}   # chains -> slice/fit_chains
+        - {name: STAGED, value: /data/blue_fits}
+        - {name: OUT, value: /data/blue_fits/slice}
+        - {name: CHAINS, value: /data/v2/fit_chains}
+        - {name: SEL, value: /data/blue_fits/blue_slice_50.csv}
+        - {name: SEL_SHA, value: 091d579d8ca50106b933a5d5a134c3649ce274c16ef0587940dfe0d9cc4cbb02}
+        - {name: DB_SHA, value: d0c286bf992ebba35ad961afda2b8c62436a176b3448d50c39553899349c8cc5}
+        - {name: PYTHONWARNINGS, value: "ignore"}  # robust emits a DomainWarning per forward call
+        - {name: MALLOC_ARENA_MAX, value: "2"}
+        command: ["/bin/bash", "-lc"]
+        args:
+          - |
+            set -o pipefail
+            ulimit -n 65536 2>/dev/null || true
+            mkdir -p $OUT/fit_chains
+            LOG=$OUT/slice.log
+            LOCAL=/scratch/pab.db
+            log() { echo "=== $1 $(date -Is) ===" | tee -a $LOG; }
+            bkup() { python -c "import sqlite3,os,shutil; s=sqlite3.connect('$LOCAL'); d=sqlite3.connect('/scratch/pab.bak'); s.backup(d); d.close(); s.close(); shutil.copy('/scratch/pab.bak','$OUT/pab.db.tmp'); os.replace('$OUT/pab.db.tmp','$OUT/pab.db')"; }
+            counts() { python -c "import sqlite3; c=sqlite3.connect('$LOCAL'); print('fits by (algorithm, version, wave_max):', c.execute('SELECT algorithm, pab_version, wave_max, COUNT(*) FROM fits GROUP BY 1,2,3').fetchall())" 2>&1 | tee -a $LOG; }
+            v2state() { stat -c '%s %y %n' /data/v2/pab.db /data/v2/fit_chains | tee -a $LOG; sha256sum /data/v2/pab.db | tee -a $LOG; echo "v2 chain files: $(ls /data/v2/fit_chains | wc -l)" | tee -a $LOG; }
+
+            log "PROVENANCE (attempt on $(hostname))"
+            python -c "import json; from pab.config import package_versions, pab_version; pv=package_versions(); print('pab_version', pab_version, 'pkg', pv['pab']); print('git_sha', json.dumps(pv['git_sha']))" 2>&1 | tee -a $LOG
+            grep -m1 'model name' /proc/cpuinfo | tee -a $LOG
+
+            log "PRE-FLIGHT"
+            if touch /data/v2/.w 2>/dev/null; then rm -f /data/v2/.w; log "ABORT: /data/v2 is writable"; exit 2; fi
+            echo "$SEL_SHA  $SEL" | sha256sum -c - 2>&1 | tee -a $LOG || { log "ABORT: selection sha"; exit 2; }
+            echo "$DB_SHA  $STAGED/pab.db" | sha256sum -c - 2>&1 | tee -a $LOG || { log "ABORT: staged DB sha"; exit 2; }
+            log "V2 BEFORE"; v2state
+            python - <<'PY' 2>&1 | tee -a $LOG
+            import csv, os, sys
+            ids = [r["fit_id_v2_0"] for r in csv.DictReader(open(os.environ["SEL"]))]
+            miss = [i for i in ids if not os.path.isfile(f"{os.environ['CHAINS']}/{i}.npz")]
+            print("replay NPZs present:", len(ids) - len(miss), "/", len(ids), "missing:", miss[:5])
+            sys.exit(3 if miss or len(ids) != 50 else 0)
+            PY
+            [ $? = 0 ] || { log "ABORT: selection / NPZ check"; exit 2; }
+
+            # a retry resumes from the slice's own checkpoint
+            if [ -f $OUT/pab.db ]; then cp $OUT/pab.db $LOCAL; else cp $STAGED/pab.db $LOCAL; fi
+            log "BEFORE"; counts
+            ( while true; do sleep 120; bkup 2>>$LOG || true; done ) &
+            BGPID=$!
+            ( while true; do
+                M=$(cat /sys/fs/cgroup/memory.current 2>/dev/null || echo 0)
+                echo "MEMSAMPLE $(date -Is) cgroup_gb=$(python -c "print(f'{$M/1073741824:.1f}')")" >> $LOG
+                sleep 30
+              done ) &
+            MEMPID=$!
+
+            log "BLUE SLICE start (--wave-max 600, --jobs 25)"
+            pab --db $LOCAL --outdir $OUT/pipeline --stage fit --jobs 25 \
+                --matchups-csv $SEL --replay-chains $CHAINS \
+                --wave-max 600 --fit-version 2.1-blue 2>&1 | tee -a $LOG
+            RC=$?
+            kill $BGPID $MEMPID 2>/dev/null || true
+            wait $BGPID $MEMPID 2>/dev/null || true
+            log "BLUE SLICE end rc=$RC"
+            bkup || { log "ABORT: final DB sync failed"; exit 1; }
+            echo "memory peak (GB): $(python -c "print(round(int(open('/sys/fs/cgroup/memory.peak').read())/2**30,1))" 2>/dev/null || echo unknown)" | tee -a $LOG
+            log "AFTER"; counts
+            python - <<'PY' 2>&1 | tee -a $LOG
+            import sqlite3
+            c = sqlite3.connect("/scratch/pab.db")
+            print("integrity:", c.execute("PRAGMA integrity_check").fetchone()[0])
+            for r in c.execute("SELECT created, chisq, fit_id FROM fits WHERE pab_version='2.1-blue' ORDER BY created"):
+                print("FIT", *r)
+            PY
+            echo "blue chain files: $(ls $OUT/fit_chains | grep -c '_v2.1-blue.npz$')" | tee -a $LOG
+            log "V2 AFTER"; v2state
+            sha256sum $STAGED/pab.db | tee -a $LOG    # must equal DB_SHA
+            log "BLUE_SLICE_DONE"
+            [ "$RC" = 0 ] || exit 1
+        resources:
+          requests: {cpu: "25", memory: "50Gi", ephemeral-storage: "20Gi"}
+          limits: {cpu: "25", memory: "50Gi", ephemeral-storage: "40Gi"}
+        volumeMounts:
+        - {name: data, mountPath: /data}
+        - {name: data, mountPath: /data/v2, subPath: v2, readOnly: true}
+        - {name: scratch, mountPath: /scratch}
+      volumes:
+      - {name: data, persistentVolumeClaim: {claimName: pab-data}}
+      - {name: scratch, emptyDir: {sizeLimit: 5Gi}}

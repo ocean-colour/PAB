@@ -929,6 +929,134 @@ it should run in the background.
   report of prompt 8, as a separate prompt. It does not hold up prompt 3.
 >A. Yes, let us make that correction
 
+#### 6. Prompt 3: the table of `f` (2026-12-25)
+
+**The real pairs have `f` above zero and the control pairs do not.** The
+median `f_442` is +1.4 % for the 99 real pairs and −0.1 % for the 41
+control pairs. The code is `papers/bbp/Analysis/py/f_table.py`, and the
+table is `$PAB_DATA_DIR/scrutinize/f_estimates/f_table.csv` (140 rows).
+
+`f` in %. The range after the median is its 16–84 % range when whole
+floats are resampled:
+
+| | pairs | median | 16th | 84th |
+|---|---|---|---|---|
+| **real, `f_442`** | 99 | **+1.39** (1.28 to 1.53) | −0.32 | +3.66 |
+| **real, `f_fit`** | 99 | **+1.76** (1.48 to 1.87) | −0.27 | +3.47 |
+| control, `f_442` | 41 | −0.13 (−0.64 to +0.14) | −1.90 | +1.54 |
+| control, `f_fit` | 41 | −0.02 (−0.70 to +0.05) | −1.76 | +1.19 |
+
+- **Real minus control:** +1.5 % in `f_442` (95 % range 0.9 to 2.3) and
+  +1.8 % in `f_fit` (1.2 to 2.7), again resampling floats.
+- **The typical `f` is below that of the pairs we picked.** Those with the
+  offset gave 2.5–4.2 %. 21 of the 99 real pairs are in that range.
+  Leaving out the near cycles already run does not move the median (1.38).
+- **The sign varies.** `f_442` is below zero in 18 of the 99 real pairs.
+- **One pair is not a measurement of `f`.** The 1σ of `f_442` is 1.1 % for
+  one pair, and 42 of the 99 real offsets exceed 2σ at 442 nm (8 of 41
+  for the control pairs). Half the 16–84 % width is 2.0 % for the real
+  pairs and 1.7 % for the control pairs. So most of the spread is also
+  there without a change of `back`.
+- **Checks on the median `f_442`:** 1.39 without the pairs with
+  chlorophyll below zero; 1.39 with one pair per far cycle (73 pairs).
+  The 12 control pairs matched in days give −0.65.
+
+**The fit over 413–586 nm** (54–57 bands), medians over the pairs:
+
+| | real | control |
+|---|---|---|
+| 1σ of `f_fit`, bands independent | 0.14 | 0.13 |
+| 1σ of `f_fit`, bands fully correlated | 1.0 | 0.9 |
+| reduced χ² | 0.17 | 0.14 |
+| largest residual / offset at 442 nm | 0.54 | 0.48 |
+| largest residual / offset at the same band | 0.87 | 1.24 |
+| how far a free constant moves `f_fit` (absolute) | 0.84 | 0.58 |
+
+- **Use the correlated error.** A reduced χ² far below 1 says that the
+  errors are mostly shared between bands. The 0.14 % is far too small.
+- **χ² does not test the shape** for the same reason: it is above 2 in 1
+  of the 140 pairs. The residuals are not small, about half the offset at
+  442 nm. So the shape of Lr is a rough match in the typical pair.
+- **With a free constant** the median of the real pairs is +1.30 and of
+  the control pairs −0.24. The conclusion stands.
+- **`f_442` against `f_fit`:** r = 0.96. `f_fit` − `f_442` has a median of
+  +0.09, 16–84 % from −0.57 to +0.74, and at most 1.9.
+
+**The largest values:** 6990686/24–20 (+9.9), control 1902370/1–17 (−7.9),
+6990686/7–3 (+6.4) and 6990684/75–73 (+6.4). I took none out.
+
+**The table holds** the pair, `kind`, the offset, `f_442`, `f_fit`,
+`f_fit_c` with their errors, and for both cycles the angles, column, air
+mass, position, Argo bbp(700), chlorophyll, `aot_865`, `angstrom`, ABSAER,
+RH, wind, pressure, ozone and cloud fraction.
+
+- **Cloud fraction:** read for all 222 cycles, 2 s each, so prompt 6 need
+  not fill it. It is the CLDICE fraction of the NASA L2 in the 101 × 101
+  box. For 3902641/33 it equals the count of `l2gen`, 27 pixels.
+- **One value is missing:** the RH of the far cycle 1902685/55, next to
+  Hawaii. The 925 hPa level there is probably below the model's ground.
+  It is not used in `f`.
+- **Downloads:** 475 MERRA-2 files, 14 GB, none failed. It took minutes,
+  not the 45 I had estimated.
+
+**Your answer to F19: the model names are corrected.**
+
+- **Code:** `l2gen_budget.model_name` now does the lookup from 1, and
+  `l2gen_switches`, `l2gen_rayleigh` and `f_shortcut` use it.
+- **Runs:** I reran `sw_ref_pair` and `sw_swap` for the 12 cycles. The old
+  runs are kept in `runs/old_0based/`, and the old report in
+  `switches_report_0based.txt`. `figs/fig_atmcorr_switches.png` is new.
+- **The fix is confirmed.** A list with the cycle's own two models now
+  gives the baseline Rrs(442) to within 9 × 10⁻⁵ sr⁻¹ in 11 cycles and 16
+  in the other (5905505/206). It was up to 176. In 33 and 32 it is exact.
+
+**Changes for `atmospheric_corrections_report.md`** (not made yet):
+
+1. §9, the table of the aerosol models:
+
+| pair | models near | models far |
+|---|---|---|
+| 3902641/33–32, 41–40, 16–15 | r30f20/r30f30 | the same |
+| 3902641/44–43 | r30f30/r30f50 | the same |
+| 1902605/309–221 | r30f00/r30f01 | r50f05/r50f10 |
+| 5905505/206–236 | r90f20/r90f30 | r90f02/r90f05 |
+| 2902882/96–95 | r90f10/r90f20 | r50f05/r50f10 |
+| 2902882/113–112 | r85f10/r85f20 | r50f02/r50f05 |
+
+2. §11, the substitute "the model pair of the other cycle": not "rough"
+   but good. The number is 16, not 176.
+3. §11, "the substitute is not trustworthy, and no number is quoted": it
+   can now be quoted. The offset in 10⁻⁵ sr⁻¹ at 442/555/620/672 nm:
+
+| pair | own models | near takes the far models | far takes the near models |
+|---|---|---|---|
+| 1902605/309–221 | 216/76/33/18 | 170/53/17/6 | −15/−57/−64/−54 |
+| 2902882/96–95 | 194/46/15/3 | 198/20/−1/−11 | 332/127/76/48 |
+| 5905505/206–236 | −34/32/−6/−9 | 155/133/65/41 | 204/161/81/53 |
+| 2902882/113–112 | 12/2/−5/−8 | 88/29/13/2 | 156/91/61/41 |
+
+   - **No swap removes an offset at every band.** In 309–221, giving the
+     far cycle the near models removes it at 442 nm, but overshoots to
+     −57 at 555 nm. In 96–95 no swap lowers it at 442 nm.
+   - The two pairs without an offset get one from either swap. So the
+     model choice matters at the size of the offset.
+4. Figure 7: the figure file is already the new one, so its left column no
+   longer matches the text of §11 until 2 and 3 are made.
+
+**Questions**
+
+- F20. **When to change the report?**
+  (a) I make the four changes now, on your word; or
+  (b) they wait for prompt 8. I recommend (a), because Figure 7 has
+  already changed.
+>A.
+
+- F21. **Which `f` should prompt 7 use?**
+  (a) `f_442`, with its own 1σ, and `f_fit` as a check; or
+  (b) `f_fit`, with the correlated error. I recommend (a): the two agree,
+  and `f_442` does not assume that the offset has the shape of Lr.
+>A.
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -1029,3 +1157,29 @@ Model: Opus 5.6. Run on `profx`. Details are in Q&A/Prep entry 5.
   - The L2 wavelengths are rounded to 1 nm; the tables use the exact band
     centres.
 - **Open:** F19. Prompt 3 can run.
+
+### 2026-12-25 (The table of f, prompt 3, and the model names, F19)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Prep entry 6.
+
+- **Code:** new `papers/bbp/Analysis/py/f_table.py` (`fetch`, `clouds`,
+  `status`, `table`). The background steps restart where they stopped.
+- **Fetched:** 475 MERRA-2 files (14 GB) and the L2 flag boxes of the 222
+  cycles; none failed.
+- **Result:** median `f_442` is +1.39 % for the 99 real pairs and −0.13 %
+  for the 41 control pairs; `f_fit` gives +1.76 and −0.02. The difference
+  is +1.5 % (95 % range 0.9 to 2.3) in `f_442`.
+- **F19:** the aerosol model lookup counts from 1 in `l2gen_budget`,
+  `l2gen_switches` and `l2gen_rayleigh`. The `sw_ref_pair` and `sw_swap`
+  runs are redone, the old ones are in `runs/old_0based/`. The changes for
+  the report are listed in entry 6, not made.
+- **Files:** `f_table.csv`, `f_table_report.txt`, `f_clouds.csv` in
+  `$PAB_DATA_DIR/scrutinize/f_estimates/`; `switches_report.txt`;
+  `figs/fig_atmcorr_switches.png`.
+- **Learned:**
+  - The typical `f` is about half that of the pairs picked by hand.
+  - A single pair has a 1σ of 1.1 %, and the control pairs scatter nearly
+    as much as the real ones. Only the ensemble shows `f`.
+  - The Rrs errors are shared between bands, so a band-by-band χ² says
+    little about the shape.
+- **Open:** F20, F21.
