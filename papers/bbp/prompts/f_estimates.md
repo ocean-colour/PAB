@@ -1057,6 +1057,94 @@ RH, wind, pressure, ozone and cloud fraction.
   and `f_442` does not assume that the offset has the shape of Lr.
 >A. (a)
 
+#### 7. Prompt 4: the `l2gen` driver and the pilot (2026-12-25)
+
+**The pilot passed.** Four real pairs and one control pair (10 cycles) ran
+through every step with no failure. The driver is
+`papers/bbp/Analysis/py/f_batch.py`. The full run is not started.
+
+**Your answers:** F20, the report waits for prompt 8. F21, prompt 7 uses
+`f_442`. Neither changes this prompt.
+
+**OCSSW** is `msl12 10.3.0-V2026.4`, as required.
+
+**The list, `f_l2gen_list.csv`:** 30 real and 10 control pairs, drawn at
+random with seed 20261225 and without looking at `f`. The pairs already
+run were left out first. The list has 76 cycles. Three of them are from
+the earlier work (3902641/33, 40 and 15), and 63 L1B files remain to be
+downloaded after the pilot.
+
+**The pilot pairs** are the first of the draw. `f` at 442 nm in %:
+
+| pair | kind | `f`, `l2gen` | `f`, shortcut | offset at 442/555/620/672 nm (10⁻⁵ sr⁻¹) | Lr check at 555/620/672 nm |
+|---|---|---|---|---|---|
+| 1902500/28–29 | real | +0.80 | +0.80 | 40/53/9/−4 | 0.26/0.95/−1.45 |
+| 6990684/62–60 | real | +4.11 | +4.11 | 207/36/13/5 | 1.98/3.29/6.29 |
+| 5907146/12–9 | real | −0.70 | −0.70 | −36/14/13/9 | −0.87/−0.54/−0.57 |
+| 1902605/254–252 | real | +2.27 | +2.27 | 116/7/7/−0 | 5.91/3.53/−42.5 |
+| 6990686/20–48 | control | −0.88 | −0.88 | −52/−32/−10/−8 | none |
+
+- **The shortcut holds on new cycles.** Its Lr at 442 nm is within 0.18 %
+  of `l2gen` in the five normalising cycles. `f` agrees to 0.002 %.
+- **The shape of Lr fits the four offsets poorly, but not decisively.**
+  After the Lr check, 40, −35, 26 and −33 × 10⁻⁵ sr⁻¹ remain at 555 nm (in
+  the order of the table). That is 1.6 to 2.6σ of the Rrs uncertainties.
+- **The fraction means nothing where the offset is near zero** (the
+  −42.5). In prompt 6 I would give what remains, in σ, next to it.
+
+**The checks:**
+
+- **Baseline:** equal to the NASA L2 at every band of the fitted pixel, in
+  all 10 cycles. The 95th percentile over the box is also zero.
+- **Budget:** closes to 0.28–0.59 × 10⁻⁵ sr⁻¹ (400–700 nm). I set the limit
+  at 1 × 10⁻⁵; the 16 earlier cycles reach 0.25–0.67.
+- **Lr check:** the gain check gives the probe exactly in all four pairs.
+
+**Time and disk:**
+
+| | per cycle | per pair |
+|---|---|---|
+| downloads | 57 s | |
+| baseline, comparison, budget, probe | 115 s | |
+| Lr check | | 50 s |
+| one after the other | 2.9 min | 6.6 min (real) |
+| disk kept | 0.30 GB (at most 0.43) | 0.6 GB |
+
+- With four cycles at once the pilot took 8.7 minutes, with one stop and
+  restart in it.
+- **The full run** has 66 cycles left. I expect about one hour, and 20 GB
+  more on disk. The folder holds 67 GB now, so it ends near 90 GB. The
+  L1B files in use add 10–20 GB on the way, below the 150 GB limit.
+
+**How it differs from the prompt:**
+
+- **Each step runs in its own process.** The HDF5 library cannot be used
+  by several threads at once.
+- **The driver does the work of `l2gen_humid.py prep` itself.** It uses
+  the same functions, but holds all cycles together to six downloads, and
+  cycles of one day do not fetch the same file twice.
+- **The probe is a step of the cycle,** since pairs share far cycles.
+- **Only L1B files that the driver downloaded are deleted.** Those of the
+  16 earlier cycles stay (28 GB).
+- **A baseline more than one step (2 × 10⁻⁶) off is marked as failed.** The
+  second branch of the old acceptance rule (below 10 % of the offset and
+  smooth) needs a look by hand. The cycle still gets its budget, and its
+  L1B file is kept. It did not happen in the pilot.
+- **A disk guard:** no new cycle starts if the folder would pass 150 GB.
+
+**Tested:**
+
+- **Stop and restart.** I stopped the pilot with `f_batch.py stop` while
+  four `l2gen` runs were going. The restart skipped what was done and
+  repeated the four cut-off runs.
+- **One driver only.** A second one refuses to start.
+- **Failures.** A step that fails is written with its reason, and is tried
+  again at the next run (tested with a cycle that does not exist).
+- **Shared cycles.** 6990686/48 is also used by a real pair outside the
+  pilot. Its L1B file was kept, and the other nine were deleted.
+
+**Questions:** none. Prompt 5 can run.
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -1183,3 +1271,26 @@ Model: Opus 5.6. Run on `profx`. Details are in Q&A/Prep entry 6.
   - The Rrs errors are shared between bands, so a band-by-band χ² says
     little about the shape.
 - **Open:** F20, F21.
+
+### 2026-12-25 (The l2gen driver and the pilot, prompt 4)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Prep entry 7.
+
+- **Code:** new `papers/bbp/Analysis/py/f_batch.py` (`list`, `pilot`,
+  `run`, `status`, `stop`).
+- **List:** 30 real and 10 control pairs, 76 cycles, in
+  `f_l2gen_list.csv` (seed 20261225).
+- **Pilot:** 4 real pairs and 1 control pair, 10 cycles, no failure. All 10
+  baselines equal the NASA L2, and all budgets close to 0.6 × 10⁻⁵ sr⁻¹ or
+  better. It took 8.7 minutes and keeps 0.30 GB per cycle.
+- **Shortcut:** `f` agrees with `l2gen` to 0.002 % on the five new pairs.
+- **Files:** `f_l2gen_list.csv`, `f_batch_status.csv`, `f_batch_logs/` and
+  `f_batch_pilot*.log` in `$PAB_DATA_DIR/scrutinize/f_estimates/`; ten new
+  matchup folders; nine L1B files deleted, one kept for a later pair.
+- **Learned:**
+  - `l2gen` writes its output in place, so a killed run leaves a file that
+    looks finished. The driver takes an output as complete only if the
+    log is not older.
+  - The fraction removed by the Lr check is not useful where the offset is
+    near zero.
+- **Open:** nothing. The full run is prompt 5.

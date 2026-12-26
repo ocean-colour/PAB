@@ -1010,6 +1010,89 @@ them.
 - `papers/bbp/figs/fig_blue_pilot.png` (new).
 - `papers/bbp/prompts/bbp_fits_600nm.md`.
 
+#### 3. Nautilus prepared; the slice waits for your go-ahead (prompt 3) (2026-12-25)
+
+Run on `profx`. Model: Opus 5.6. The slice has **not** been run: the
+prompt asks me to show you the yaml first.
+
+**The tree**
+
+- Both options exist. The test suite passes in `ocean14` on `profx`:
+  595 passed, 1 skipped (the live L1B read).
+
+**The PVC**
+
+- **Nothing needs to be copied up from v2.** `/data/v2/pab.db` holds
+  15,971 fits of version 2.0 and 15,971 of 2.1 (and 51 of 2.0.1).
+  `/data/v2/fit_chains/` holds 15,971 chain files of each.
+- **The v2.0 chain files of all 2,730 matchups are there.**
+- The PVC database (sha256 `aca3d69f…d4e2`) is not the workstation's
+  (`d0c286bf…8cc5`). That does not matter here: the job uses a copy of
+  the workstation's.
+
+**Selection** (`blue_selection.py`)
+
+| file | matchups | sha256 |
+|---|---|---|
+| `blue_selection.csv` | 2,730 | `643251b3cf9537e2c4b1a50ff9186a85ccd7bc58256b0d8d28ecf422203aa4b2` |
+| `blue_slice_50.csv` | 50 | `091d579d8ca50106b933a5d5a134c3649ce274c16ef0587940dfe0d9cc4cbb02` |
+
+- Both are in `$PAB_DATA_DIR/scrutinize/blue_fits/` on `profx`.
+- The 16 pilot cycles are in both. The other 34 of the slice are drawn
+  at random with a fixed seed.
+- The `fit_id` and pixel of every row equal those of `refit_all.csv`.
+
+**Staged on the PVC,** in `/data/blue_fits/`: both CSV files, an empty
+`fit_chains/`, and `pab.db`, with the sha256 of the workstation's:
+`d0c286bf992ebba35ad961afda2b8c62436a176b3448d50c39553899349c8cc5`. It
+is also the sha that entry 1 gives for the laptop's copy.
+
+**Image** `pab:2.1.0-blue`, pushed (digest `sha256:d45940f6…6492`)
+
+| package | commit | in `:2.1.0` |
+|---|---|---|
+| PAB | `4142657` | `1f4b770` |
+| bing | `9acbe53` | the same |
+| ocpy | `5261256` | the same |
+| remote_sensing | `2b85c65` | the same |
+| retrieve-or-bust | `205a5e4` | `78d7de7` |
+
+- **`:latest` and `:2.1.0` did not move** (same digest as before).
+  `build_image.sh` always moved `:latest`, so I gave it a switch:
+  `LATEST=0`. The default is as before.
+- **retrieve-or-bust** is at the commit the laptop used for the pilot.
+- **The third-party packages are newer too.** They are not pinned, and
+  the build installed them again: jax 0.12.0.1 → 0.12.2, numpy 2.5.4 →
+  2.5.5, pandas 3.1.1 → 3.1.2, among others. The comparison of the 16
+  pilot cycles tests all of this together.
+
+**The slice job,** `nautilus/blue_slice_job.yaml` (accepted by the
+server in a dry run)
+
+- **Output in `/data/blue_fits/slice/`,** with its own database and
+  chain folder. The staged database keeps its sha, so prompt 4 starts
+  from a known state.
+- **`/data/v2` is mounted read-only.** I tested this in the staging
+  pod: a write there is refused.
+- **25 workers on 25 CPUs,** not 50. With 50 workers each would make one
+  fit, and the time could not be separated from the JAX compilation.
+  The CPU per worker is that of the v2.1 job. The load on the node
+  is lower, so the estimate for 50 workers could be optimistic.
+
+**Before the comparison with the laptop:** the laptop's pilot store is
+not on `profx`. I can compare with the table of entry 2, which gives R
+and β to two decimals. For a comparison of the posteriors, copy
+`blue_table_pilot.csv` from the laptop's
+`$PAB_DATA_DIR/scrutinize/blue_fits/` to the same folder here.
+
+**Files changed**
+
+- `nautilus/build_image.sh`: the `LATEST` switch.
+- `nautilus/blue_stage_pod.yaml` (new): the staging pod.
+- `nautilus/blue_slice_job.yaml` (new).
+- `papers/bbp/Analysis/py/blue_selection.py` (new).
+- `papers/bbp/prompts/bbp_fits_600nm.md`.
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -1118,3 +1201,21 @@ Model: Fable 5.2, on the laptop. Details are in Q&A/Blue fits entry 2.
   decide the test, and the test numbers were not computed on it.
 - **Open:** whether β of 1.1–1.8 in the blue fits is measured or is
   where a weakly constrained β settles (for prompt 9).
+
+### 2026-12-25 (Nautilus prepared for the blue fits, Blue fits prompt 3, first part)
+
+Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 3.
+
+- **Done:** tests pass (595 passed, 1 skipped). The PVC has the v2
+  database and all 2,730 v2.0 chain files.
+- **Done:** `blue_selection.py`, the selection of 2,730 and the slice
+  of 50. Both are staged in `/data/blue_fits/` with a copy of the
+  workstation's v2 database (sha256 checked).
+- **Done:** image `pab:2.1.0-blue` built and pushed. `:latest` and
+  `:2.1.0` did not move.
+- **Not done:** the slice. `nautilus/blue_slice_job.yaml` waits for the
+  user's go-ahead.
+- **Learned:** `build_image.sh` does not pin the third-party packages, so
+  a rebuild also changes jax and numpy.
+- **Learned:** `kubectl cp` of the 300 MB database ran at 55 kB/s.
+  Compressed and in 16 parallel pieces it took 2 s.

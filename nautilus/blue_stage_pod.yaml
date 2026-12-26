@@ -8,7 +8,11 @@
 #   kubectl -n $N exec pab-blue-stage -- mkdir -p /data/blue_fits/fit_chains
 #   kubectl -n $N cp $B/blue_selection.csv pab-blue-stage:/data/blue_fits/blue_selection.csv
 #   kubectl -n $N cp $B/blue_slice_50.csv  pab-blue-stage:/data/blue_fits/blue_slice_50.csv
-#   kubectl -n $N cp $PAB_DATA_DIR/v2/pab.db pab-blue-stage:/data/blue_fits/pab.db
+#   # pab.db (300 MB): `kubectl cp` ran at 55 kB/s. Send it compressed, in 16
+#   # parallel pieces (2 s), join and unpack in the pod, then compare the sha:
+#   xz -T8 -c $PAB_DATA_DIR/v2/pab.db > db.xz; split -n 16 -d db.xz c.
+#   for f in c.*; do kubectl -n $N exec -i pab-blue-stage -- sh -c "cat > /tmp/$f" < $f & done; wait
+#   kubectl -n $N exec pab-blue-stage -- sh -c "cat /tmp/c.* > /tmp/db.xz; python3 -c \"import lzma,shutil; shutil.copyfileobj(lzma.open('/tmp/db.xz'), open('/data/blue_fits/pab.db','wb'))\""
 #   kubectl -n $N exec pab-blue-stage -- sha256sum /data/blue_fits/pab.db   # compare
 #   kubectl -n $N delete pod pab-blue-stage
 apiVersion: v1
