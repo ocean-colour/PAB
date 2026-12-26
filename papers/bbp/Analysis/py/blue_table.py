@@ -16,7 +16,9 @@ For each matchup this module gives
 * the **red prediction**: the forward model at the 60 bands at 613–699 nm for
   :data:`N_DRAWS` draws of the blue fit's posterior (median and 16–84 %
   interval), and the **red difference**, observed minus predicted, on the red
-  continuum (618–672 nm), in sr⁻¹ and as a ratio;
+  continuum (618–672 nm), in sr⁻¹, as a ratio, and in units of the combined
+  1σ of the observation and the prediction (``red_z``; the 12 bands of the
+  observed continuum are taken as independent);
 * the **fluorescence check**: the model Rrs at the blue fit's posterior median
   with the chlorophyll-fluorescence term on and off; the largest difference
   below 600 nm in sr⁻¹ and in units of the Rrs uncertainty.
@@ -233,7 +235,8 @@ def matchup_table(row: pd.Series, db_chisq: dict | None = None) -> tuple[dict, d
         "cont_pred": cmed, "cont_pred_lo": clo, "cont_pred_hi": chi,
         "red_diff": cont_obs - cmed, "red_ratio": cont_obs / cmed,
         "red_diff_lo": cont_obs - chi, "red_diff_hi": cont_obs - clo,
-        "red_inside": bool(clo <= cont_obs <= chi),
+        # in units of the combined 1σ of the observation and the prediction
+        "red_z": (cont_obs - cmed) / float(np.hypot(cont_sig, 0.5 * (chi - clo))),
         # the standard fit's own residual on the red continuum, for comparison
         "red_resid_std": float(obs[idx].mean() - rrs_std[idx].mean()),
     })
@@ -313,9 +316,9 @@ def pilot_report(t: pd.DataFrame) -> str:
     """Plain-text report of the pilot table."""
     L = []
     L.append("Blue fits, pilot: the 16 cycles of the eight l2gen pairs")
-    L.append(f"bands used by the blue fits: {sorted(t.n_blue.unique())}, "
+    L.append(f"bands used by the blue fits: {sorted(int(n) for n in t.n_blue.unique())}, "
              f"longest wavelength {t.blue_wave_max.max():.1f} nm; "
-             f"fits.wave_max {sorted(t.db_wave_max_blue.unique())}; "
+             f"fits.wave_max {sorted(float(w) for w in t.db_wave_max_blue.unique())}; "
              f"same replayed spectrum as v2.1: {bool(t.same_spectrum.all())}")
     L.append(f"model on the 136-band grid vs the 76-band grid at the blue median: "
              f"max |ΔRrs| = {t.grid_check.max():.2e} sr^-1")
@@ -325,7 +328,7 @@ def pilot_report(t: pd.DataFrame) -> str:
     L.append("")
     L.append("cycle          role back   iy  bbp_argo |  R std [16,84]      R blue [16,84]     |"
              " β std  β blue | w(bbp700) dex std/blue | w(β) std/blue | red diff 1e-5 [16,84]"
-             "  ratio  in?")
+             "  ratio     z")
     for _, r in t.iterrows():
         L.append(
             f"{r.wmo}/{r.cycle:<4d} {r.role:5s}{r.back:5.1f} {r.iy:5d} {r.bbp_argo*1e4:6.2f}e-4 |"
@@ -335,8 +338,9 @@ def pilot_report(t: pd.DataFrame) -> str:
             f"   {r.w_bbp700_std:5.3f} / {r.w_bbp700_blue:5.3f}      |"
             f" {r.w_beta_std:4.2f} / {r.w_beta_blue:4.2f}  |"
             f" {r.red_diff*1e5:+6.1f} [{r.red_diff_lo*1e5:+6.1f},{r.red_diff_hi*1e5:+6.1f}]"
-            f" {r.red_ratio:5.2f}  {'yes' if r.red_inside else 'no'}")
-    L.append("  (β flagged 0 or 2 when within 0.05 of that bound)")
+            f" {r.red_ratio:5.2f} {r.red_z:+5.1f}")
+    L.append("  (β flagged 0 or 2 when within 0.05 of that bound; z = red difference over the "
+             "combined 1σ of observation and prediction)")
     L.append("")
     L.append("cycle          B_nw std [16,84] 1e-3         B_nw blue [16,84] 1e-3   | χ² std  χ² blue |"
              " χ²/band blue part: std, blue | red part: std, blue | cont obs ± σ, pred 1e-5 | std red resid")
@@ -377,8 +381,8 @@ def pilot_report(t: pd.DataFrame) -> str:
              f"at a bound: std {int((t.beta_edge_std != '').sum())}, "
              f"blue {int((t.beta_edge_blue != '').sum())} of 16")
     L.append(f"  red difference: median {t.red_diff.median()*1e5:+.1f}e-5 sr^-1, positive in "
-             f"{int((t.red_diff > 0).sum())} of 16; observed inside the 16–84 % interval of "
-             f"the prediction in {int(t.red_inside.sum())} of 16")
+             f"{int((t.red_diff > 0).sum())} of 16; |z| < 2 in {int((t.red_z.abs() < 2).sum())}, "
+             f"z > 3 in {int((t.red_z > 3).sum())}, z < -3 in {int((t.red_z < -3).sum())} of 16")
     return "\n".join(L)
 
 
@@ -413,8 +417,11 @@ def fig_blue_pilot(t: pd.DataFrame, spectra: dict, out: Path | None = None) -> P
             ax.set_ylim(floor * 1e3 * 0.6, np.nanmax(obs) * 1e3 * 1.4)
             ax.set_title(
                 f"{r.wmo}/{r.cycle} ({r.role}, back {r.back:.0f}°)\n"
-                f"R {r.R_std:.2f} → {r.R_blue:.2f},  β {r.beta_std:.2f} → {r.beta_blue:.2f},  "
-                f"red obs − pred {r.red_diff * 1e5:+.0f}", fontsize=13)
+                f"R {r.R_std:.2f} → {r.R_blue:.2f},  β {r.beta_std:.2f} → {r.beta_blue:.2f}",
+                fontsize=13)
+            # the red difference, inside the panel so the titles stay short
+            ax.text(0.97, 0.95, f"red obs − pred\n{r.red_diff * 1e5:+.0f} ({r.red_z:+.1f}σ)",
+                    transform=ax.transAxes, ha="right", va="top", fontsize=12)
             ax.tick_params(labelsize=12)
         for ax in axes[-1]:
             ax.set_xlabel("Wavelength (nm)", fontsize=14)

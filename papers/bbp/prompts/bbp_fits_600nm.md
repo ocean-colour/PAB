@@ -214,8 +214,9 @@ From the v2.1 run on Nautilus (`nautilus/v21_fit_job.yaml`):
 | the Matchup Sample | 2,730 | 185 | 3.7 h |
 | all v2.1 fits | 15,971 | 1,080 | 21.6 h |
 
-- A blue fit has 76 bands in place of 136 and may be faster. Not
-  measured.
+- **A blue fit is not faster.** On the laptop, one after the other: 32 s
+  for a blue fit and 34 s for a standard fit (Blue fits prompt 2). The
+  244 s of the table are for Nautilus with 50 workers.
 - The laptop has 18 cores. The workstation's count is not recorded here.
 
 ### Code and data already in place
@@ -860,6 +861,155 @@ intervals, χ²).
 - `papers/bbp/Analysis/py/blue_check.py` (new).
 - `papers/bbp/prompts/bbp_fits_600nm.md`.
 
+#### 2. Pilot: blue fits of the 16 cycles of the `l2gen` pairs (prompt 2) (2026-12-25)
+
+Run on the laptop. Model: Fable 5.2 (the prompt names Opus 5.6).
+
+**The fits**
+
+- **16 blue fits made,** stamped `2.1-blue`, none failed. Each used the
+  76 bands at 400–588 nm, and each replayed the same spectrum as its
+  v2.1 fit.
+- **Time:** 32 s per blue fit, one after the other. For comparison I
+  also made standard-window fits of the same 16 cycles (`2.1-check`):
+  34 s per fit. Cutting 60 bands saves nothing.
+- **Those 16 standard fits agree with v2.1.** bbp(700) differs by at
+  most 0.22 of the posterior half-width, with both signs. This is the
+  run-to-run scatter found in entry 1.
+- **Nothing under `v2/` changed** (size, time and sha256 of `pab.db`;
+  count and newest file of `fit_chains`).
+
+**Checks of `blue_table.py`**
+
+- **The model on the 136-band grid equals the model on the 76-band
+  grid** at the blue fit's median: the largest difference is 0. So the
+  red prediction is the fitted model, continued.
+- **χ² rebuilt here equals `fits.chisq`** for all 32 fits.
+- **Fluorescence (B7):** switching the term off changes the model below
+  600 nm by at most 3 × 10⁻⁹ sr⁻¹, which is 10⁻⁶ σ. Beyond 600 nm it
+  changes it by up to 26 × 10⁻⁵ sr⁻¹, at 686 nm. As you expected, it
+  has no effect on the blue fit.
+
+**The 16 cycles**
+
+R is PACE bbp(700) / Argo bbp(700). Intervals are 16–84 %. The width is
+that interval of log₁₀ bbp(700), in dex. The red difference is observed
+minus predicted on the 618–672 nm continuum, in 10⁻⁵ sr⁻¹; the last
+column gives it in units of the combined 1σ of the observation and the
+prediction.
+
+| cycle | | `back` (°) | `iy` | R standard | R blue | β standard | β blue | width standard | width blue | red difference | ratio | σ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 3902641/33 | near | 6.3 | 779 | 3.63 [3.56, 3.68] | 2.37 [2.23, 2.65] | 0.02 | 1.57 | 0.015 | 0.075 | +21.7 | 1.80 | +8.1 |
+| 3902641/32 | far | 46.4 | 236 | 0.92 [0.86, 1.01] | 0.94 [0.87, 1.04] | 1.82 | 1.76 | 0.072 | 0.077 | −1.2 | 0.93 | −0.5 |
+| 3902641/41 | near | 17.9 | 557 | 2.60 [2.51, 2.69] | 1.72 [1.63, 1.87] | 0.06 | 1.69 | 0.030 | 0.059 | +12.0 | 1.50 | +4.9 |
+| 3902641/40 | far | 55.3 | 131 | 0.61 [0.57, 0.66] | 0.70 [0.64, 0.77] | 1.91 | 1.77 | 0.061 | 0.079 | −8.3 | 0.45 | −3.3 |
+| 3902641/16 | near | 14.1 | 620 | 2.67 [2.59, 2.75] | 1.79 [1.69, 1.97] | 0.05 | 1.63 | 0.026 | 0.069 | +13.7 | 1.58 | +5.1 |
+| 3902641/15 | far | 54.9 | 152 | 0.96 [0.88, 1.05] | 0.95 [0.86, 1.06] | 1.77 | 1.66 | 0.074 | 0.091 | +0.5 | 1.03 | +0.2 |
+| 3902641/44 | near | 7.9 | 679 | 1.57 [1.45, 1.71] | 1.41 [1.32, 1.52] | 1.52 | 1.79 | 0.070 | 0.060 | +3.4 | 1.17 | +1.5 |
+| 3902641/43 | far | 50.4 | 186 | 1.05 [0.99, 1.12] | 1.10 [1.02, 1.19] | 1.91 | 1.80 | 0.055 | 0.065 | −3.7 | 0.79 | −1.4 |
+| 1902605/309 | near | 15.7 | 710 | 2.20 [2.14, 2.24] | 1.53 [1.42, 1.72] | 0.02 | 1.35 | 0.020 | 0.085 | +24.2 | 1.65 | +7.7 |
+| 1902605/221 | far | 40.3 | 722 | 0.97 [0.87, 1.04] | 0.65 [0.58, 0.76] | 0.26 | 1.42 | 0.078 | 0.115 | +18.4 | 1.96 | +4.1 |
+| 5905505/206 | near | 11.7 | 849 | 1.09 [0.97, 1.19] | 0.94 [0.87, 1.07] | 0.73 | 1.48 | 0.089 | 0.089 | +2.3 | 1.08 | +0.8 |
+| 5905505/236 | far | 42.8 | 802 | 1.05 [0.98, 1.12] | 0.71 [0.63, 0.83] | 0.14 | 1.32 | 0.058 | 0.119 | +19.6 | 1.93 | +4.8 |
+| 2902882/96 | near | 6.4 | 727 | 4.41 [4.23, 4.56] | 3.03 [2.68, 3.51] | 0.04 | 1.13 | 0.033 | 0.118 | +12.9 | 1.67 | +4.8 |
+| 2902882/95 | far | 58.3 | 141 | 1.17 [0.98, 1.36] | 0.92 [0.79, 1.11] | 0.68 | 1.39 | 0.141 | 0.150 | +9.8 | 1.79 | +2.7 |
+| 2902882/113 | near | 12.6 | 704 | 1.60 [1.49, 1.77] | 1.72 [1.60, 1.94] | 1.71 | 1.69 | 0.075 | 0.081 | +0.4 | 1.03 | +0.2 |
+| 2902882/112 | far | 59.7 | 126 | 2.08 [1.73, 2.37] | 1.66 [1.51, 1.89] | 0.70 | 1.52 | 0.136 | 0.096 | +6.8 | 1.50 | +2.4 |
+
+The full table, with B_nw, χ² and the continuum values, is in
+`$PAB_DATA_DIR/scrutinize/blue_fits/blue_pilot_report.txt` and
+`blue_table_pilot.csv`.
+
+**The pairs**
+
+| pair | near/far ratio of R, standard | near/far ratio of R, blue | R near, standard → blue | R far, standard → blue |
+|---|---|---|---|---|
+| 3902641/33–32 | 3.93 | 2.51 | 3.63 → 2.37 | 0.92 → 0.94 |
+| 3902641/41–40 | 4.24 | 2.47 | 2.60 → 1.72 | 0.61 → 0.70 |
+| 3902641/16–15 | 2.79 | 1.90 | 2.67 → 1.79 | 0.96 → 0.95 |
+| 3902641/44–43 | 1.50 | 1.28 | 1.57 → 1.41 | 1.05 → 1.10 |
+| 1902605/309–221 | 2.28 | 2.34 | 2.20 → 1.53 | 0.97 → 0.65 |
+| 5905505/206–236 | 1.03 | 1.33 | 1.09 → 0.94 | 1.05 → 0.71 |
+| 2902882/96–95 | 3.76 | 3.28 | 4.41 → 3.03 | 1.17 → 0.92 |
+| 2902882/113–112 | 0.77 | 1.04 | 1.60 → 1.72 | 2.08 → 1.66 |
+
+**What the pilot shows**
+
+- **Where the standard fit has R > 2, the blue fit lowers R by a third,
+  and R stays far above 1.** The five near cycles with R of 2.2–4.4 go
+  to 1.5–3.0 (a factor of 0.65–0.70).
+- **That drop has two parts of similar size.** In those five cycles
+  B_nw, the amplitude at 600 nm, falls by a factor of 0.85. The slope
+  gives another 0.79: β moves from its floor (0.02–0.06) to 1.1–1.7,
+  and bbp(700) = B_nw (6/7)^β follows.
+- **The blue fit takes β off the floor.** Four of the 16 standard fits
+  have β within 0.05 of 0. No blue fit does. All 16 blue fits have β
+  between 1.1 and 1.8.
+- **But the blue fit knows β poorly.** The median width of β is 0.79,
+  out of a prior range of 2. I cannot yet tell whether 1.1–1.8 is what
+  the data say or where a weakly constrained β settles. Prompt 9
+  should test this, and until then the slope part of the drop of R is
+  not secure.
+- **The red difference is large and mostly positive:** 13 of 16, with a
+  median of +8 × 10⁻⁵ sr⁻¹. Seven cycles are above +3σ, with observed
+  red Rrs 1.5–2.0 times the prediction.
+- **The prediction is tight in spite of β.** In the red, Rrs is set
+  mostly by the water absorption and by the amplitude of bb. Its
+  16–84 % interval is about ±1 × 10⁻⁵ sr⁻¹.
+- **The red difference is not confined to the near cycles.**
+  - The five near cycles with a large R have +12 to +24.
+  - Two far cycles at mid-swath (1902605/221 and 5905505/236, `iy` 722
+    and 802, `back` 40–43°) have +18 and +20, as much as the near ones.
+    Their R falls from about 1.0 to 0.65–0.71.
+  - The four far cycles of 3902641 at the low edge (`iy` 131–236) have
+    −8 to +0.5, and their R does not change.
+  - The two far cycles of 2902882, also at the low edge, have +7 and
+    +10.
+- **In the table "What the two readings predict",** a positive red
+  difference in far cycles supports the detector column. A near/far
+  ratio of R that stays at 1.9–2.5 in the 3902641 pairs supports the
+  additive column. The pilot shows signs of both.
+- **The standard fit pays in the blue-green for the red.** Where the
+  red difference is large, the standard fit lies above the data at
+  560–590 nm and below it beyond 613 nm (figure). Over the 76 blue
+  bands its χ² per band is 0.73 and 0.95 for 3902641/33 and
+  1902605/309, against 0.33 and 0.30 for the blue fit.
+- **The posterior of bbp(700) widens.** The median width goes from
+  0.066 to 0.083 dex. In the cycles with β at the floor it goes from
+  0.015–0.03 to 0.06–0.12, but there the standard width was narrow
+  only because β could not move.
+- **Blue fits below Argo.** The two mid-swath far cycles end at R of
+  0.65 and 0.71. If that holds over the sample, the blue fit's bbp(700)
+  is biased low there, or the standard fit reached R ≈ 1 with the help
+  of the red excess.
+
+**What the pilot does not show**
+
+- **It does not decide the test.** The 16 cycles were chosen for a
+  large R near backscatter, and four floats are not a sample. I did not
+  compute the two numbers of the test on them.
+- **The σ of the red difference** takes the 12 bands of the observed
+  continuum as independent. If they are correlated, the significances
+  are lower.
+
+**Figure:** `papers/bbp/figs/fig_blue_pilot.png`. One panel per cycle,
+pairs side by side (near, then far). Look at the red points against the
+dashed line beyond 600 nm.
+
+**One thing for prompt 3.** The store now holds 16 `2.1-blue`, 16
+`2.1-check`, and 4 `-check2`/`-check3` fits. The selection of prompt 3
+must contain these 16 cycles, so that the slice can be compared with
+them.
+
+**Files changed**
+
+- `papers/bbp/Analysis/py/blue_table.py` (new): the two fits side by
+  side, the red prediction, the fluorescence check, the pilot report
+  and figure. Usage: `python blue_table.py pilot`.
+- `papers/bbp/figs/fig_blue_pilot.png` (new).
+- `papers/bbp/prompts/bbp_fits_600nm.md`.
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -944,3 +1094,27 @@ Model: Fable 5.2, on the laptop. Details are in Q&A/Blue fits entry 1.
   image's. The fits agree all the same.
 - **Not done:** no commit. The file list is at the end of the Q&A
   entry.
+
+### 2026-12-25 (Pilot: blue fits of the 16 l2gen cycles, Blue fits prompt 2)
+
+Model: Fable 5.2, on the laptop. Details are in Q&A/Blue fits entry 2.
+
+- **Done:** 16 blue fits (`2.1-blue`, 76 bands, none failed), and 16
+  standard-window fits of the same cycles for the timing.
+- **Done:** `blue_table.py`, with the red prediction from 400 posterior
+  draws, and `figs/fig_blue_pilot.png`.
+- **Time:** 32 s per blue fit, 34 s per standard fit, on the laptop.
+- **Fluorescence:** no effect below 600 nm (10⁻⁶ σ).
+- **Found:** in the five near cycles with R > 2 the blue fit lowers R
+  by a factor of 0.65–0.70. R stays at 1.5–3.0. The amplitude B_nw
+  gives a factor of 0.85 and the slope β a factor of 0.79.
+- **Found:** β leaves the floor in every blue fit (1.1–1.8), but its
+  posterior is wide (0.79).
+- **Found:** observed red Rrs exceeds the blue fit's prediction in 13
+  of 16 cycles, by 1.5–2.0 times in seven. Two far cycles at mid-swath
+  have as large a red difference as the near cycles. The low-edge far
+  cycles of 3902641 have none.
+- **Learned:** the pilot shows signs of both readings. It does not
+  decide the test, and the test numbers were not computed on it.
+- **Open:** whether β of 1.1–1.8 in the blue fits is measured or is
+  where a weakly constrained β settles (for prompt 9).

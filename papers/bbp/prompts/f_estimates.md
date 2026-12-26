@@ -927,7 +927,7 @@ it should run in the background.
   `l2gen_budget.AER_MODELS`, rerun the model-swap switch (its L1B files
   are here), and list the changes for the report? I would do it before the
   report of prompt 8, as a separate prompt. It does not hold up prompt 3.
->A.
+>A. Yes, let us make that correction
 
 ## Logs
 
