@@ -1049,13 +1049,13 @@ RH, wind, pressure, ozone and cloud fraction.
   (a) I make the four changes now, on your word; or
   (b) they wait for prompt 8. I recommend (a), because Figure 7 has
   already changed.
->A.
+>A. It can wait for prompt 8.
 
 - F21. **Which `f` should prompt 7 use?**
   (a) `f_442`, with its own 1σ, and `f_fit` as a check; or
   (b) `f_fit`, with the correlated error. I recommend (a): the two agree,
   and `f_442` does not assume that the offset has the shape of Lr.
->A.
+>A. (a)
 
 ## Logs
 
