@@ -775,18 +775,18 @@ that matter for prompt 7:
   new cycles, about 350–390 GB of L1B download, and 80–125 GB kept.
   `scrutinize/` already holds 43 GB, so the total would be 125–165 GB,
   close to or over the 150 GB unless the old L1B files are deleted.
->A.
+>A. Use all of them.  And ~150Gb is fine
 - F16. **The pairs with chlorophyll below zero.** Leave them out, or let
   them in with a flag? I would leave them out: the chlorophyll match means
   nothing there. The four pairs of 3902641 stay available as a separate
   group in prompts 6 and 7.
->A.
+>A. Leave them in.  I do not consider the Chl match to be a strong criterion
 - F17. **The limit on days.** It is the costliest one: without it there
   are 166 pairs, not 91. I would keep 30 days. Do you agree?
->A.
+>A. Yes, keep the 30 days
 - F18. **Please copy one file from the laptop** before prompt 3:
   `$PAB_DATA_DIR/scrutinize/atmcorr_aerosol_v2.1.csv`.
->A.
+>A. Done
 
 ## Logs
 
