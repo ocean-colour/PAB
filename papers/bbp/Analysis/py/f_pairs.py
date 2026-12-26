@@ -8,8 +8,9 @@ downloads nothing, and it uses neither R (PACE / Argo bbp) nor the Rrs offset.
 
 **Real pairs.** Two matchups of one float (:func:`l2gen_humid.load`): a near
 cycle at ``back`` < 20° and a far cycle at ``back`` > 50°, with Argo bbp(700)
-within 20 %, Argo mixed-layer chlorophyll above zero and within 25 %, and at
-most 30 days apart. Each near cycle keeps its far cycle closest in time. A far cycle may
+within 20 %, Argo mixed-layer chlorophyll within 25 %, and at most 30
+days apart. Two values below zero that agree within 25 % pass (decision F16);
+the column ``chl_neg`` marks them. Each near cycle keeps its far cycle closest in time. A far cycle may
 serve several near cycles (``far_reused``).
 
 **Control pairs.** Two far cycles of one float within the same limits. The
@@ -21,7 +22,7 @@ real pairs. If fewer are available, all are taken. The column
 
 The ratios are near / far − 1 (control: earlier / later − 1), as in
 :func:`l2gen_humid.search`. The real pairs before the days limit are checked
-against that function.
+against that function, which requires a chlorophyll above zero.
 
 Outputs: ``$PAB_DATA_DIR/scrutinize/f_estimates/f_pairs.csv`` and
 ``f_pairs_report.txt``, and ``papers/bbp/figs/fig_f_pairs.png``.
@@ -80,8 +81,8 @@ CYCLE_COLS = ["cycle", "t", "back", "theta_s", "theta_v", "ix", "iy", "lat", "lo
 LIMITS = {
     f"far at back > {FAR_MIN:.0f}": lambda c: c["back_far"] > FAR_MIN,
     f"bbp within {BBP_TOL:.0%}": lambda c: c["dbb"].abs() <= BBP_TOL,
-    f"chl > 0 and within {CHL_TOL:.0%}": lambda c: ((c["chla_far"] > 0)
-                                            & (c["dchl"].abs() <= CHL_TOL)),
+    # a ratio within the limit means both values have the same sign
+    f"chl within {CHL_TOL:.0%}": lambda c: c["dchl"].abs() <= CHL_TOL,
     f"at most {DAYS_MAX:.0f} days": lambda c: c["days"] <= DAYS_MAX,
 }
 COLORS = {"real": "#257de0", "control": "#f47230"}
@@ -133,14 +134,6 @@ def limit_counts(c: pd.DataFrame) -> pd.DataFrame:
         "alone_comb_removed", "alone_near_removed", "dropped_comb", "dropped_near")})
 
 
-def n_negative_chl(c: pd.DataFrame) -> int:
-    """Near cycles gained if two chlorophylls <= 0 that agree within the limit were allowed."""
-    ok = pd.Series(True, index=c.index)
-    for name, test in LIMITS.items():
-        ok &= (c["dchl"].abs() <= CHL_TOL) if name.startswith("chl") else test(c)
-    return n_near(c[ok]) - n_near(c[passes(c)])
-
-
 def closest(c: pd.DataFrame) -> pd.DataFrame:
     """One pair for each near (earlier) cycle: the partner closest in time."""
     return (c.sort_values(["days", "wmo", "cycle_near", "cycle_far"])
@@ -152,7 +145,7 @@ def check_search(df: pd.DataFrame, c: pd.DataFrame) -> int:
     """Check the pairs before the days limit against :func:`l2gen_humid.search`."""
     s = lh.search(df, FAR_MIN, BBP_TOL, skip=())
     a = set(zip(s["wmo"], s["near"], s["far"]))
-    k = c[passes(c, skip=list(LIMITS)[-1])]
+    k = c[passes(c, skip=list(LIMITS)[-1]) & (c["chla_far"] > 0)]
     b = set(zip(k["wmo"], k["cycle_near"], k["cycle_far"]))
     if a != b:
         raise RuntimeError(f"differs from l2gen_humid.search: {len(a ^ b)} pairs")
@@ -208,16 +201,17 @@ def build(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     n_search = check_search(df, c)
     real = closest(c[passes(c)])
     ctl, info = control_pairs(df, real)
-    info.update(n_search=n_search, n_neg=n_negative_chl(c), comb_real=int(passes(c).sum()))
+    info.update(n_search=n_search, comb_real=int(passes(c).sum()))
     p = pd.concat([real.assign(kind="real"), ctl.assign(kind="control")], ignore_index=True)
     p["bbp10"] = p["dbb"].abs() <= BBP_TIGHT
+    p["chl_neg"] = p["chla_far"] < 0
     # reuse is counted within real and within control pairs
     p["far_reused"] = p.duplicated(["kind", "wmo", "cycle_far"], keep=False)
     p["already_run"] = [(w, n, f) in DONE for w, n, f in
                         zip(p["wmo"], p["cycle_near"], p["cycle_far"])]
     p["days_matched"] = p["days_matched"].astype("boolean")   # empty for real pairs
     sides = [f"{k}_{s}" for k in CYCLE_COLS for s in ("near", "far")]
-    p = p[["kind", "wmo", "cycle_near", "cycle_far", "days", "bbp10", "far_reused",
+    p = p[["kind", "wmo", "cycle_near", "cycle_far", "days", "bbp10", "chl_neg", "far_reused",
            "already_run", "days_matched", "dbb", "dchl"]
           + [k for k in sides if not k.startswith("cycle_")]]
     return p, counts, info
@@ -250,9 +244,10 @@ def report_text(df: pd.DataFrame, p: pd.DataFrame, counts: pd.DataFrame, info: d
     """All numbers of prompt 1 as text."""
     real, ctl = p[p["kind"] == "real"], p[p["kind"] == "control"]
     L = ["Limits:", counts.to_string(index=False, na_rep="-"), "",
-         f"Pairs before the days limit equal l2gen_humid.search: {info['n_search']}",
+         f"Pairs with chl > 0 before the days limit equal l2gen_humid.search: {info['n_search']}",
          f"Real: {info['comb_real']} combinations -> {len(real)} pairs (one per near cycle)",
-         f"Near cycles lost only because both chlorophylls are <= 0: {info['n_neg']}",
+         f"Pairs with chl < 0: real {int(real['chl_neg'].sum())}, "
+         f"control {int(ctl['chl_neg'].sum())}",
          f"Control: {info['comb']} far-far combinations, {info['pass']} within the limits, "
          f"{info['available']} earlier cycles; wanted {info['want']}; "
          f"{'all kept' if info['all_kept'] else 'drawn'}: {len(ctl)}; "

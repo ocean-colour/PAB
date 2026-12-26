@@ -788,6 +788,147 @@ that matter for prompt 7:
   `$PAB_DATA_DIR/scrutinize/atmcorr_aerosol_v2.1.csv`.
 >A. Done
 
+#### 5. Prompt 2: the shortcut (2026-12-25)
+
+**The shortcut passes.** Its Lr in Rrs units at 442 nm is within 0.13 % of
+`l2gen` on all 16 cycles; the limit is 2 %. Over the gas-free bands from
+413 to 586 nm the largest error is 0.19 %. The code is
+`papers/bbp/Analysis/py/f_shortcut.py`.
+
+**Two of the factors cancel.** Es is F0·fsol·μ0·t_sol·tg_sol, and Lr is
+F0·fsol times a table value. So
+
+    Lr_Rrs = ρ_R · brdf / (μ0 · t_sol · t_sen)
+
+with ρ_R the Rayleigh table value with its pressure correction. Neither
+tg_sol nor ozone nor F0 is needed. I checked the relation for Es on the
+budget runs: it holds to 1 part in 10⁴ at every band.
+
+**What is implemented**, read from the OCSSW source:
+
+- **Lr** (`rayleigh.c`): Stokes I of the OCI tables, interpolated in
+  θ_s, θ_v and wind speed, with the three azimuth terms and Wang's
+  pressure correction. Q and U are left out; they only enter the
+  polarization correction.
+- **brdf** (`brdf.c`): Fresnel factors of the view and sun paths, and the
+  Morel f/Q table at the OCI chlorophyll of the L2 Rrs.
+- **t_sol and t_sen** (`aerosol.c`): these need the aerosol. The NASA L2
+  gives `aot_865` and `angstrom`, but not the two models the retrieval
+  chose. I take the two models that bracket `angstrom` at each of the two
+  table humidities around the RH at 925 hPa, and mix them as `l2gen` does.
+
+**Inputs against `l2gen`.** The old runs do not hold wind, ozone, azimuth
+or chlorophyll. So I made one short run of each of the 16 cycles
+(`runs/f_inputs`, about 20 s each, from the L1B files already here).
+
+| input | largest difference |
+|---|---|
+| angles | 0.007° |
+| pressure (sea-level, MET file) | 0.04 hPa |
+| wind speed | 0.06 m s⁻¹ |
+| ozone (not used) | 0.15 DU |
+| RH at 925 hPa | 0.04 % |
+
+**The error of each factor** at 442 nm, largest of the 16 cycles, in %:
+
+| t_sol and t_sen from | ρ_R | brdf | t_sol | t_sen | Lr_Rrs |
+|---|---|---|---|---|---|
+| **the shortcut** | 0.01 | 0.07 | 0.05 | 0.07 | **0.13** |
+| the same models at a fixed RH of 80 % | 0.01 | 0.07 | 0.72 | 0.86 | 1.43 |
+| Rayleigh only, no aerosol | 0.01 | 0.07 | 2.95 | 5.00 | 7.46 |
+
+- A Rayleigh-only transmittance would fail the test.
+- The fixed RH also passes, and needs no PROFILE file.
+
+**Each cycle.** Lr_Rrs in 10⁻⁵ sr⁻¹ at 442 nm, errors in %:
+
+| cycle | `l2gen` | shortcut | error | worst band (nm) | error, fixed RH | error, no aerosol |
+|---|---|---|---|---|---|---|
+| 3902641/33 | 4631 | 4632 | +0.02 | +0.02 (413) | -0.79 | -3.20 |
+| 3902641/32 | 4820 | 4824 | +0.08 | +0.09 (515) | -1.43 | -5.85 |
+| 3902641/41 | 4404 | 4405 | +0.03 | +0.03 (430) | -0.84 | -3.53 |
+| 3902641/40 | 5403 | 5408 | +0.09 | +0.15 (563) | -0.66 | -2.33 |
+| 1902605/309 | 5105 | 5105 | -0.01 | -0.02 (522) | -0.29 | -1.03 |
+| 1902605/221 | 8555 | 8560 | +0.05 | +0.05 (432) | -1.10 | -3.55 |
+| 5905505/206 | 5631 | 5632 | +0.03 | +0.03 (413) | +1.17 | -4.16 |
+| 5905505/236 | 8677 | 8680 | +0.04 | +0.07 (553) | +0.31 | +0.97 |
+| 2902882/96 | 4721 | 4723 | +0.06 | +0.06 (418) | +0.75 | -3.27 |
+| 2902882/95 | 5666 | 5673 | +0.13 | +0.18 (527) | -1.34 | -7.46 |
+| 2902882/113 | 4425 | 4427 | +0.03 | +0.04 (413) | +0.35 | -2.68 |
+| 2902882/112 | 5356 | 5362 | +0.10 | +0.19 (565) | -0.53 | -2.61 |
+| 3902641/16 | 4483 | 4485 | +0.05 | +0.05 (415) | -1.05 | -4.26 |
+| 3902641/15 | 5193 | 5197 | +0.08 | +0.12 (560) | -0.80 | -3.14 |
+| 3902641/44 | 4527 | 4529 | +0.04 | +0.04 (422) | -0.90 | -3.79 |
+| 3902641/43 | 5083 | 5089 | +0.12 | +0.13 (517) | -1.19 | -5.10 |
+
+**`f` of the eight pairs**, at 442 nm in %:
+
+| pair | `l2gen` | shortcut |
+|---|---|---|
+| 3902641/33–32 | 3.939 | 3.938 |
+| 3902641/41–40 | 3.374 | 3.373 |
+| 3902641/16–15 | 2.503 | 2.502 |
+| 3902641/44–43 | 0.870 | 0.870 |
+| 1902605/309–221 | 4.227 | 4.228 |
+| 5905505/206–236 | −0.884 | −0.884 |
+| 2902882/96–95 | 4.156 | 4.154 |
+| 2902882/113–112 | 0.380 | 0.379 |
+
+The figure is `figs/fig_f_shortcut_test.png`: the error against wavelength
+with and without the aerosol, and `f` against `f`.
+
+**How independent is the test?** My first version used the fixed RH and
+passed at 1.43 %. I then added the RH of the pixel after reading the
+source, not by fitting to the 16 cycles. Prompt 6 is still the test on
+cycles the code has not seen.
+
+**An error in the earlier `l2gen` work.** `l2gen` writes its aerosol model
+numbers starting at 1 (`aerosol.c`). `l2gen_budget.AER_MODELS` reads them
+as starting at 0, so every model name is one entry too low. With the
+corrected names the transmittances agree with `l2gen`; with the old ones
+they are off by up to 4 %.
+
+- **The names are wrong** in the model table of
+  `atmospheric_corrections_report.md` §9. For 3902641/33 the models are r30f20/r30f30, and for
+  1902605/309 they are r30f00/r30f01, not r50f95/r30f00.
+- **The model-swap switch ran with the wrong models** (`sw_ref_pair` and
+  `sw_swap`). The note in §11 of the report that a cycle's own two models move
+  Rrs(442) by up to 176 × 10⁻⁵ sr⁻¹ comes, at least in part, from this.
+  The report quotes no swap result, so no conclusion rests on it.
+- **Not affected:** the baselines, the budgets, the offsets, `f`, the Lr
+  check and the one-model runs.
+- I changed neither the old modules nor the report.
+
+**The pair list, after your answer to F16.** I reran `f_pairs.py` with the
+pairs with chlorophyll below zero left in. They must still agree within
+25 %. This replaces the numbers of entry 4:
+
+| | pairs | floats | distinct cycles | with chlorophyll < 0 |
+|---|---|---|---|---|
+| real | 99 | 33 | 172 | 8 |
+| control | 41 | 23 | 72 | 2 |
+| together | 140 | 42 | 222 | 10 |
+
+- Seven of the eight new real pairs are from float 3902641.
+- Five of the eight pairs already run are now in the list: 3902641/41–40,
+  16–15 and 44–43, and both of 2902882. Cycle 3902641/33 is in too, but
+  paired with cycle 40, since cycle 32 is at `back` = 46°.
+- Near cycles left after each limit: 472, 420, 287, 178, 99.
+- 50 control pairs were wanted and 41 exist, so all are kept.
+
+**For prompt 3:** all 222 cycles have `aot_865` and `angstrom`. 475 files
+are missing: 217 MET (3 MB each) and 258 PROFILE (53 MB each), about 14 GB.
+At 35 s or more a file and six at a time, that is at least 45 minutes, so
+it should run in the background.
+
+**Questions**
+
+- F19. **The aerosol model names.** Shall I correct
+  `l2gen_budget.AER_MODELS`, rerun the model-swap switch (its L1B files
+  are here), and list the changes for the report? I would do it before the
+  report of prompt 8, as a separate prompt. It does not hold up prompt 3.
+>A.
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -862,3 +1003,29 @@ Q&A/Prep entry 4.
     only 8 can be drawn with the same distribution of days.
   - 55 of the 91 real pairs are in the Mediterranean.
 - **Open:** F15–F18. Prompt 2 can run before they are answered.
+
+### 2026-12-25 (The shortcut passes, prompt 2)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Prep entry 5.
+
+- **Code:** new `papers/bbp/Analysis/py/f_shortcut.py` (`inputs`, `test`).
+  It needs `OS_COLOR`, for the OCSSW tables.
+- **Result:** Lr in Rrs units at 442 nm is within 0.13 % of `l2gen` on all
+  16 cycles (limit 2 %), and within 0.19 % at every gas-free band from 413
+  to 586 nm. `f` of the eight pairs agrees to 0.002 %.
+- **Runs:** one short `l2gen` run (`f_inputs`) of each of the 16 cycles, to
+  check wind, ozone, azimuth and chlorophyll. No download.
+- **Pair list redone** with the pairs with chlorophyll below zero left in
+  (F16): 99 real and 41 control pairs, 222 cycles.
+- **Files:** `f_shortcut_test.csv`, `f_shortcut_report.txt`, `f_pairs.csv`
+  and `f_pairs_report.txt` in `$PAB_DATA_DIR/scrutinize/f_estimates/`;
+  `figs/fig_f_shortcut_test.png` and `figs/fig_f_pairs.png`.
+- **Learned:**
+  - F0, tg_sol and ozone cancel in Lr_Rrs. Only t_sol and t_sen need the
+    aerosol, and `aot_865`, `angstrom` and the RH are enough for them.
+  - `l2gen` numbers its aerosol models from 1. `l2gen_budget.AER_MODELS`
+    takes them from 0, so the model names in the earlier report and the
+    models of its swap switch are wrong. `f` is not affected.
+  - The L2 wavelengths are rounded to 1 nm; the tables use the exact band
+    centres.
+- **Open:** F19. Prompt 3 can run.
