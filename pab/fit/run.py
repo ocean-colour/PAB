@@ -856,7 +856,12 @@ def _gather_fit_input(store, matchup_id: str, config: FitConfig, rank: int = 1):
     # require a *finite* chla (NaN would poison set_aph -> a NaN fit)
     chl = finite_or_none(chla[0]["chla"]) if chla else None
     return {
-        "fit_id": make_fit_id(matchup_id, px["ix"], px["iy"], config.model_pair),
+        # config.version is pab_version unless the config carries its own
+        # stamp (FitConfig.fit_version, e.g. "2.1-blue").
+        "fit_id": make_fit_id(
+            matchup_id, px["ix"], px["iy"], config.model_pair,
+            version=config.version,
+        ),
         "matchup_id": matchup_id,
         "pixel_id": px["pixel_id"],
         "model_pair": config.model_pair,

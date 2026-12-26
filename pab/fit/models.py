@@ -17,7 +17,10 @@ naming it via ``FitConfig.model_pair`` — results stay namespaced by that label
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
+
+from pab.config import pab_version as _pab_version
 
 #: PAB ``model_pair`` label → the ``bing.parameters.standard`` factory name.
 BING_COMBO: dict[str, str] = {
@@ -51,6 +54,11 @@ CEILING_FIELDS: tuple[tuple[str, str, str], ...] = (
 GEOM_OBSERVED = "observed"
 GEOM_NORMALIZED = "normalized"
 GEOMETRY_MODES: tuple[str, ...] = (GEOM_OBSERVED, GEOM_NORMALIZED)
+
+#: What a ``FitConfig.fit_version`` label may be made of. It ends up in the
+#: ``fit_id`` and therefore in a file name (``<fit_id>.npz``), so no path
+#: separator, no whitespace, and it must start with a letter or digit.
+FIT_VERSION_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*")
 
 #: ``log10`` upper bound of BING's standard log-uniform priors (10⁵ m⁻¹) —
 #: what a ``None`` ceiling leaves in place.
@@ -131,6 +139,17 @@ class FitConfig:
             and 2.0.1 fit did. Irrelevant to ``rt_backend='gordon'``, which has
             no geometry input. Stamped as ``fits.geom_mode`` (schema v6); see
             :func:`pab.fit.run.fit_geometry`.
+        fit_version: The version stamp of the fits this configuration makes:
+            the end of the ``fit_id`` (and so the chain NPZ's name) and the
+            ``fits.pab_version`` column. ``None`` (the default) is
+            :data:`pab.config.pab_version` — every release fit. A label is
+            for an **experiment** that must sit beside the release fits
+            without being one of them, e.g. ``"2.1-blue"`` for the fits with
+            ``wave_max = 600`` (``papers/bbp/prompts/bbp_fits_600nm.md``,
+            B11). Use a label with a ``-`` for that: the report's version
+            logic (:func:`pab.metrics.compare.is_variant_version`) then never
+            takes it for a release or a patch. Read it through
+            :attr:`version`, which resolves the ``None``.
 
     The defaults are the **2.1** configuration — the 2.0.1 physics and priors
     at the normalized geometry. :meth:`v2_0_1`, :meth:`v2_0` and :meth:`v1`
@@ -162,6 +181,8 @@ class FitConfig:
     aph_max: float | None = 10.0
     # --- forward-model geometry (2.1) ---
     geometry_mode: str = GEOM_NORMALIZED
+    # --- version stamp; None = pab.config.pab_version (every release fit) ---
+    fit_version: str | None = None
 
     def __post_init__(self):
         if self.geometry_mode not in GEOMETRY_MODES:
@@ -169,6 +190,20 @@ class FitConfig:
                 f"FitConfig.geometry_mode must be one of {GEOMETRY_MODES}, "
                 f"got {self.geometry_mode!r}"
             )
+        if self.fit_version is not None and not (
+            isinstance(self.fit_version, str)
+            and FIT_VERSION_PATTERN.fullmatch(self.fit_version)
+        ):
+            raise ValueError(
+                "FitConfig.fit_version must be None or a label of letters, "
+                f"digits and '._+-', got {self.fit_version!r}"
+            )
+
+    @property
+    def version(self) -> str:
+        """The version these fits are stamped with: :attr:`fit_version`, or
+        :data:`pab.config.pab_version` when that is ``None``."""
+        return _pab_version if self.fit_version is None else self.fit_version
 
     #: The three ceiling fields set to ``None`` — BING's own priors, verbatim.
     _NO_CEILINGS = {"bbp600_max": None, "adg_max": None, "aph_max": None}

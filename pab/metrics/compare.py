@@ -232,6 +232,29 @@ def _bing_versions(store) -> list[str]:
     return sorted({str(r["pab_version"]) for r in rows}, key=_version_key)
 
 
+def is_variant_version(version) -> bool:
+    """``"2.1-blue"`` is a **variant**: an experiment's fits, stamped with a
+    label (``FitConfig.fit_version``) rather than a release number.
+
+    A variant is recognised by the ``-`` in its name. It is never a release
+    and never a patch: the defaults (:func:`newest_bing_version`,
+    :func:`version_family`, so every report gatherer and the figure stage)
+    skip it, and it is reported only when asked for by name. Without this,
+    ``"2.1-blue"`` sorts above ``"2.1"`` and a store holding both would
+    report the experiment as its newest version.
+    """
+    return "-" in str(version)
+
+
+def _release_versions(store) -> list[str]:
+    """The store's BING versions that are not variants, oldest first; every
+    version when the store holds nothing but variants (so a store of
+    experiment fits alone still has a default)."""
+    versions = _bing_versions(store)
+    releases = [v for v in versions if not is_variant_version(v)]
+    return releases or versions
+
+
 def newest_bing_version(store) -> str | None:
     """The newest ``pab_version`` among the store's BING fits, or ``None``.
 
@@ -240,19 +263,24 @@ def newest_bing_version(store) -> str | None:
     the same matchup. Metrics must pick one, and the newest is the one the
     report is about. Since 2.0.1 the newest may be a **patch** version, so the
     report's gatherers resolve the whole :func:`version_family` instead and
-    overlay the patch rows on their base (:func:`overlay_patch`).
+    overlay the patch rows on their base (:func:`overlay_patch`). Variants
+    (:func:`is_variant_version`) are skipped.
     """
-    versions = _bing_versions(store)
+    versions = _release_versions(store)
     return versions[-1] if versions else None
 
 
 def is_patch_version(version) -> bool:
-    """``"2.0.1"`` is a patch version (three components); ``"2.0"`` is not."""
-    return len(str(version).split(".")) > 2
+    """``"2.0.1"`` is a patch version (three components); ``"2.0"`` is not,
+    and neither is a variant such as ``"2.1-blue"`` or ``"2.0.1-test"``."""
+    return not is_variant_version(version) and len(str(version).split(".")) > 2
 
 
 def base_version(version) -> str:
-    """The base ``X.Y`` of a patch ``X.Y.Z``; a two-part version is its own base."""
+    """The base ``X.Y`` of a patch ``X.Y.Z``; a two-part version is its own
+    base, and so is a variant (it supersedes nothing)."""
+    if is_variant_version(version):
+        return str(version)
     parts = str(version).split(".")
     return ".".join(parts[:2]) if len(parts) > 2 else str(version)
 
@@ -284,9 +312,12 @@ def version_family(store, version=None) -> tuple[str | None, list[str]]:
     """
     versions = _bing_versions(store)
     if version is None:
-        if not versions:
+        # the default never lands on a variant ("2.1-blue") while the store
+        # holds a release
+        releases = _release_versions(store)
+        if not releases:
             return None, []
-        version = versions[-1]
+        version = releases[-1]
     version = str(version)
     base = base_version(version)
     patches = [

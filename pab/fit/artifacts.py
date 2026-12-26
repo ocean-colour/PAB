@@ -114,7 +114,9 @@ def persist_fit(
             "chains_path": chains_path,
             "figure_path": figure_path,
             "pkg_versions": json.dumps(package_versions()),
-            "pab_version": pab_version,
+            # the config's own stamp when it has one (FitConfig.fit_version),
+            # so the column always agrees with the end of the fit_id
+            "pab_version": getattr(config, "fit_version", None) or pab_version,
             "created": created,
             # --- schema v5: the RT configuration this fit actually ran ---
             "rt_backend": config.rt_backend,
