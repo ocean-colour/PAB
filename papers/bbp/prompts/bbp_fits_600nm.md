@@ -400,11 +400,37 @@ advance" of Context. New analysis modules go in
      `nautilus/v21_fit_job.yaml`. Keep its safeguards: the sha checks
      of the selection and of the database, the database on local disk
      with a checkpoint to `/data/blue_fits/` every 2 minutes, the
-     resume that skips finished fits, and the log. `PAB_DATA_DIR` must
-     point at `/data/blue_fits`, with the replay from
-     `/data/v2/fit_chains`. The job must refuse to start if its
-     database path is under `/data/v2/`.
-   - **Estimate** the wall time from the slice, for 50 workers.
+     resume that skips finished fits, and the log. The replay is from
+     `/data/v2/fit_chains`. Mount `/data/v2` read-only, as in
+     `nautilus/blue_slice_job.yaml`. The job must refuse to start if
+     its database path is under `/data/v2/`.
+   - **No overlapping checkpoints.** Take the lock (`flock`) of
+     `blue_slice_job.yaml`, not the backup loop of `v21_fit_job.yaml`:
+     the slice hung there (Q&A/Blue fits entry 3). The lock has not been
+     run yet, so test it on `profx` with a slow copy.
+   - **Chain files on the local disk first.** `PAB_DATA_DIR` points at a
+     folder on `/scratch`, so a slow CephFS does not hold up the fits.
+     Each checkpoint takes a snapshot of the database, then copies the
+     new chain files to `/data/blue_fits/fit_chains/`, then the snapshot
+     to `/data/blue_fits/pab.db`. In that order, a fit in the PVC
+     database always has its chain file there, and a resume loses
+     nothing. The 2,730 files take about 3 GB: size `/scratch` for that
+     and for the database copies.
+   - **Write test at the start:** write 100 MB to `/data/blue_fits/`,
+     log the speed and delete the file. Below 1 MB/s, stop with a
+     message. The slice saw about 0.07 MB/s.
+   - **Time per fit:** measure it inside the worker (`_fit_only` in
+     `pab/fit/run.py`) and write it to the log. The `created` stamps
+     give the time of the write, not of the fit. Add a test and run the
+     suite. This changes `pab/`, so stop for my commit, then build and
+     push `pab:2.1.0-blue2` with `LATEST=0`. Say which package versions
+     differ from `pab:2.1.0-blue`.
+   - **Check the job** with a few matchups of the slice before the full
+     run, in a folder of its own on the PVC: the lock, the order of the
+     copies, a resume after a deleted pod, and the time per fit.
+     Show me its yaml first.
+   - **Estimate** the wall time for 50 workers from that check. The slice
+     gave no time per fit; the v2.1 run took 244 s.
    - **Show me the yaml and wait** for my go-ahead. Then apply it.
    - **Tell me** the commands to follow the log, to count the finished
      fits, and to stop the job.
@@ -1289,3 +1315,13 @@ Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 3.
   checkpoints on a slow CephFS). The database was copied from the pod
   with its sha checked, and the job deleted. The yaml has a lock now;
   that version has not been run.
+
+### 2026-12-25 (Blue fits prompt 4 revised after the slice)
+
+Model: Opus 5.6, on `profx`. Nothing was run.
+
+- **Added to prompt 4:** a lock on the checkpoints, chain files on the
+  local disk first, a write test of CephFS, the fit time measured in the
+  worker, and a short check of the job before the full run.
+- **Consequence:** the fit time needs a change in `pab/`, so prompt 4
+  now stops for a commit and builds a new image, `pab:2.1.0-blue2`.
