@@ -1145,6 +1145,45 @@ downloaded after the pilot.
 
 **Questions:** none. Prompt 5 can run.
 
+#### 8. Prompt 5: the full run is started (2026-12-25)
+
+**`f_batch.py run` is at work on `profx`, PID 965156,** started at 20:02
+PT. It does the 35 pairs (66 cycles) left after the pilot.
+
+- **Disk:** the folder held 67 GB at the start and the volume has 7.3 TB
+  free. At 0.30 GB per cycle (pilot) it ends near 90 GB, plus 10–20 GB of
+  L1B files on the way. The limit is 150 GB, and the driver enforces it.
+- **It should survive a logout.** The process has its own session, no
+  terminal, and PID 1 as its parent. I saw it alive from a separate shell,
+  and `profx` is set not to kill the processes of a user who logs out
+  (`KillUserProcesses` is false). A reboot would stop it.
+- **First cycles:** the first four baselines equal the NASA L2 at every
+  band.
+- **It should finish near 21:00 PT on 2026-12-25,** from the pilot's 2.9
+  minutes per cycle with four at once. Slow downloads would delay it.
+
+**Commands.** In a login shell on `profx`, first:
+
+    cd /mnt/tank/Oceanography/python/PAB/papers/bbp/Analysis/py
+    PY=/home/xavier/miniconda3/envs/ocean14/bin/python
+    D=$PAB_DATA_DIR/scrutinize/f_estimates
+
+| to | command |
+|---|---|
+| see a summary | `$PY -W ignore f_batch.py status` |
+| follow the log | `tail -f $D/f_batch.log` |
+| stop it | `$PY -W ignore f_batch.py stop` |
+| restart it | `nohup setsid $PY -W ignore f_batch.py run >> $D/f_batch.log 2>&1 < /dev/null &` |
+
+- **When it is done** the log ends with "finished after … min" and the
+  summary, and `status` says "not running". All is well if it shows 40 of
+  40 pairs complete and no failed steps.
+- **If steps failed,** use the restart command: it skips what is done and
+  tries the failed ones again. The output of each step is in
+  `$D/f_batch_logs/`.
+
+**Questions:** none. Run prompt 6 when it has finished.
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -1294,3 +1333,14 @@ Model: Opus 5.6. Run on `profx`. Details are in Q&A/Prep entry 7.
   - The fraction removed by the Lr check is not useful where the offset is
     near zero.
 - **Open:** nothing. The full run is prompt 5.
+
+### 2026-12-25 (The full l2gen run started, prompt 5)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Prep entry 8.
+
+- **Started** `f_batch.py run` at 20:02 PT, PID 965156, detached, for the
+  66 cycles left. The log is `f_estimates/f_batch.log`.
+- **Checked:** the disk, the OCSSW version, that the process is free of my
+  shell, and the first four baselines (equal to the NASA L2).
+- **Expected end:** near 21:00 PT.
+- **Open:** the result of the run. Prompt 6 collects it.

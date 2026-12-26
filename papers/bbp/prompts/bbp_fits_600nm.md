@@ -1010,10 +1010,10 @@ them.
 - `papers/bbp/figs/fig_blue_pilot.png` (new).
 - `papers/bbp/prompts/bbp_fits_600nm.md`.
 
-#### 3. Nautilus prepared; the slice waits for your go-ahead (prompt 3) (2026-12-25)
+#### 3. Nautilus prepared, and the slice of 50 (prompt 3) (2026-12-25)
 
-Run on `profx`. Model: Opus 5.6. The slice has **not** been run: the
-prompt asks me to show you the yaml first.
+Run on `profx`. Model: Opus 5.6. You saw the yaml and gave the go-ahead
+before the slice was started.
 
 **The tree**
 
@@ -1079,17 +1079,72 @@ server in a dry run)
   The CPU per worker is that of the v2.1 job. The load on the node
   is lower, so the estimate for 50 workers could be optimistic.
 
-**Before the comparison with the laptop:** the laptop's pilot store is
-not on `profx`. I can compare with the table of entry 2, which gives R
-and β to two decimals. For a comparison of the posteriors, copy
-`blue_table_pilot.csv` from the laptop's
-`$PAB_DATA_DIR/scrutinize/blue_fits/` to the same folder here.
+**The slice: all 50 fits were written, none failed.** Each used the 76
+bands at 400–588 nm and replayed its v2.0 spectrum.
+
+**The 16 pilot cycles agree with the laptop.** The laptop's store is not
+on `profx`, so I compared with the table of entry 2 (two decimals).
+
+| | mean difference | rms | largest |
+|---|---|---|---|
+| bbp(700), relative | +0.2 % | 1.7 % | 4.2 % (2902882/112) |
+| bbp(700), in posterior half-widths | +0.02 | 0.16 | 0.37 (the same) |
+| β, in posterior half-widths | 0.00 | 0.13 | 0.27 (the same) |
+
+- Both signs occur (bbp: 9 of 16 up), so there is no bias.
+- Entry 1 put the run-to-run noise at 0.1–0.2 half-widths. The rms
+  fits that. One cycle, 2902882/112, is at 0.37.
+
+**Memory:** 13.1 GB at the peak, for 25 workers.
+
+**The seconds per fit could not be measured.**
+
+- The `created` stamp is set when the parent process writes the fit,
+  after it has written the chain file to CephFS. The first writes stalled:
+  the first three stamps are at 04:11:21, 04:13:15 and 04:17:53. The
+  other 47 follow about 2 s apart, one after the other.
+- So the stamps give the speed of the disk, not of the fit. The run took
+  13.0 min for 50 fits, of which 4.6 min were before the first result.
+- For prompt 4 the best number is still the 244 s of the v2.1 run: 3.7 h
+  for 2,730 fits with 50 workers. At 2 s per write the writing alone
+  takes 1.5 h, in parallel with the fits. Stalls would add to it.
+
+**The job hung after the fits, and I deleted it.**
+
+- **The cause is in my yaml, and a slow disk.** I stopped the checkpoint
+  loop without waiting for a checkpoint in progress. That one and the
+  final one then wrote the same `pab.db.tmp`. CephFS took about 75 MB in
+  the 18 minutes since the first checkpoint began, so no checkpoint was
+  ever completed.
+- **No fit was lost.** I copied the database from the pod's local disk to
+  `$PAB_DATA_DIR/scrutinize/blue_fits/slice/` on `profx`: integrity ok,
+  50 blue fits, sha256 `a8564223…0fac` on both sides. The 50 chain files
+  are there too, and on the PVC.
+- **On the PVC** `/data/blue_fits/slice/` has the chains and the log, and
+  a broken `pab.db.tmp`. It has no `pab.db`.
+- **Fixed in the yaml, not re-run:** a lock, so that two checkpoints
+  cannot overlap. `v21_fit_job.yaml` has the same weakness, so prompt 4
+  must not copy it.
+
+**Nothing under `/data/v2/` changed:** `pab.db` has the same size, time
+and sha256, and `fit_chains` the same 31,942 files and folder time. The
+staged `/data/blue_fits/pab.db` still has its sha, and its `fit_chains/`
+is empty. I checked this by hand after the last fit, since the job did
+not reach its own check.
+
+**For prompt 4 I suggest**
+
+- the lock on the checkpoints;
+- chain files written to the local disk and copied to the PVC by a
+  separate process, so that a slow CephFS does not hold up the fits;
+- a write test of CephFS at the start, with the speed in the log;
+- the fit time measured in the worker and written to the log.
 
 **Files changed**
 
 - `nautilus/build_image.sh`: the `LATEST` switch.
 - `nautilus/blue_stage_pod.yaml` (new): the staging pod.
-- `nautilus/blue_slice_job.yaml` (new).
+- `nautilus/blue_slice_job.yaml` (new; the lock was added after the run).
 - `papers/bbp/Analysis/py/blue_selection.py` (new).
 - `papers/bbp/prompts/bbp_fits_600nm.md`.
 
@@ -1219,3 +1274,18 @@ Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 3.
   a rebuild also changes jax and numpy.
 - **Learned:** `kubectl cp` of the 300 MB database ran at 55 kB/s.
   Compressed and in 16 parallel pieces it took 2 s.
+
+### 2026-12-25 (Slice of 50 blue fits on Nautilus, Blue fits prompt 3, second part)
+
+Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 3.
+
+- **Done:** 50 of 50 blue fits, none failed. Memory peak 13.1 GB with 25
+  workers. `/data/v2/` is unchanged.
+- **Found:** the 16 pilot cycles agree with the laptop: bbp(700) within
+  0.16 posterior half-widths (rms) and no bias.
+- **Not measured:** the seconds per fit. The `created` stamps follow the
+  writes to CephFS, which stalled.
+- **Problem:** the job hung in its final database sync (two overlapping
+  checkpoints on a slow CephFS). The database was copied from the pod
+  with its sha checked, and the job deleted. The yaml has a lock now;
+  that version has not been run.

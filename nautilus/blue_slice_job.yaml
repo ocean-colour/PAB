@@ -19,6 +19,9 @@
 # run. Copy to emptyDir, run there, checkpoint back every 2 min by local
 # sqlite3.backup() + plain file copy. Never sqlite3.backup() onto CephFS.
 #
+# RUN 2026-12-25: see Q&A/Blue fits entry 3 of the prompt doc. The run was made without
+# the flock in bkup() (added afterwards, not re-run) and hung in the final sync.
+#
 # Usage (after JXP confirms):
 #   kubectl -n sea-meets-the-stars delete job pab-blue-slice --ignore-not-found
 #   kubectl apply -f nautilus/blue_slice_job.yaml
@@ -58,7 +61,9 @@ spec:
             LOG=$OUT/slice.log
             LOCAL=/scratch/pab.db
             log() { echo "=== $1 $(date -Is) ===" | tee -a $LOG; }
-            bkup() { python -c "import sqlite3,os,shutil; s=sqlite3.connect('$LOCAL'); d=sqlite3.connect('/scratch/pab.bak'); s.backup(d); d.close(); s.close(); shutil.copy('/scratch/pab.bak','$OUT/pab.db.tmp'); os.replace('$OUT/pab.db.tmp','$OUT/pab.db')"; }
+            # flock: a checkpoint still running when the loop is killed must finish
+            # before the final one starts (they share pab.bak and pab.db.tmp).
+            bkup() { flock /scratch/bkup.lock python -c "import sqlite3,os,shutil; s=sqlite3.connect('$LOCAL'); d=sqlite3.connect('/scratch/pab.bak'); s.backup(d); d.close(); s.close(); shutil.copy('/scratch/pab.bak','$OUT/pab.db.tmp'); os.replace('$OUT/pab.db.tmp','$OUT/pab.db')"; }
             counts() { python -c "import sqlite3; c=sqlite3.connect('$LOCAL'); print('fits by (algorithm, version, wave_max):', c.execute('SELECT algorithm, pab_version, wave_max, COUNT(*) FROM fits GROUP BY 1,2,3').fetchall())" 2>&1 | tee -a $LOG; }
             v2state() { stat -c '%s %y %n' /data/v2/pab.db /data/v2/fit_chains | tee -a $LOG; sha256sum /data/v2/pab.db | tee -a $LOG; echo "v2 chain files: $(ls /data/v2/fit_chains | wc -l)" | tee -a $LOG; }
 
