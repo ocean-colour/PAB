@@ -29,6 +29,11 @@ section below. Please read the answers and then make modifications to the
 `make_paper_figures.py` script. 
 Use Opus 5.5.  Log your work.
 
+### PACE vs. Argo -- bbp700 scatter plot
+
+1. The figure `fig_bbp_h2h_dots.png` in `PAB/papers/bbp/talks/AWOC2026` 
+provides an excellent summary of the results.  We will include a figure
+like this in the paper.  Please generate a new module named `py/plot_bbp_h2h_dots.py`
 
 ## Q&A
 
