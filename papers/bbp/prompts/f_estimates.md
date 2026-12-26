@@ -311,7 +311,7 @@ start with `f_`. Caches go under `$PAB_DATA_DIR/scrutinize/f_estimates/`.
    - **Stop** and ask me whether to keep all pairs or a random draw
      (F7).
 
-   Use Opus 5.5. Log your work
+   Use Opus 5.6. Log your work
 
 2. The shortcut: Lr in Rrs units without an L1B file (F9, F13).
 
@@ -345,7 +345,7 @@ start with `f_`. Caches go under `$PAB_DATA_DIR/scrutinize/f_estimates/`.
      fix is in sight.
    - **Stop** and report. Do not go on to prompt 3.
 
-   Use Opus 5.5. Log your work
+   Use Opus 5.6. Log your work
 
 3. The table of `f` from the shortcut, for every pair and control pair
    I kept after prompt 1. **Skip this prompt if the shortcut failed.**
@@ -373,7 +373,7 @@ start with `f_`. Caches go under `$PAB_DATA_DIR/scrutinize/f_estimates/`.
      the real and for the control pairs; and `f_442` against `f_fit`.
    - Make no figures of `f` against other quantities yet (prompt 7).
 
-   Use Opus 5.5. Log your work
+   Use Opus 5.6. Log your work
 
 4. The `l2gen` driver and a pilot of five pairs (F4, F5).
 
@@ -402,7 +402,7 @@ start with `f_`. Caches go under `$PAB_DATA_DIR/scrutinize/f_estimates/`.
      and anything that had to change.
    - **Stop** and report. Do not start the full run.
 
-   Use Opus 5.5. Log your work
+   Use Opus 5.6. Log your work
 
 5. The full `l2gen` run, in the background.
 
@@ -418,7 +418,7 @@ start with `f_`. Caches go under `$PAB_DATA_DIR/scrutinize/f_estimates/`.
      restart it. Give an estimate of when it will finish.
    - **Stop.** I will log off, and run prompt 6 when it has finished.
 
-   Use Opus 5.5. Log your work
+   Use Opus 5.6. Log your work
 
 6. Collect the `l2gen` results.
 
@@ -440,7 +440,7 @@ start with `f_`. Caches go under `$PAB_DATA_DIR/scrutinize/f_estimates/`.
      (fractions of 0.8–1.2, as for the 3902641 pairs), how many it
      over-corrects in the red, and how many have no offset to check.
 
-   Use Opus 5.5. Log your work
+   Use Opus 5.6. Log your work
 
 7. What does `f` look like, and what does it follow? (Goals 1–3, F6, F8)
 
@@ -465,7 +465,7 @@ start with `f_`. Caches go under `$PAB_DATA_DIR/scrutinize/f_estimates/`.
      of `f` within a float with the spread between floats.
    - **Say** which of the three goals are answered, and how firmly.
 
-   Use Opus 5.5. Log your work
+   Use Opus 5.6. Log your work
 
 8. Write the report, `papers/bbp/Analysis/f_estimates_report.md` (F10).
 
@@ -482,7 +482,7 @@ start with `f_`. Caches go under `$PAB_DATA_DIR/scrutinize/f_estimates/`.
      `atmospheric_corrections_report.md`. Do not edit that report; list
      the changes for me.
 
-   Use Opus 5.5. Log your work
+   Use Fable. Log your work
 
 9. Optional, and a draft to be revised after prompt 8: `f` of single
    cycles against a reference Rrs (F1 b).
@@ -497,7 +497,7 @@ start with `f_`. Caches go under `$PAB_DATA_DIR/scrutinize/f_estimates/`.
    - **Say** which cycle of a pair carries the offset, where the
      reference allows it.
 
-   Use Opus 5.5. Log your work
+   Use Fable. Log your work
 
 ### Deferred
 
