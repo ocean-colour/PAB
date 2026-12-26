@@ -1,0 +1,17 @@
+# pab:2.1.0-blue2 = pab:2.1.0-blue + a newer PAB, and nothing else.
+#
+# A full rebuild (build_image.sh) installs the unpinned third-party packages
+# again and copies the working trees of bing, ocpy and retrieve-or-bust as they
+# are. Starting from the image that the slice validated keeps all of them
+# exactly as they were (retrieve-or-bust at 205a5e4).
+#
+# Build with nautilus/build_blue2.sh.
+FROM gitlab-registry.nrp-nautilus.io/profx/pab:2.1.0-blue
+ARG PAB_GIT_SHAS
+ENV PAB_GIT_SHAS=${PAB_GIT_SHAS}
+LABEL org.opencontainers.image.revision="${PAB_GIT_SHAS}"
+RUN rm -rf /opt/src/PAB
+COPY PAB/ /opt/src/PAB/
+RUN pip install --no-deps --force-reinstall /opt/src/PAB \
+ && python -c "import inspect, pab.fit.run as r; from pab.config import package_versions as v; assert 'fit_seconds' in inspect.getsource(r._fit_only); assert v()['pab'] == '2.1.0'; print('BLUE2 OK', v()['git_sha'])" \
+ && test -f /opt/src/PAB/nautilus/blue_fit_run.sh && test -f /opt/src/PAB/nautilus/blue_checkpoint.py

@@ -893,13 +893,14 @@ def power_law(wave: np.ndarray, y: np.ndarray, sig: np.ndarray, mask: np.ndarray
     """Power-law index of ``y`` ∝ λ^n over ``mask``, two ways.
 
     * ``loglog``: unweighted least squares of log y on log λ, positive
-      values only (``n_neg`` bands dropped).
+      values only (``n_neg`` bands dropped); NaN with fewer than two.
     * ``weighted``: ``curve_fit`` of A (λ/500)^n in linear space with errors
       ``sig`` (absolute), keeping negative values.
     """
     m = mask & np.isfinite(y)
     pos = m & (y > 0)
-    n_ll = np.polyfit(np.log(wave[pos]), np.log(y[pos]), 1)[0]
+    # no slope if (nearly) every band is negative
+    n_ll = np.polyfit(np.log(wave[pos]), np.log(y[pos]), 1)[0] if pos.sum() > 1 else np.nan
     p, cov = curve_fit(lambda w, a, n: a * (w / 500.0) ** n, wave[m], y[m],
                        p0=[np.median(y[m]), -4.0], sigma=sig[m], absolute_sigma=True)
     return {"loglog": float(n_ll), "weighted": float(p[1]),

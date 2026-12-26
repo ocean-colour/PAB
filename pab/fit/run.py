@@ -17,6 +17,7 @@ from __future__ import annotations
 import contextlib
 import logging
 import os
+import time
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -440,6 +441,12 @@ class FitSpectrumResult:
     #: :func:`chain_start_report` — where step 0 of the chain sat relative to
     #: the prior ceilings (2.0.1). Empty for a result built without one.
     chain_start: dict[str, Any] = field(default_factory=dict)
+    #: Wall time of the fit, measured where it ran (:func:`_fit_only`): no
+    #: queueing and no writing. NaN when the result was built another way.
+    fit_seconds: float = float("nan")
+    #: How many fits that process had made, this one included. The first one
+    #: carries the JAX compilation.
+    worker_fit_no: int = 0
 
 
 def extract_quantities(models, chains, rt_dict, *, config: FitConfig):
@@ -889,13 +896,26 @@ def _geometry_or_none(inp, config: FitConfig):
     return fit_geometry(config, inp["theta_s"], inp["theta_v"], inp["dphi"])
 
 
+#: Fits made by this process so far (each worker has its own copy).
+_N_FITS_HERE = 0
+
+
 def _fit_only(wave, Rrs, Rrs_unc, chl, config: FitConfig, geom=None):
     """Pure per-spectrum compute (no DB, no I/O) — the unit dispatched to workers.
 
     Module-level and picklable so it can run in a :class:`ProcessPoolExecutor`;
     ``ObsGeometry`` is a plain dataclass, so it pickles to the worker too.
+
+    The wall time is measured here, inside the worker. ``fits.created`` is the
+    time of the *write* in the parent, so it cannot give the time of a fit.
     """
-    return fit_spectrum(wave, Rrs, Rrs_unc, Chl=chl, geom=geom, config=config)
+    global _N_FITS_HERE
+    t0 = time.perf_counter()
+    result = fit_spectrum(wave, Rrs, Rrs_unc, Chl=chl, geom=geom, config=config)
+    _N_FITS_HERE += 1
+    result.fit_seconds = time.perf_counter() - t0
+    result.worker_fit_no = _N_FITS_HERE
+    return result
 
 
 #: ``fits.rrs_source`` of a spectrum read from the granule (the production path).
@@ -1163,7 +1183,12 @@ def _build_fits_parallel(
     """
     import multiprocessing as mp
     from collections import defaultdict
-    from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
+    from concurrent.futures import (
+        FIRST_COMPLETED,
+        ProcessPoolExecutor,
+        as_completed,
+        wait,
+    )
 
     from pab.pace import extract as _extract
     from pab.parallel import PROGRESS_EVERY, mem_breakdown
@@ -1193,14 +1218,24 @@ def _build_fits_parallel(
     t_first: float | None = None
     done_count = 0
     elapsed: list[float] = []
+    in_worker: list[float] = []  # without each worker's first fit (JAX compile)
 
     def _collect(fut):
         nonlocal done_count, t_first
         inp = fut_inp.pop(fut)
         t_sub = fut_submitted.pop(fut, None)
         try:
-            _persist_result(store, inp, fut.result(), config, created)
+            result = fut.result()
+            t_write = _time.monotonic()
+            _persist_result(store, inp, result, config, created)
             written.append(inp["fit_id"])
+            if result.worker_fit_no > 1:
+                in_worker.append(result.fit_seconds)
+            _log.info(
+                "fit time: %.1f s in the worker (its fit no. %d), %.1f s to write: %s",
+                result.fit_seconds, result.worker_fit_no,
+                _time.monotonic() - t_write, inp["fit_id"],
+            )
         except Exception:  # noqa: BLE001
             _log.exception("fit failed for %s (worker/persist)", inp["fit_id"])
             failed.append(inp["fit_id"])
@@ -1221,9 +1256,12 @@ def _build_fits_parallel(
             rate = (now - t_first) / max(done_count - 1, 1)
             _log.info(
                 "fit progress: %d/%d (%d written, %d failed) "
-                "median %.0f s/fit, %.1f s/fit wall since first result [%s]",
+                "median %.0f s/fit, %.1f s/fit wall since first result, "
+                "median %.1f s in the worker without the compile [%s]",
                 done_count, len(inputs), len(written), len(failed),
-                med, rate, mem_breakdown(),
+                med, rate,
+                float(np.median(in_worker)) if in_worker else float("nan"),
+                mem_breakdown(),
             )
 
     with ProcessPoolExecutor(
@@ -1285,5 +1323,7 @@ def _build_fits_parallel(
                     pending -= done
                     for f in done:
                         _collect(f)
-        for f in list(pending):
+        # As they finish: in any other order one unfinished fit holds back the
+        # writing of the finished ones (up to 2 x jobs), and a stop loses them.
+        for f in as_completed(list(pending)):
             _collect(f)

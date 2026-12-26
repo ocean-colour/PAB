@@ -1,0 +1,63 @@
+# Blue fits: a CHECK of the job on the 50 matchups of the slice
+# (papers/bbp/prompts/bbp_fits_600nm.md, Blue fits prompt 4).
+#
+# The v2.1 fit with the spectrum cut at 600 nm, stamped 2.1-blue. The work is
+# done by nautilus/blue_fit_run.sh, read from the image: the checks before the
+# first fit, the fits on the local disk, a checkpoint to the PVC every 2 min
+# (chain files first, then the database, under a lock), and the closing gates.
+#
+# READS   /data/v2 (mounted READ-ONLY), /data/blue_fits/blue_slice_50.csv
+#         /data/blue_fits/pab.db (the staged copy of the v2 database)
+# WRITES  /data/blue_fits/check/  (pab.db, fit_chains/, blue_fit.log)
+#
+# 25 workers for 50 fits: two rounds, so half of the fits are free of the JAX
+# compilation and give the time per fit. Once the first checkpoint with fits is
+# made, delete the pod by hand: the job must start another and resume.
+# /data/blue_fits/pab.db and fit_chains/ are not touched.
+#
+# Usage (after JXP confirms):
+#   kubectl apply -f nautilus/blue_check_job.yaml
+#   kubectl -n sea-meets-the-stars logs -f job/pab-blue-check
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: pab-blue-check
+  namespace: sea-meets-the-stars
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 7200   # 2 h against ~20 min
+  podFailurePolicy:
+    rules:
+    - action: FailJob            # exit 2: refused before any fit; do not retry
+      onExitCodes: {operator: In, values: [2]}
+    - action: Ignore             # preemption or eviction: retry, not counted
+      onPodConditions: [{type: DisruptionTarget}]
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: pab
+        image: gitlab-registry.nrp-nautilus.io/profx/pab:2.1.0-blue2
+        imagePullPolicy: Always
+        env:
+        - {name: HOME, value: /root}
+        - {name: NODE_NAME, valueFrom: {fieldRef: {fieldPath: spec.nodeName}}}
+        - {name: OUT, value: /data/blue_fits/check}
+        - {name: SEL, value: /data/blue_fits/blue_slice_50.csv}
+        - {name: SEL_SHA, value: 091d579d8ca50106b933a5d5a134c3649ce274c16ef0587940dfe0d9cc4cbb02}
+        - {name: N_SEL, value: "50"}
+        - {name: DB_SHA, value: d0c286bf992ebba35ad961afda2b8c62436a176b3448d50c39553899349c8cc5}
+        - {name: JOBS, value: "25"}
+        - {name: PYTHONWARNINGS, value: "ignore"}  # robust emits a DomainWarning per forward call
+        - {name: MALLOC_ARENA_MAX, value: "2"}
+        command: ["/bin/bash", "/opt/src/PAB/nautilus/blue_fit_run.sh"]
+        resources:
+          requests: {cpu: "25", memory: "50Gi", ephemeral-storage: "20Gi"}
+          limits: {cpu: "25", memory: "50Gi", ephemeral-storage: "40Gi"}
+        volumeMounts:
+        - {name: data, mountPath: /data}
+        - {name: data, mountPath: /data/v2, subPath: v2, readOnly: true}
+        - {name: scratch, mountPath: /scratch}
+      volumes:
+      - {name: data, persistentVolumeClaim: {claimName: pab-data}}
+      - {name: scratch, emptyDir: {sizeLimit: 15Gi}}

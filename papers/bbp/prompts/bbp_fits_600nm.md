@@ -1126,10 +1126,14 @@ on `profx`, so I compared with the table of entry 2 (two decimals).
 **The seconds per fit could not be measured.**
 
 - The `created` stamp is set when the parent process writes the fit,
-  after it has written the chain file to CephFS. The first writes stalled:
-  the first three stamps are at 04:11:21, 04:13:15 and 04:17:53. The
-  other 47 follow about 2 s apart, one after the other.
-- So the stamps give the speed of the disk, not of the fit. The run took
+  after it has written the chain file to CephFS. The first three stamps
+  are at 04:11:21, 04:13:15 and 04:17:53. The other 47 follow about 2 s
+  apart, one after the other.
+- *Corrected in prompt 4:* I first blamed the long gaps on stalled
+  writes. The code explains them better: `build_fits` collected the last
+  2 × `jobs` fits in an arbitrary order, so one unfinished fit held back
+  the writing of the finished ones. The 2 s per write are the disk.
+- So the stamps do not give the time of a fit. The run took
   13.0 min for 50 fits, of which 4.6 min were before the first result.
 - For prompt 4 the best number is still the 244 s of the v2.1 run: 3.7 h
   for 2,730 fits with 50 workers. At 2 s per write the writing alone
@@ -1173,6 +1177,71 @@ not reach its own check.
 - `nautilus/blue_slice_job.yaml` (new; the lock was added after the run).
 - `papers/bbp/Analysis/py/blue_selection.py` (new).
 - `papers/bbp/prompts/bbp_fits_600nm.md`.
+
+#### 4. The job for the Matchup Sample is ready to build (prompt 4) (2026-12-25)
+
+Run on `profx`. Model: Opus 5.6. **Stopped for your commit.** No image
+was pushed and nothing was started on Nautilus.
+
+**The time per fit** (`pab/fit/run.py`)
+
+- It is measured in the worker and logged once per fit, with the time of
+  the write beside it: `fit time: 161.2 s in the worker (its fit no. 1),
+  0.1 s to write`. The first fit of a worker includes the JAX compilation.
+- **One more change:** finished fits are now written as they finish. Before,
+  one unfinished fit could hold back up to 2 × `jobs` finished ones, and a
+  stop would have lost them (see the correction in entry 3).
+- The fit itself and the stored values do not change.
+
+**The job**
+
+- **`nautilus/blue_fit_run.sh`** does the work. Both yamls run it from the
+  image: `blue_check_job.yaml` (the check, 50 matchups of the slice, 25
+  workers) and `blue_fit_job.yaml` (2,730 matchups, 50 workers).
+- **It refuses to start** if a path of its own is under `/data/v2`, if
+  `/data/v2` is writable, on a wrong sha of the selection or the
+  database, if a replay file is missing, if a fit of the starting
+  database has no chain file, or if the write test is below 1 MB/s. A
+  refusal ends the job; a later failure or a preemption is retried.
+- **`nautilus/blue_checkpoint.py`** makes the checkpoint under a lock:
+  snapshot, then the chain files, then the database. It skips the 300 MB
+  copy when no fit was added.
+- **The check uses all 50 matchups of the slice,** not a few. Two rounds
+  on 25 workers give 25 fits without the compilation. With fewer there
+  would be no useful time per fit.
+
+**Tested on `profx`**
+
+- **The suite passes:** 602 passed, 1 skipped, with 7 new tests. One
+  starts a second checkpoint during a slow one: it waits, and the
+  database is complete.
+- **The real script in the image `:2.1.0-blue`,** with the new code mounted
+  in, on 8 matchups with 4 workers. I killed it after the checkpoint of
+  the first 4 fits. The second start found the 4 fits, made the other 4,
+  and passed all its gates. v2 was mounted read-only and is unchanged.
+- **Not tested here:** CephFS, and the time per fit after the compilation
+  (each worker made one fit).
+
+**The image `pab:2.1.0-blue2`**
+
+- **It is built on top of `:2.1.0-blue`,** with only PAB replaced
+  (`nautilus/build_blue2.sh`), not with `build_image.sh`. The reason:
+  retrieve-or-bust has moved from `205a5e4` to `90efa0f` and has
+  uncommitted changes in `robust/rt`. `build_image.sh` copies the working
+  tree, so it would have put those in.
+- **No package version differs** from `:2.1.0-blue` (checked on a local
+  test build). `:latest` is not touched.
+- The script refuses to build with uncommitted changes in `pab/` or
+  `nautilus/`.
+
+**Files for you to commit**
+
+- `pab/fit/run.py`
+- `pab/tests/test_fit_worker_time.py`, `pab/tests/test_blue_checkpoint.py` (new)
+- `nautilus/blue_fit_run.sh`, `nautilus/blue_checkpoint.py` (new)
+- `nautilus/blue_check_job.yaml`, `nautilus/blue_fit_job.yaml` (new)
+- `nautilus/Dockerfile.blue2`, `nautilus/build_blue2.sh` (new)
+- `papers/bbp/prompts/bbp_fits_600nm.md`
 
 ## Logs
 
@@ -1325,3 +1394,21 @@ Model: Opus 5.6, on `profx`. Nothing was run.
   worker, and a short check of the job before the full run.
 - **Consequence:** the fit time needs a change in `pab/`, so prompt 4
   now stops for a commit and builds a new image, `pab:2.1.0-blue2`.
+
+### 2026-12-25 (The job for the Matchup Sample, Blue fits prompt 4, first part)
+
+Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 4.
+
+- **Done:** the time per fit is measured in the worker, and finished fits
+  are written as they finish. Suite: 602 passed, 1 skipped.
+- **Done:** the job script, the checkpoint with a lock, the yamls of the
+  check and of the full run, and a build script for `pab:2.1.0-blue2`.
+- **Tested:** the script in the image on `profx`, killed after 4 of 8 fits
+  and resumed.
+- **Learned:** the odd `created` stamps of the slice came mostly from the
+  order in which `build_fits` collected the fits, not from a stalled disk.
+  Entry 3 is corrected.
+- **Learned:** `build_image.sh` copies the working trees, uncommitted
+  changes included. retrieve-or-bust has some now.
+- **Not done:** the image, the check on Nautilus and the full run. They
+  wait for the user's commit.
