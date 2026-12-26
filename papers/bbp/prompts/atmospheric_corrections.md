@@ -697,6 +697,17 @@ again needs f ≈ 4 % of Lr at 442 nm elsewhere.
 
    Use Fable. Log your work
 
+### Next steps
+
+17. I wish to pursue two additonal lines of investigation: (i) expanding the number of `f` estimates; and (ii) deriving `bbp` with fits that ignore the data at wavelengths longer than 600nm.  This 2nd point is because I am increasingly suspicious that the redder data often has a systematic error that leads to too high of values and we note that it is derived from a separate channel of the OCI instrument.  Please generate two new prompt docs to pursue these lines of investigation.  Call them: `f_estimates.md` and `bbp_fits_600nm.md` and put them in the `papers/bbp/prompts` folder.  In each doc, please include the following:
+    - Context
+    - References to the reports in this folder
+    - An initial set of Q&A that will assist in generating the prompts
+
+    Note that I may perform the analysis on my workstation and/or Nautilus, depending on the amount of data and compute needed.
+    Use Fable for this task.
+    Log your work.
+
 ### Deferred
 
 Carried over from `additive_offset.md`. No prompts yet.
@@ -3382,6 +3393,44 @@ no fixed-aerosol run is possible for OCI.
   calculation near backscatter. Which should become the next prompt?
 >A.
 
+### Next steps
+
+#### 1. Two new prompt docs (prompt 17) (2026-12-25)
+
+**Done:** two prompt docs in `papers/bbp/prompts/`. Nothing was run
+beyond counts from the cached matchup table.
+
+| doc | line of investigation | questions for you |
+|---|---|---|
+| `f_estimates.md` | `f` for many more pairs, and what it depends on | F1–F10 in its Q&A/Prep |
+| `bbp_fits_600nm.md` | bbp from BING fits that ignore Rrs beyond 600 nm | B1–B9 in its Q&A/Prep |
+
+Each holds Goals, Context with the three reports, Code, the Matchup
+Sample, a Prep prompt for you to run after answering, a draft plan and a
+Logs section.
+
+**Points you may want to know before answering:**
+
+- **`f_estimates.md`:**
+  - The sample holds 590 near matchups; 420 of them, in 146 floats, have
+    a far cycle at `back` > 50° in the same float. The strict limits of
+    prompt 14 gave 53 pairs.
+  - The cost is the L1B download (1.7–1.9 GB per cycle), not the runs.
+  - One pair's offset has a 1σ of about 1.1 % in `f` at 442 nm, from the
+    L2 uncertainties. So I ask about control pairs and a spectral fit.
+- **`bbp_fits_600nm.md`:**
+  - A cut at 600 nm falls in the 588–613 nm gap of the fitted spectrum.
+    It keeps 76 bands, all from the blue detector, which stops at
+    605.7 nm.
+  - The `pab` command has no option for the fit window. A small code
+    change is needed, and a new image for Nautilus.
+  - The earlier reports find the offset near backscatter at every
+    wavelength. That predicts a fit below 600 nm will not by itself
+    remove the excess there. The doc states both predictions.
+
+**Still open here:** R1–R3 of Q&A/Report entry 1. `f_estimates.md` takes
+up the third open point of R3.
+
 ## Logs
 
 ### 2026-12-15 (Doc created from additive_offset.md, Next prompt doc prompt 1)
@@ -4168,3 +4217,21 @@ Model: Fable 5.2. Run on the laptop. Details are in Q&A/Report entry 1.
     extrapolation ratio ε. The report now says so.
 - **Questions:** R1 (untracked figures), R2 (embed all budget figures),
   R3 (the next prompt).
+
+### 2026-12-25 (Two new prompt docs: f_estimates.md and bbp_fits_600nm.md, Next steps prompt 17)
+
+Model: Fable 5.2. Run on the laptop. Details are in Q&A/Next steps
+entry 1.
+
+- **Created** `papers/bbp/prompts/f_estimates.md` (questions F1–F10) and
+  `papers/bbp/prompts/bbp_fits_600nm.md` (questions B1–B9). Each has
+  Context, the references to the three reports, a first Q&A, a Prep
+  prompt and a draft plan.
+- **Run:** only counts from `fig_offset.load_table()` (near and far
+  matchups per float; bands and Rrs/σ on each side of 600 nm). No
+  `l2gen` run, no fit, no code change.
+- **Learned:**
+  - 420 near cycles in 146 floats have a far cycle at `back` > 50°.
+  - The fitted spectrum has 76 bands at 400–588 nm and 60 at 613–699 nm;
+    the median Rrs/σ per band is 16.5 and 2.7.
+  - `FitConfig.wave_max` exists, but the `pab` command cannot set it.
