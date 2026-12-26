@@ -685,6 +685,109 @@ Points where the prompts go beyond your answers:
   every pair. Then prompts 4 and 5 should be re-read before they are
   run: the disk and the run time depend on the count from prompt 1.
 
+#### 4. Prompt 1: the list of pairs (2026-12-25)
+
+**Ran:** `papers/bbp/Analysis/py/f_pairs.py` on `profx`. Nothing was
+downloaded. R and the offset are not used anywhere in the selection.
+
+**Setup.** Everything prompt 1 needs is here: the repository is level with
+`origin/digging_in`, and `ocean14`, `v2/pab.db` and the two cached tables
+load (2,730 matchups, 577 floats). `l2gen` V2026.4 runs here too. One file is missing, and only prompt 3
+needs it: `atmcorr_aerosol_v2.1.csv` (F18).
+
+**Result:** 91 real pairs and 39 control pairs.
+
+| | pairs | floats | distinct cycles | bbp within 10 % | days apart, 16/50/84 % |
+|---|---|---|---|---|---|
+| real | 91 | 31 | 160 | 63 | 4 / 10 / 15 |
+| control | 39 | 22 | 69 | 22 | 5 / 17 / 25 |
+| together | 130 | 40 | 209 | 85 | 4 / 10 / 20 |
+
+Of the 209 cycles, 4 already have `l2gen` runs and 205 do not.
+
+**What each limit removes.** The start is every near/far combination of one
+float with the far cycle at `back` > 40°.
+
+| limit | combinations left, in order | near cycles left, in order | combinations removed on its own | near cycles removed on its own | near cycles left if only this limit is dropped |
+|---|---|---|---|---|---|
+| start | 3,876 | 472 | – | – | – |
+| far at `back` > 50° | 2,455 | 420 | 1,421 | 52 | 113 |
+| bbp within 20 % | 958 | 287 | 2,340 | 121 | 116 |
+| chlorophyll > 0 and within 25 % | 315 | 166 | 2,926 | 183 | 144 |
+| at most 30 days | 129 | 91 | 3,204 | 230 | 166 |
+
+- The 129 combinations become 91 pairs, one for each near cycle (F12).
+- The 315 pairs before the limit on days are the same ones
+  `l2gen_humid.search()` finds.
+- 41 of the 91 pairs share their far cycle with another pair. The 91
+  pairs rest on 69 far cycles, so they are not 91 independent values.
+
+**The sample is not spread evenly** (`figs/fig_f_pairs.png`).
+
+- 55 of the 91 pairs lie in the Mediterranean (30–47° N, 5° W–42° E).
+- 10 floats have three or more pairs, and one equatorial Pacific float
+  (1902347) has 11.
+- 51 near cycles are from April to September 2025.
+- 14 pairs are south of the equator.
+
+**Control pairs.** One for every two real pairs would be 46. Only 39 exist
+(1,233 far–far combinations, 44 within the limits, 39 earlier cycles), so
+**I kept all 39 and made no random draw**. That is one for every 2.3 real
+pairs, inside your range of F6. They differ from the real pairs in ways
+that matter for prompt 7:
+
+- **Days apart:** longer than for the real pairs (medians 17 and 10 days;
+  KS test p = 0.0004). None is under 2.5 days, where 13 real pairs lie.
+- **A matched draw is too small.** I drew within the quartiles of the real
+  pairs' days apart, with seed 20261225. Only 8 control pairs can be
+  drawn that way. They are marked in the column `days_matched`.
+- **Geometry:** the earlier cycle of a control pair is at the swath edge
+  (median θ_v 51°, θ_s 35°). A near cycle has medians of 26° and 25°.
+- 9 cycles serve in two control pairs, and 20 are also in a real pair.
+- So prompt 7 should compare the noise at similar days apart, not the two
+  spreads as they are.
+
+**The eight pairs already run.** Two of the eight pass.
+
+| pair | far `back` (°) | days | passes? |
+|---|---|---|---|
+| 2902882/96–95 | 58.3 | 1 | yes |
+| 2902882/113–112 | 59.7 | 1 | yes |
+| 3902641/41–40 | 55.3 | 1 | no: chlorophyll below zero |
+| 3902641/16–15 | 54.9 | 1 | no: chlorophyll below zero |
+| 3902641/44–43 | 50.4 | 1 | no: chlorophyll below zero |
+| 3902641/33–32 | 46.4 | 1 | no: far `back`, and chlorophyll below zero |
+| 1902605/309–221 | 40.3 | 440 | no: far `back`, and days |
+| 5905505/206–236 | 42.8 | 231 | no: far `back`, and days |
+
+- **The Argo chlorophyll of float 3902641 is about −0.02 mg m⁻³** in most
+  cycles (34 of 37 are at or below zero). The search of prompt 14 requires
+  a positive value, and I kept that rule. The two values of a pair agree
+  within 2–17 %, but as a ratio of two small negative numbers. It looks
+  like a calibration offset of the fluorometer.
+- Allowing two values at or below zero would add 8 near cycles.
+
+**Questions**
+
+- F15. **All pairs, or a random draw (F7)?** I would keep all 91 real and
+  39 control pairs. That is below the 100 of F7, and the shortcut costs
+  nothing per pair. If the shortcut fails, all of them need `l2gen`: 205
+  new cycles, about 350–390 GB of L1B download, and 80–125 GB kept.
+  `scrutinize/` already holds 43 GB, so the total would be 125–165 GB,
+  close to or over the 150 GB unless the old L1B files are deleted.
+>A.
+- F16. **The pairs with chlorophyll below zero.** Leave them out, or let
+  them in with a flag? I would leave them out: the chlorophyll match means
+  nothing there. The four pairs of 3902641 stay available as a separate
+  group in prompts 6 and 7.
+>A.
+- F17. **The limit on days.** It is the costliest one: without it there
+  are 166 pairs, not 91. I would keep 30 days. Do you agree?
+>A.
+- F18. **Please copy one file from the laptop** before prompt 3:
+  `$PAB_DATA_DIR/scrutinize/atmcorr_aerosol_v2.1.csv`.
+>A.
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -737,3 +840,25 @@ Model: Fable 5.2. Nothing was run.
 - **Noted:** the conversion of Lr to Rrs units needs t_sen, which
   depends on the aerosol. Prompt 2 asks for the error of each factor.
 - **Details:** Q&A/Prep entry 3.
+
+### 2026-12-25 (The list of pairs and control pairs, prompt 1)
+
+Model: Opus 5.6. Run on `profx`. Nothing was downloaded. Details are in
+Q&A/Prep entry 4.
+
+- **Code:** new `papers/bbp/Analysis/py/f_pairs.py`. `l2gen_humid.search()`
+  has a new argument `skip` (default: as before), so that the pairs already
+  run can be kept in.
+- **Result:** 91 real pairs (31 floats) and 39 control pairs (22 floats),
+  209 distinct cycles. All control pairs that exist are kept: 46 were
+  wanted.
+- **Files:** `f_pairs.csv` and `f_pairs_report.txt` in
+  `$PAB_DATA_DIR/scrutinize/f_estimates/`, and `figs/fig_f_pairs.png`.
+- **Learned:**
+  - Only two of the eight pairs already run pass the limits. The four of
+    float 3902641 fail because its Argo chlorophyll is below zero.
+  - The limit of 30 days costs most: 166 near cycles become 91.
+  - The control pairs are further apart in time than the real pairs, and
+    only 8 can be drawn with the same distribution of days.
+  - 55 of the 91 real pairs are in the Mediterranean.
+- **Open:** F15–F18. Prompt 2 can run before they are answered.

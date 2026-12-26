@@ -130,14 +130,17 @@ def region(lat: float, lon: float) -> str:
 
 # ── search ────────────────────────────────────────────────────────────────────
 
-def search(df: pd.DataFrame, far_min: float, dbb: float) -> pd.DataFrame:
-    """Near/far pairs of one float within the limits, chl agreeing, closest in time first."""
+def search(df: pd.DataFrame, far_min: float, dbb: float, skip=DONE_PAIRS) -> pd.DataFrame:
+    """Near/far pairs of one float within the limits, chl agreeing, closest in time first.
+
+    Pairs (wmo, near, far) in ``skip`` are left out.
+    """
     rows = []
     for wmo, g in df.groupby("wmo"):
         near, far = g[g["back"] < NEAR_MAX], g[g["back"] > far_min]
         for _, a in near.iterrows():
             for _, b in far.iterrows():
-                if (wmo, a.cycle, b.cycle) in DONE_PAIRS:
+                if (wmo, a.cycle, b.cycle) in skip:
                     continue
                 if abs(a.bbp_argo / b.bbp_argo - 1) > dbb:
                     continue
