@@ -462,6 +462,8 @@ advance" of Context. New analysis modules go in
      `fig_offset.load_table()`. Cache it as
      `$PAB_DATA_DIR/scrutinize/blue_fits/blue_table.csv`, with the red
      predictions in an `.npz` beside it.
+   - **Take bbp(700) from the chains,** never from `fit_results`: there
+     the "bbp700" of a blue fit is bbp(588) (Q&A/Blue fits entry 7).
    - **Quality:** how many blue fits failed, how many have β within
      0.05 of 0 or of 2 (the standard fits: 20 % below 0.1), how many
      have B_nw at a prior bound, and the distribution of χ² per band
@@ -1345,6 +1347,92 @@ kubectl -n $N logs job/pab-blue-fit | grep checkpoint | tail -1   # fits saved s
 kubectl -n $N delete job pab-blue-fit                        # stop; apply again to resume
 ```
 
+#### 7. The blue fits are on `profx`; "bbp700" in the database is bbp(588) (prompt 5) (2026-12-26)
+
+Run on `profx`. Model: Opus 5.6. I found no new answers from you in this
+doc. No question was open.
+
+**The job**
+
+- **2,730 of 2,730 fits, none failed,** so there was nothing to retry.
+- **The old rows are unchanged.** All eight tables of the copied database,
+  without the blue fits, equal those of `$PAB_DATA_DIR/v2/pab.db` row by row.
+  That includes the 2.0 and 2.1 fits.
+- **`/data/v2/` did not change** (size, time and sha256 of `pab.db`; count and
+  time of `fit_chains`), nor did `v2/pab.db` on `profx`.
+
+**The copy,** in `$PAB_DATA_DIR/scrutinize/blue_fits/`
+
+- `pab.db`, sha256
+  `9c10f4e34e0ba34eb5017adb9ced8b0603acda85441a8b5faa38b71167a85358` on both
+  sides, and `fit_chains/` with 2,730 files.
+- **The sha256 of every file agrees with the PVC.** The first pass lost 266
+  files and cut 19 short, because connections dropped. They were fetched again.
+  The list is in `SHA256SUMS`.
+- Every chain file has the 76 bands at 400–588 nm, finite values, and the Rrs
+  of the v2.1 fit.
+
+**"bbp700" in the database is not bbp(700) for a blue fit**
+
+- `extract_quantities` (`pab/fit/run.py`) takes 700 nm at the nearest
+  *fitted* band. For a blue fit that is 588 nm. The database value equals the
+  chain's bbp(588) to 5 × 10⁻⁷, and bbp(700) is lower: by 23 % in the median,
+  2–29 % over the fits. `anw700` has the same fault.
+- **Read from the database, R would be too high,** and the test of prompt 7
+  would be wrong. bbp(700) must come from the chains.
+- **Nothing done so far is affected.** `blue_table.py` and `blue_check.py`
+  compute bbp(700) from B_nw and β. The standard fits have a band at 699 nm:
+  their error is below 0.3 %.
+- I did not change the database, so that it stays identical to the PVC's.
+
+**Do the fits repeat?**
+
+- **The 16 pilot cycles agree with the laptop:** R differs by +0.01 posterior
+  half-widths in the mean, 0.14 rms, 0.25 at most. The laptop's pilot fits can
+  be overwritten.
+- **49 of the 50 fits of the slice agree** with prompt 3: rms 1.8 %, at most
+  6.5 %. The other, 3901583/33, differs by 39 %. Its bbp(700) is barely
+  constrained (16–84 % interval of 1.6 dex).
+
+**For prompt 6**
+
+- In 30 blue fits the walkers of the chain disagree by more than a factor of 2
+  in bbp(700). In the standard fits of the same matchups there are 23. Such
+  chains have not converged. Their number by zone, near and far belongs in the
+  quality table.
+- In 34 blue fits the first least-squares step did not converge. The MCMC runs
+  all the same.
+
+**To copy the folder to the laptop,** run there (3.4 GB; the host name is that
+of `profx` as your laptop knows it):
+
+```
+rsync -avP --exclude slice/ \
+    xavier@profx:/home/xavier/Oceanography/data/Color/PAB/scrutinize/blue_fits/ \
+    $PAB_DATA_DIR/scrutinize/blue_fits/
+cd $PAB_DATA_DIR/scrutinize/blue_fits && sha256sum -c --quiet SHA256SUMS
+```
+
+This replaces the laptop's `pab.db`, and with it the rows of the check fits
+(`2.1-check…`). Their chain files, `blue_table_pilot.csv` and the other pilot
+files stay.
+
+**Question**
+
+**B14. Shall I correct the 700 nm values in PAB?** The fix: compute `bbp700`
+and `anw700` at 700 nm itself when the window does not reach it. The blue
+database would then need its values recomputed from the chains (minutes, no new
+fits), and would no longer be identical to the PVC's. Prompts 6–10 do not need
+it, since they use the chains. I recommend the fix before any wider use of
+`--wave-max`, and in particular before a v2.2.
+
+**Your answer:**
+
+**Files for you to commit**
+
+- `papers/bbp/Analysis/py/blue_verify.py` (new): the checks above.
+- `papers/bbp/prompts/bbp_fits_600nm.md`
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -1572,3 +1660,17 @@ Model: Opus 5.6, on `profx`.
 - **On the PVC,** in `/data/blue_fits/`: `pab.db` (316 MB), `fit_chains/`
   (2,730 files) and `blue_fit.log`. Not yet copied down.
 - **Next:** prompt 5.
+
+### 2026-12-26 (The blue fits brought back, Blue fits prompt 5)
+
+Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 7.
+
+- **Done:** the database and 2,730 chain files are on `profx`. The sha256 of
+  every file agrees with the PVC. Old rows and `/data/v2/` are unchanged.
+- **Done:** `blue_verify.py`. The 16 pilot cycles agree with the laptop.
+- **Found:** the `bbp700` of a blue fit in the database is bbp(588), about 23 %
+  above bbp(700). The chains are right. A line in prompt 6 warns of it.
+  Question B14 asks about a fix in PAB.
+- **Learned:** large copies with `kubectl exec` can drop files or cut them
+  short. Only a sha256 per file shows it.
+- **Next:** prompt 6, on either machine.

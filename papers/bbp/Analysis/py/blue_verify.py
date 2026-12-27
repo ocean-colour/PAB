@@ -6,7 +6,11 @@
 * **Blue rows:** one fit per matchup of ``blue_selection.csv``, each with 12
   finite results, the 400–600 nm window and a replayed 2.0 spectrum.
 * **Chain files:** one per fit, readable, 76 bands at 400–588 nm, finite, with
-  the same Rrs as the v2.1 fit; bbp(700) from the chain equals the database.
+  the same Rrs as the v2.1 fit.
+* **"bbp700" in the database is NOT bbp(700) for a blue fit.** The fit stage
+  evaluates it at the fitted band nearest to 700 nm, which is 588 nm here. The
+  script checks that it equals the chain's bbp(588). Take bbp(700) from the
+  chain (``blue_table.iop_samples``), never from ``fit_results``.
 * **Repeats:** R and β of the 16 pilot cycles against the laptop's table in the
   prompt doc, and bbp(700) of the 50 matchups of the slice of prompt 3.
 
@@ -73,7 +77,8 @@ def blue_rows(db: Path) -> pd.DataFrame:
 
 
 def chain_check(fit_id: str) -> tuple:
-    """(problem or '', median bbp(700), median β) of one blue chain file."""
+    """(problem or '', median bbp(700), bbp(588) and β, width of bbp(700) in dex,
+    largest over smallest walker median of bbp(700)) of one blue chain file."""
     ch = bt.load_chain(bt.BLUE_CHAINS / f"{fit_id}.npz")
     std = fit_id.rsplit("_v", 1)[0] + f"_v{bt.STD_VERSION}.npz"
     with np.load(bt.STD_CHAINS / std) as z:
@@ -89,7 +94,12 @@ def chain_check(fit_id: str) -> tuple:
     if not same:
         bad.append("another spectrum")
     s = bt.iop_samples(ch)
-    return ",".join(bad), float(np.median(s["bbp700"])), float(np.median(s["beta"]))
+    bbp588 = s["Bnw"] * (600.0 / ch["wave"][-1]) ** s["beta"]
+    lo, hi = np.percentile(s["bbp700"], bt.PERC)
+    walkers = np.median(s["bbp700"].reshape(-1, ch["chains"].shape[1]), axis=0)
+    return (",".join(bad), float(np.median(s["bbp700"])), float(np.median(bbp588)),
+            float(np.median(s["beta"])), float(np.log10(hi / lo)),
+            float(walkers.max() / walkers.min()))
 
 
 def laptop_table() -> dict:
@@ -116,10 +126,12 @@ def main() -> None:
 
     with ProcessPoolExecutor(N_WORKERS) as ex:
         res = list(ex.map(chain_check, b.fit_id, chunksize=20))
-    b["problem"], b["bbp_chain"], b["beta"] = zip(*res)
-    print(f"chain files with a problem: {(b.problem != '').sum()} {b.problem[b.problem != ''].unique()}")
-    print(f"bbp700, chain against database: largest relative difference "
-          f"{(b.bbp_chain / b.bbp700 - 1).abs().max():.1e}")
+    b["problem"], b["bbp_chain"], b["bbp588"], b["beta"], b["width"], b["spread"] = zip(*res)
+    print(f"chain files with a problem: {(b.problem != '').sum()}")
+    print(f"database 'bbp700' against the chain: bbp(588) within "
+          f"{(b.bbp588 / b.bbp700 - 1).abs().max():.1e}; bbp(700) is lower by "
+          f"{-100 * (b.bbp_chain / b.bbp700 - 1).median():.0f} % (median)")
+    print(f"walkers that disagree by more than a factor of 2: {(b.spread > 2).sum()} fits")
 
     df, _ = fo.load_table()
     p = bt.pilot_rows(df).merge(b[["matchup_id", "bbp_chain", "beta"]], on="matchup_id",
@@ -135,9 +147,12 @@ def main() -> None:
     print(f"  mean {np.mean(z):+.3f}, rms {np.std(z):.3f}, largest {np.abs(z).max():.2f} half-widths")
 
     s = blue_rows(SLICE / "pab.db").merge(b, on="fit_id", suffixes=("_slice", ""))
-    d = s.bbp700 / s.bbp700_slice - 1
-    print(f"slice of prompt 3, bbp700: n={len(s)}, mean {100 * d.mean():+.2f} %, "
-          f"rms {100 * np.sqrt((d ** 2).mean()):.2f} %, largest {100 * d.abs().max():.1f} %")
+    s["d"] = s.bbp700 / s.bbp700_slice - 1            # both are bbp(588)
+    w = s.loc[s.d.abs().idxmax()]
+    rest = s.drop(index=w.name).d
+    print(f"slice of prompt 3, bbp(588): n={len(s)}, largest {100 * w.d:+.1f} % ({w.fit_id[:12]}, "
+          f"width {w.width:.2f} dex); the others: mean {100 * rest.mean():+.2f} %, "
+          f"rms {100 * np.sqrt((rest ** 2).mean()):.2f} %, largest {100 * rest.abs().max():.1f} %")
 
 
 if __name__ == "__main__":

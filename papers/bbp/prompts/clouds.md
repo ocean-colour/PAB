@@ -1265,6 +1265,137 @@ under "Prompts/Analysis". Nothing was run.
   many cycles drop out. Is that right?
 >A. Yes, that is fine.
 
+### Analysis
+
+#### 1. The flag boxes and the cloud measures (2026-12-26)
+
+Prompt 1 is done. K23 is answered (keep the clear level from the scene);
+K18–K22 were answered before. Code:
+`papers/bbp/Analysis/py/cloud_flags.py`. In
+`$PAB_DATA_DIR/scrutinize/clouds/`: `cloud_boxes.h5` (the boxes, 97 MB),
+`cloud_measures.csv` (one row per matchup), `cloud_flags_report.txt` (every
+number below, unless stated), `cloud_flags_status.csv` and
+`cloud_flags.log`. Figure: `figs/fig_cloud_measures.png`. No measure was
+compared with Rrs, R or Δbb.
+
+**Setup.** Nothing is missing on `profx`: `ocean14`, `pab.db`, the table
+of 2,730 matchups, `atmcorr_aerosol_v2.1.csv`, `f_clouds.csv`,
+`f_table.csv` and the 336 `f_nir` runs.
+
+**The read.** All 2,730 matchups were read, none failed. It used 10
+processes, not one, and took 18 minutes.
+
+**Checks.**
+
+- The `CLDICE` fraction of the whole box equals the old value for all 227
+  matchups of `f_clouds.csv` (the 222 cycles, and those of the pairs
+  picked by hand). The old read left out scan 1710, which some granules
+  have. It is left out in this check only (3 boxes).
+- The flags of the fitted pixel equal those of the aerosol cache for all
+  2,730. None has a bit of the standard mask.
+- θ_s computed from the scan time and the position agrees with the table
+  within 0.013°, so the solar azimuth can be trusted.
+
+**The distribution of the measures.**
+
+| measure | median | 16–84 % | zero |
+|---|---|---|---|
+| distance to the nearest `CLDICE` pixel (km; 2,631 with cloud in the box) | 8.2 | 3.3–33.8 | – |
+| the same in pixels | 5.8 | 2.2–23.9 | – |
+| `CLDICE` fraction within 50 km (P1) | 0.169 | 0.004–0.484 | 326 |
+| ring 0–3 km | 0 | 0–0 | 2,333 |
+| ring 3–5 km | 0 | 0–0.154 | 1,785 |
+| ring 5–10 km | 0.010 | 0–0.277 | 1,288 |
+| ring 10–15 km | 0.044 | 0–0.359 | 1,050 |
+| ring 15–25 km | 0.103 | 0–0.436 | 701 |
+| ring 25–50 km | 0.188 | 0.004–0.516 | 324 |
+| weighted sum, 5 km | 0.038 | 0–0.249 | 700 |
+
+99 matchups have no cloud in the box.
+
+**Cloud close to the matchup is common.**
+
+| cloud within | all | `back` < 20° | 20–40° | > 40° |
+|---|---|---|---|---|
+| 3 km | 385 (14 %) | 19 % | 14 % | 11 % |
+| 5 km | 962 (35 %) | 40 % | 37 % | 31 % |
+| 10 km | 1,451 (53 %) | 57 % | 55 % | 49 % |
+| 15 km | 1,698 (62 %) | 65 % | 64 % | 59 % |
+
+So 62 % of the sample lies within the 15 km where adjacency was seen in
+MODIS data.
+
+**The mask.**
+
+- No cloud pixel lies inside the `STRAYLIGHT` window of 5 × 3 pixels, as
+  expected. The nearest cloud of 785 matchups (30 % of those with cloud)
+  lies just outside it.
+- The smallest distance is 2.35 km: 2 scans along the track, on the same
+  pixel. The most common offsets are all 2 scans away.
+- **The smallest distance is the same in every group of `back`,** 2.35 to
+  2.40 km. The mask reaches further in km toward the swath edge only
+  along the scan. Along the track it ends at 2 scans, 2.4 km, everywhere.
+  The caution of Q&A/Prep entry 4 is therefore half right.
+
+**The measures against the geometry** (Spearman's ρ, descriptive).
+
+- The step along the scan is 1.23, 1.43 and 1.99 km in the three groups
+  (medians).
+- Against `back` the measures hardly change: +0.09 for the distance in
+  km, 0.00 for the fraction within 50 km.
+- Against θ_v, or the pixel size, they change more: +0.20 for the
+  distance in km, −0.19 and −0.21 for the rings 0–3 and 3–5 km.
+- **Groups of `back` do not remove this.** Within 20–40° and > 40° the
+  distance in km still has ρ = +0.24 and +0.21 with the pixel size.
+  Within < 20° it has −0.02. This matters for P2.
+
+**Direction.** The nearest cloud lies along the scan for 43 % and on the
+sun side for 50 %.
+
+**Three things to know when using the file.**
+
+- **Cut discs.** 47 matchups miss more than a quarter of the 50 km disc
+  (12, 15 and 20 in the three groups). Their rings are empty where the
+  25 % rule applies. The fraction within 50 km is kept, with the missing
+  part in `miss_50`. The missing part is counted on the pixel grid of the
+  fitted pixel continued past the edge, so it is approximate there.
+- **Change of tilt.** For 60 matchups (`tilt_slew`), at latitudes 27° S
+  to 32° N, OCI was changing its tilt. The scans lie up to 5 km apart and
+  not 1.2 km. Cloud between them is not seen, so the distance to cloud is
+  an upper limit.
+- **Censored distances.** For 166 matchups the nearest cloud lies farther
+  than the nearest unread pixel (`d_censored`), so a closer one may
+  exist.
+
+**Choices I made.**
+
+- Fractions are of pixels, not of area.
+- A ring that holds only the fitted pixel is left empty: 5 matchups, ring
+  0–3 km (counted from the CSV).
+- The ring 0–3 km is nearly empty by construction, since the mask ends at
+  2.4 km. It carries little information.
+- The measures are not independent. The fraction within 50 km has
+  ρ = 1.00 with the ring 25–50 km, 0.88 with the weighted sum and −0.78
+  with the distance. **P1 mostly measures cloud beyond 25 km,** where
+  adjacency should be weak. The weighted sum is the better measure for
+  adjacency, as an exploratory test.
+
+**Questions,** to settle before P1 and P2 are run (prompt 3).
+
+- K24. **P2 and the 99 matchups with no cloud in the box.** They have no
+  distance. I would keep them and rank them all as the farthest. Agreed?
+>A.
+- K25. **Cut discs and changes of tilt.** I would run P1 and P2 on every
+  matchup, as written, and repeat both without the 47 cut discs and the
+  60 changes of tilt as a check. Or should those be left out from the
+  start?
+>A.
+- K26. **P2 and the pixel size.** The distance to cloud follows the pixel
+  size within two of the three groups. I would run P2 as named, and give
+  next to it the partial correlation with the pixel size held fixed,
+  labelled exploratory. Agreed?
+>A.
+
 ## Logs
 
 ### 2026-12-26 (Context read, ten questions on the goals, Prep prompt 1)
@@ -1381,3 +1512,27 @@ under "Prompts/Analysis". Nothing was run.
     settles the point left open in entry 3.
   - The distance to cloud in km is tied to the scan position through
     the mask, so tests on it must stay within groups of `back`.
+
+### 2026-12-26 (The flag boxes and the cloud measures, Analysis prompt 1)
+
+- **Read:** the answer to K23; `f_table.py`, `l2gen_samescan.py`,
+  `l2gen_run.py` (`box`), `fig_atmcorr.py` (the remote session).
+- **Written:** `cloud_flags.py` with the steps `run`, `status`,
+  `measures`, `report`, `figure` and `selftest` (known answers on a
+  made-up grid; passes). `figs/fig_cloud_measures.png`. Q&A/Analysis
+  entry 1 with questions K24–K26.
+- **Run:** on `profx`. The boxes of all 2,730 matchups, 10 processes, 18
+  minutes, no failures. Then the measures, the report and the figure.
+- **Checked:** the cloud fraction of all 227 matchups of `f_clouds.csv`
+  is reproduced; the flags at the fitted pixel agree with the aerosol
+  cache; the solar zenith agrees within 0.013°.
+- **Learned:**
+  - 35 % of the matchups have cloud within 5 km and 62 % within 15 km.
+  - The mask ends at 2 scans along the track, 2.4 km, whatever the scan
+    position. Only along the scan does it reach further toward the edge.
+  - The measures hardly depend on `back` but do depend on the pixel size,
+    also within the groups of `back`.
+  - The fraction within 50 km (P1) is almost the same measure as the ring
+    25–50 km.
+  - While OCI changes its tilt the scans lie 2–5 km apart: 60 matchups.
+  - Some granules have 1,710 scans. `l2gen_run.box` stops at 1,709.
