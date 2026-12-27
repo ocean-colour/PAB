@@ -1311,6 +1311,40 @@ Do not use the fits in `/data/blue_fits/check/`.
 
 The rest of the fix is already in your commit `49792c8`.
 
+#### 6. The second check is clean; the full job waits for your go-ahead (prompt 4) (2026-12-26)
+
+Run on `profx`. Model: Opus 5.6. Image `pab:2.1.0-blue3`, with PAB
+`dbc587e` and everything else as in `:2.1.0-blue`. Job `pab-blue-check2`.
+
+- **50 of 50 fits, all with their 12 results and their chain file.** No save
+  failed. A write took 0.1–0.2 s.
+- **The resume works.** I deleted the pod after a checkpoint of 25 fits. The
+  second pod, on another node, started from those 25 and made the other 25.
+- `/data/v2/` did not change. Memory: 12.7 GB at the peak, for 25 workers.
+
+**The time per fit depends on the node**
+
+| node | after the compilation | first fit of a worker | 2,730 fits, 50 workers |
+|---|---|---|---|
+| AMD EPYC 9375F (first check) | 116 s (n = 9) | 132 s | 1.8 h |
+| AMD EPYC 7713 | 189 s (n = 24) | about 200 s | 2.9 h |
+| Intel Xeon Gold 6138 | not measured | up to 452 s | under 7 h |
+
+- **Estimate: 2–3 h on an AMD node, up to 7 h on a slow one.** The rates are
+  from 25 workers. 50 on one node may be slower. The job stops after 24 h.
+- A checkpoint takes about 1 min, nearly all of it the copy of the database.
+  A stop loses at most the last 3 min or so of fits; they are made again.
+
+**The commands**
+
+```
+N=sea-meets-the-stars
+kubectl apply -f nautilus/blue_fit_job.yaml                  # start
+kubectl -n $N logs -f job/pab-blue-fit                       # follow the log
+kubectl -n $N logs job/pab-blue-fit | grep checkpoint | tail -1   # fits saved so far
+kubectl -n $N delete job pab-blue-fit                        # stop; apply again to resume
+```
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -1496,3 +1530,13 @@ Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 5.
 - **Learned:** a job can report success with incomplete fits. The gates must
   check the content of the database, not only the number of fits.
 - **Not done:** the new image, the second check and the full run.
+
+### 2026-12-26 (Second check of the blue-fit job, Blue fits prompt 4, third part)
+
+Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 6.
+
+- **Done:** image `pab:2.1.0-blue3`. The check on 50 matchups is clean: all
+  fits complete, no failed save, resume after a deleted pod.
+- **Time per fit:** 116–189 s on two AMD nodes with 25 workers. The full run
+  should take 2–3 h there, and up to 7 h on a slow node.
+- **Not done:** the full run. It waits for the user's go-ahead.

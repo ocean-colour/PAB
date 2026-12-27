@@ -521,6 +521,66 @@ nothing, and make no `l2gen` run.
 
    Use Opus 5.6. Log your work
 
+7c. Can a small error in the near infrared make the offset? (F24) Download
+nothing. Use only the 16 cycles of the first eight pairs, whose L1B files
+are still on `profx`.
+
+   - **The question:** the mean offset has the shape of an aerosol error
+     that is zero near 750 nm and grows towards the blue, but it does not
+     grow with the aerosol amount (Q&A/Prep entry 11). `l2gen` measures
+     the aerosol at 751 and 870 nm. Would a small radiance error there,
+     carried into the visible, give both facts?
+   - **Write `f_nir.py`.** Change the gains as `l2gen_switches` does
+     (`vcal_gain`, `_gain_str`, `l2gen_run.run_l2gen`), and only those of
+     the two aerosol bands. First confirm from the log or the source which
+     bands `l2gen` uses for the aerosol, and that nothing else reads them.
+     The visible gains stay as they are.
+   - **The runs,** for the near and the far cycle of each pair: 751 nm,
+     870 nm, and both together, each by −1, −0.5, +0.5 and +1 %. Add ±2 %
+     if the offset needs more than 1 %. An unchanged gain must give the
+     baseline exactly (`sw_gain_check`; the far cycles have none yet).
+     Name the runs `nir_*` and touch no older run.
+   - **Time and load:** 12 runs for each of 16 cycles. Time one run first.
+     Then run them in the background, at most 8 at a time, with a status
+     file, so that a repeat skips what is done.
+   - **Read the response at the fitted pixel and over the box.** `l2gen`
+     picks the aerosol models in steps, so one pixel can jump. Give the
+     change of Rrs from 346 to 672 nm at the pixel, and its median over
+     the unflagged pixels of the 101 × 101 box. Say whether it is linear
+     in the size of the error, and how often the models change.
+   - **The shape:** compare the response with the mean offset, by the test
+     of prompt 7b (`f_blue.cov_models`), next to La · ln(750/λ) and Lr.
+     Do it for each band alone, for both together, and for a free mix of
+     the two. Fit from 400 to 672 nm, and try the result on the UV.
+   - **The size:** what error at 751 and at 870 nm makes the mean offset
+     (79 × 10⁻⁵ sr⁻¹ at 442 nm)? Give it in % of Lt, and as a % of the
+     Rayleigh radiance at that band. Say whether it is plausible next to
+     the uncertainty of the vicarious gains and of the calibration.
+   - **Three predictions to check,** which a likeness of shapes cannot
+     fake:
+     - **the aerosol amount:** does the response stay the same between the
+       cycles with little and with much aerosol, as the offset does?
+     - **the retrieved aerosol:** what does the error do to `angstrom`
+       and `aot_865`? The near cycles have `angstrom` higher by 0.19 (0.07
+       to 0.33) and `aot_865` lower by 0.020 (0.005 to 0.035) than their
+       far cycles. The error must not ask for the opposite sign.
+     - **near against far:** apply the same error to both cycles of a
+       pair. If the offset stays, a common calibration error can make it.
+       If it cancels, the error must depend on the geometry.
+   - **The eight pairs are not a sample.** They were chosen for a large
+     PACE/Argo ratio. Use them for the response of `l2gen` only, and take
+     the offset from the 99 pairs.
+   - **Figure** `figs/fig_f_nir.png`: the response to each error, the best
+     mix against the mean offset with its UV part, and the response
+     against the aerosol amount.
+   - **Say** whether a near-infrared error is a mechanism, is excluded, or
+     is only allowed. If it is allowed, say which source fits best
+     (Rayleigh, glint, stray light, calibration) and which it cannot be.
+     Then say what prompt 8 should write.
+   - **Stop** and report. Do not start prompt 8.
+
+   Use Opus 5.6. Log your work
+
 8. Write the report, `papers/bbp/Analysis/f_estimates_report.md` (F10).
 
    - Follow the layout and style of
@@ -529,8 +589,9 @@ nothing, and make no `l2gen` run.
      the shortcut and its two tests (prompts 2 and 6); the `l2gen` runs
      and the Lr check; the distribution of `f` and the noise; what `f`
      follows; the shape of the offset and the mismatch in the blue
-     (prompts 7 and 7b); what is still open.
-   - Give every figure of prompts 1–7b with a caption that says what to
+     (prompts 7 and 7b); the test of a near-infrared error (prompt 7c);
+     what is still open.
+   - Give every figure of prompts 1–7c with a caption that says what to
      look at.
    - State what the larger sample changes in "What we know so far" of
      this doc, and in §12 and §15 of
@@ -1612,6 +1673,130 @@ in the blue: −3.0 from 400 to 500 nm.
   rule it out.
 >A. Yes, (a)
 
+#### 12. Prompt 7c: an error in the near infrared (2026-12-26)
+
+**A near-infrared error can copy the shape and the size of the offset, but
+it is not a convincing cause.** It must be an error of 1.9 % between two
+groups of bands that NASA rates as tied to about 0.2 %. It must also depend
+on the geometry, and it moves the retrieved `angstrom` the wrong way. The
+code is `papers/bbp/Analysis/py/f_nir.py`, and the figure is
+`figs/fig_f_nir.png`.
+
+**A correction to F24 and to entry 11.** `l2gen` does not use two aerosol
+bands here but eight (`aer_opt = -18`, spectral matching): 751, 753, 774,
+777, 779, 865, 867 and 870 nm. 870 nm sets the amount, and the mean ratio of
+the others to it sets the slope. So I changed whole groups: **short**
+(751–779 nm), **long** (865–870 nm) and **all** eight. The runs with 751 nm
+or 870 nm alone are kept for comparison.
+
+**The runs:** 21 for each of the 16 cycles, 336 in all, none missing. The
+gains are changed by ±0.5 and ±1 %, and by ±2 % for *long* and *all*. The
+runs with unchanged gains give the baseline exactly.
+
+**The response,** in 10⁻⁵ sr⁻¹ per +1 % of Lt (mean of the 8 near cycles,
+median over the box):
+
+| bands changed | 351 | 400 | 442 | 490 | 555 | 672 nm | `angstrom` |
+|---|---|---|---|---|---|---|---|
+| short | −99 | −72 | −57 | −44 | −32 | −16 | +0.24 |
+| long | +69 | +49 | +38 | +28 | +18 | +6 | −0.20 |
+| all | −30 | −23 | −20 | −16 | −13 | −9 | +0.05 |
+
+- **The aerosol step amplifies small errors.** 1 % at the long bands moves
+  Rrs(442) by half of the mean offset (79).
+- **It is linear to about 5 %** up to ±2 %, at the pixel and over the box.
+  The models do change (at 1 %, in about 60 % of the cycles for *short* or
+  *long*), but without large jumps.
+
+**The shape,** by the test of entry 11 (99 pairs, 400–672 nm):
+
+| model | amplitude | p |
+|---|---|---|
+| La · ln(750/λ), entry 11 | 0.28 | 0.12 |
+| **short and long, free mix** | +0.5 and +2.7 % | 0.03 |
+| **long** | +1.9 % (1.5 to 2.2) | 0.03 |
+| short | −1.0 % | 1 × 10⁻⁴ |
+| all | −1.2 % | 2 × 10⁻⁷ |
+| `f` · Lr | +0.8 % | 2 × 10⁻⁸ |
+
+- **An error of the long bands comes close.** It leaves at most 12 × 10⁻⁵
+  sr⁻¹ from 400 to 672 nm, and 10 × 10⁻⁵ in the UV, which was not fitted.
+- What counts is the long bands *relative* to the short ones: +1.9 % at
+  865–870 nm with 751–779 nm correct.
+
+**Whole sources.** A real source acts on the visible too, not only through
+the aerosol. I added both parts (99 pairs):
+
+| source | p |
+|---|---|
+| Rayleigh error, the same percentage at every band | 8 × 10⁻⁹ |
+| Rayleigh error, only in the near infrared | 1 × 10⁻⁶ |
+| calibration error, the same percentage at every band | 9 × 10⁻⁹ |
+| added white light (glint, foam, thin cloud, stray light) | 1 × 10⁻⁸ |
+
+- **All four are excluded as the only cause.** The Rayleigh error at every
+  band needs +2.7 % and leaves −75 × 10⁻⁵ sr⁻¹ at 400 nm, worse than the
+  Lr of the visible alone.
+
+**The three predictions**, for the long bands at the fitted +1.8 %:
+
+| prediction | result |
+|---|---|
+| **no growth with the aerosol** | holds: +60 for the 8 cycles with less aerosol, +69 × 10⁻⁵ sr⁻¹ for the 8 with 1.6 times as much (ρ = +0.11) |
+| **the retrieved aerosol** | **fails:** `angstrom` falls by 0.36, but the near cycles have it *higher* by 0.19 (0.07 to 0.33). `aot_865` does not move, but the near cycles have it lower by 0.020 |
+| **near against far** | the same error in both cycles cancels: +8 ± 6 × 10⁻⁵ sr⁻¹ is left of 79 |
+
+- **The `angstrom` conflict is serious.** Without the error the near cycles
+  would have to be higher by 0.55. The control pairs show no such
+  difference (−0.03).
+- **A calibration error common to all pixels is excluded** by the third
+  test. The error would have to differ between near and far. The near and
+  far cycles do sit at different scan positions (`iy` about 780 and 140),
+  so an error along the scan is not excluded by this test alone.
+
+**The size is not plausible as a calibration error.**
+
+- NASA's table gives 0.72–0.73 % for each of the eight bands, with a
+  correlation of 0.97–0.98 between the short and the long ones. So their
+  ratio is known to about 0.2 %, and the error needed is 1.9 %.
+- That table is for the instrument as a whole. It does not say how the error
+  varies along the scan.
+- The vicarious gains of these eight bands are exactly 1. Nothing is
+  corrected there.
+- +1.8 % of Lt at 870 nm is 4.2 % of the Rayleigh radiance or 3.4 % of the
+  aerosol radiance at that band.
+
+**So a near-infrared error is only allowed, and not likely.**
+
+- **It cannot be** Rayleigh, white light or a calibration error common to
+  all bands, nor any error common to near and far.
+- **It could be** an error that separates 865–870 from 751–779 nm and
+  changes with geometry, such as the scan dependence of the calibration.
+  Gas absorption near 760 nm is another, because the air mass differs. I
+  tested neither, and both have the `angstrom` conflict.
+- **What is left to test is the aerosol models near backscatter.** A wrong
+  phase function there would pick a wrong model and also give a wrong slope
+  to the blue. The retrieved `angstrom` could then be too high while too
+  little blue light is removed. That would solve the `angstrom` conflict.
+  It would not explain why the offset does not grow with the aerosol.
+
+**What prompt 8 should write**
+
+1. The offset at 442 nm equals 1.4 % of the Rayleigh radiance, but it is
+   not a Rayleigh error, in the visible, in the near infrared or in both.
+2. It has the shape of an error in carrying the aerosol from the near
+   infrared to the blue.
+3. A radiance error of 1.9 % between 865–870 and 751–779 nm would do it in
+   shape and size, but it conflicts with `angstrom` and with NASA's
+   uncertainties.
+4. The cause is open. The first candidate is the aerosol models near
+   backscatter, which also has an argument against it.
+
+**Limits of this test:** the response comes from eight hand-picked near
+cycles. It varies little between them (38 ± 6 per % for *long*).
+
+**No new question.** Prompt 8 can be run next.
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -1872,3 +2057,40 @@ Model: Opus 5.6. Run on `profx`. Details are in Q&A/Prep entry 11.
     not tell the models apart.
   - The UV bands of the `l2gen` runs are a strong test.
 - **Open:** F24.
+
+### 2026-12-26 (Answer F24 read, prompt 7c written)
+
+Model: Opus 5.6. Nothing was run.
+
+- **F24 is (a).** Prompt 7c changes the gains at 751 and 870 nm in `l2gen`
+  and asks whether the response has the shape and the size of the offset.
+- **Added to what F24 proposed:** the far cycles, because an error common to
+  both cycles may cancel; steps of 0.5 %, and the median over the box,
+  because the aerosol models change in steps; and the check against the
+  retrieved `angstrom` and `aot_865`.
+- **Prompt 8** now includes prompt 7c.
+- **Open:** nothing.
+
+### 2026-12-26 (A near-infrared error, prompt 7c)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Prep entry 12.
+
+- **Code:** new `papers/bbp/Analysis/py/f_nir.py` (`run`, `status`,
+  `report`). `f_blue.cov_models` now takes a list of models.
+- **Runs:** 336 `l2gen` runs, about 20 s each, 8 at a time, all complete.
+  They are in `runs/nir_*` of the 16 cycle folders.
+- **Corrected:** `l2gen` uses eight aerosol bands here, not two.
+- **Result:** +1.9 % at 865–870 nm against 751–779 nm copies the shape and
+  the size of the offset (p = 0.03). It conflicts with the retrieved
+  `angstrom`, it cancels if common to near and far, and NASA's
+  uncertainties allow about 0.2 %.
+- **Excluded:** Rayleigh (everywhere or only in the near infrared), a
+  calibration error common to all bands, and white light.
+- **Files:** `f_nir_report.txt`, `f_nir_status.csv` and the logs in
+  `$PAB_DATA_DIR/scrutinize/f_estimates/`; `figs/fig_f_nir.png`.
+- **Learned:**
+  - The first start failed: netCDF4 must not be read in threads. The driver
+    now uses processes.
+  - A source must be tested with its effect in the visible and in the near
+    infrared together.
+- **Open:** nothing.

@@ -368,7 +368,8 @@ def shape_corr(shp: dict, b: Bands) -> list[str]:
     return L
 
 
-def cov_models(off: np.ndarray, shp: dict, wmo: np.ndarray, kb: list[int]) -> list[dict]:
+def cov_models(off: np.ndarray, shp: dict, wmo: np.ndarray, kb: list[int],
+               models=None) -> list[dict]:
     """Every model against the bands ``kb`` with the full covariance of the mean offset.
 
     The scatter between pairs is one shape, close to Lr, so the bands are strongly
@@ -391,7 +392,7 @@ def cov_models(off: np.ndarray, shp: dict, wmo: np.ndarray, kb: list[int]) -> li
         return np.linalg.solve(Z.T @ ci_ @ Z, Z.T @ ci_ @ y) / sc
 
     out = []
-    for names in ALL_MODELS:
+    for names in models or ALL_MODELS:
         X = np.column_stack([shp[k].mean(0)[kb] for k in names])
         y = O.mean(0)
         a = amp(y, X)
