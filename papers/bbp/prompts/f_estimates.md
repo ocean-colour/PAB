@@ -467,6 +467,60 @@ start with `f_`. Caches go under `$PAB_DATA_DIR/scrutinize/f_estimates/`.
 
    Use Opus 5.6. Log your work
 
+7b. Which term has the shape of the offset in the blue? (F23) Download
+nothing, and make no `l2gen` run.
+
+   - **The question:** the mean offset of the real pairs follows `f` · Lr
+     from 555 to 672 nm, but flattens below 442 nm, where Lr keeps rising
+     (Q&A/Prep entry 10). Find which term, or which two terms, of the
+     budget have the shape of the offset from 400 to 672 nm.
+   - **Write `f_blue.py`.** Take the offsets from `f_spectra.npz`
+     (`f_follow.spectra`) and the terms from the budgets on disk
+     (`l2gen_budget.read_budget` and `to_rrs_units`). Use the gas-free
+     bands.
+   - **The sample:** the budgets exist only for the pairs that ran in
+     `l2gen`. Use the real pairs among them, and say how many there are.
+     First check that their mean offset flattens in the blue as that of
+     all 99 does. If it does not, stop and say so.
+   - **Is it in the data at all?** Before any fit, test whether the
+     flattening
+     - is there with the mean and with the median, with one vote per
+       float, and in and outside the Mediterranean;
+     - is there for `back` < 10° and for 10–20°;
+     - depends on setting `f` at 442 nm: repeat it with `f_fit`, and with
+       `f` set at 555 nm;
+     - is also in the scatter of the control pairs (the first principal
+       component of their offsets). If it is, it may come from the water
+       or from the Rrs noise, and not from backscatter.
+   - **Candidate shapes,** each in Rrs units for the near cycle of each
+     pair, with one free amplitude:
+     - Lr, a Rayleigh error;
+     - Lt′, an error of the radiance or its calibration;
+     - La, an aerosol error of the same percentage at every band;
+     - Rrs itself, an error of a factor such as t_sen or `brdf`, or more
+       light from the water;
+     - a constant radiance and a constant Rrs, for glint, foam or stray
+       light;
+     - the NO₂ absorption, which acts below about 500 nm. Say whether
+       these runs corrected for NO₂, and how large the effect could be.
+   - **Then pairs of terms:** Lr with each of the others. Report both
+     amplitudes and their signs, and say if a sign makes no physical
+     sense.
+   - **Compare the fits fairly.** The bands are correlated, so do not use
+     χ² with independent bands. Fit the mean offset, resample whole
+     floats, and score each model on floats that were left out. Give what
+     remains at 400, 413, 442, 490, 555, 620 and 672 nm with its error. A
+     term that is nearly the same shape as another cannot be told from
+     it: give the correlation between the shapes.
+   - **Figure** `figs/fig_f_blue.png`: the mean offset with the best
+     models, what each leaves, and the shapes scaled to 1 at 442 nm.
+   - **Say** whether "Rayleigh" is still the right name for the error,
+     which terms are excluded and which are not, and what prompt 8 should
+     write. If no term fits, say so.
+   - **Stop** and report. Do not start prompt 8.
+
+   Use Opus 5.6. Log your work
+
 8. Write the report, `papers/bbp/Analysis/f_estimates_report.md` (F10).
 
    - Follow the layout and style of
@@ -474,8 +528,9 @@ start with `f_`. Caches go under `$PAB_DATA_DIR/scrutinize/f_estimates/`.
    - **Sections:** the question; the pairs and the limits (prompt 1);
      the shortcut and its two tests (prompts 2 and 6); the `l2gen` runs
      and the Lr check; the distribution of `f` and the noise; what `f`
-     follows; what is still open.
-   - Give every figure of prompts 1–7 with a caption that says what to
+     follows; the shape of the offset and the mismatch in the blue
+     (prompts 7 and 7b); what is still open.
+   - Give every figure of prompts 1–7b with a caption that says what to
      look at.
    - State what the larger sample changes in "What we know so far" of
      this doc, and in §12 and §15 of
@@ -1425,6 +1480,138 @@ pairs. So a stricter limit on the days would not reduce the noise.
   at all.
 >A. Yes, let us do this.   Please add it, and I will then ask you to run it.
 
+#### 11. Prompt 7b: the shape of the offset in the blue (2026-12-26)
+
+**The offset does not have the shape of the Rayleigh radiance. It has the
+shape of an aerosol error that is zero near 750 nm and grows towards the
+blue.** That is a likeness of shapes, not yet a cause: the offset does not
+grow with the aerosol amount. The code is
+`papers/bbp/Analysis/py/f_blue.py`, and the figure is
+`figs/fig_f_blue.png`.
+
+**The sample:** 35 real pairs from 18 floats have a budget. Their mean
+offset flattens as that of all 99 does: it falls short of `f` · Lr by 21 %
+at 400 nm (24 % for the 99) and 15 % at 413 nm (16 %).
+
+**The flattening is in the data.** The offset at 400 nm falls short of
+`f` · Lr by (95 % range over floats, 99 pairs unless noted):
+
+| test | shortfall at 400 nm (%) |
+|---|---|
+| mean | 24 (17 to 39) |
+| median | 20 (3 to 48) |
+| one vote per float | 21 (14 to 34) |
+| Mediterranean / elsewhere | 24 (16 to 53) / 25 (5 to 41) |
+| `back` < 10° / 10–20° | 23 (14 to 40) / 26 (16 to 44) |
+| `f_fit` in place of `f_442` | 24 (17 to 39) |
+| `f` set at 555 nm | 32 (11 to 57) |
+| the 64 pairs without a budget | 26 (18 to 44) |
+
+- One weak spot: the median of the 35 pairs alone shows 3 % (−6 to +41).
+- **It is not in the scatter of the control pairs.** Their first principal
+  component holds 97 % of the variance and follows Lr from 400 to 500 nm
+  (slope difference −0.3, −0.8 to +0.5). For the mean offset the
+  difference is +2.0.
+- **This also weakens an older argument.** Pairs with no change of `back`
+  scatter with nearly the shape of Lr too. So a single offset that looks
+  like Lr is no evidence for a Rayleigh error.
+
+**The fits.** One amplitude, fitted to the mean of the 99 pairs from 400
+to 672 nm. What is left is in 10⁻⁵ sr⁻¹. The p-value uses the full
+covariance of the bands; a small one means the shape is wrong.
+
+| model | amplitude | left at 400/413/442/490/555/620/672 nm | p |
+|---|---|---|---|
+| Lr | +1.6 % | −37/−22/−3/+6/+2/+1/−2 | 2 × 10⁻⁸ |
+| Lt′ | +1.2 % | −22/−11/+1/+5/+2/0/−4 | 2 × 10⁻⁷ |
+| Rrs | +11 % | −13/−12/−12/−10/+10/+14/+7 | 5 × 10⁻⁷ |
+| La | +5.9 % | +66/+62/+49/+28/+4/−5/−12 | 2 × 10⁻⁸ |
+| **La and a constant Rrs** | +43 %, −151 × 10⁻⁵ | +6/+8/+8/+3/−4/0/+1 | 0.04 |
+| **La · ln(750/λ)** | +0.26 | +7/+10/+9/+4/−4/−1/−1 | 0.12 |
+
+- **Excluded as the only cause:** the same percentage of Lr, of Lt′ (a
+  calibration error), of La or of Rrs at every band; a constant radiance
+  or Rrs; and NO₂. All have p < 10⁻⁵.
+- **Lr with any second term of the prompt's list fails too** (p ≤ 3 ×
+  10⁻⁴). Next to La · ln(750/λ), Lr gets −0.4 % (−0.8 to +0.1), so it is
+  not needed. The best of the list is Lr
+  with singly scattered Rayleigh light, with −3.5 % and +5.7 %. Opposite
+  signs of that size make no physical sense.
+- **La and a constant:** an amplitude of 43 % is not physical in itself.
+  The two nearly cancel towards the near infrared. So the pair of terms
+  describes an error of the *slope* of the aerosol spectrum.
+- **La · ln(750/λ)** says that with one number: the aerosol of the near
+  cycle would need an Ångström exponent larger by 0.26 (0.18 to 0.32),
+  counted from 750 nm. `l2gen` measures the aerosol at 751 and 870 nm and
+  extrapolates it to the visible.
+- **It predicts the UV.** The `l2gen` runs also hold 346–400 nm, which no
+  fit used. What is left there, in 10⁻⁵ sr⁻¹ (35 pairs):
+
+| | 351 nm | 371 nm | 390 nm |
+|---|---|---|---|
+| offset | +125 ± 45 | +108 ± 38 | +106 ± 34 |
+| Lr leaves | −176 ± 28 | −114 ± 18 | −61 ± 14 |
+| La · ln(750/λ) leaves | −13 ± 28 | −13 ± 22 | 0 ± 19 |
+
+**Cautions**
+
+- **I chose this shape after seeing the first fits,** and it is the best of
+  about 50 models. So its p-value is optimistic. On the 64 pairs without
+  a budget it gives p = 0.015: far better than Lr (4 × 10⁻⁶), but not a
+  perfect fit.
+- **The anchor matters.** With the zero at 870 nm in place of 750 nm the
+  fit fails (p = 2 × 10⁻⁴).
+- **The offset does not scale with the aerosol.** It is 71 in the lower half
+  of `aot_865` and 88 × 10⁻⁵ sr⁻¹ in the upper half, where there is 2.5
+  times as much. The line through the pairs gives +74 (40 to 103) at zero
+  aerosol. A wrong slope of the aerosol models would give zero there.
+- **`angstrom` differs between the cycles:** near minus far is +0.19 (0.07
+  to 0.33), and −0.03 (−0.21 to +0.14) for the control pairs. So the
+  retrieval does depend on the geometry. But this sign would lower the
+  near Rrs, not raise it.
+- **Lr, Lt′ and singly scattered light cannot be told apart** by shape
+  (likeness 0.998 to 1.000). All three fail.
+
+**What could give both facts?** A small error of the radiance at 751 or
+870 nm. The extrapolation would carry it into the blue with this shape,
+at a size that does not depend on the aerosol. It could come from Rayleigh,
+glint or stray light in the near infrared. I have not tested this.
+
+**NO₂:** the runs do correct for it (`gas_opt = 495`), from a monthly
+climatology. The amount removed is 5.5 × 10¹⁵ cm⁻² (3.1 to 6.3) in the 35
+near cycles. An error of 10¹⁵ is worth 14 × 10⁻⁵ sr⁻¹ at 400 nm and 7 at
+442 nm. So it could matter for one pair, but its shape does not fit the
+mean, alone or with Lr.
+
+**Is "Rayleigh" the right name?** No.
+
+- **What prompt 8 should write:** "an additive offset whose size at 442 nm
+  equals 1.4 % of the Rayleigh radiance". `f` stays a good measure of
+  size, but it is not a Rayleigh error.
+- It should add that the shape is that of an error in the aerosol
+  extrapolation, and that the cause is open.
+- **A Rayleigh error with another spectrum is not excluded,** such as a
+  percentage that falls towards the UV, or one confined to the near
+  infrared.
+
+**One more change for `atmospheric_corrections_report.md`** (not made): it
+says that an error of ε(λ, 870) would need added aerosol radiance with an
+index near −4 (§6 and "Not tested"). The mean offset is flatter than that
+in the blue: −3.0 from 400 to 500 nm.
+
+**Questions**
+
+- F24. **Test an error in the near infrared before the report?**
+  (a) Yes, a short prompt 7c: rerun `l2gen` for the near cycles of the eight
+  first pairs with the gain at 751 nm, at 870 nm and at both changed by
+  ±1 %. Compare the change of Rrs with the shape of the mean offset, and
+  say how large an error it takes. The L1B files of these cycles are still
+  on `profx`, so nothing is downloaded, and a run takes seconds; or
+  (b) no, write the report now with this as its first open point. I
+  recommend (a): it could turn a likeness of shapes into a mechanism, or
+  rule it out.
+>A.
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -1649,3 +1836,39 @@ Model: Opus 5.6. Run on `profx`. Details are in Q&A/Prep entry 10.
   - Pairs that share a far cycle look like a difference between floats.
   - A slope over the whole visible hid the mismatch in the blue.
 - **Open:** F23.
+
+### 2026-12-26 (Answer F23 read, prompt 7b written)
+
+Model: Opus 5.6. Nothing was run.
+
+- **F23 is (a).** Prompt 7b asks which term of the budget has the shape of
+  the mean offset below 442 nm. It is numbered 7b so that "prompt 8" still
+  means the report in the earlier entries.
+- **Added to what F23 proposed:** a test that the flattening is in the data
+  before any fit, the control pairs as a check, and NO₂ as a candidate.
+- **Prompt 8** now includes a section and the figure of prompt 7b.
+- **Open:** nothing.
+
+### 2026-12-26 (The shape of the offset in the blue, prompt 7b)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Prep entry 11.
+
+- **Code:** new `papers/bbp/Analysis/py/f_blue.py` (under a minute).
+- **The flattening is real:** it holds for the mean, the median, one vote
+  per float, both regions, both ranges of `back` and other anchors. It is
+  not in the scatter of the control pairs.
+- **Excluded as the only cause:** a fixed percentage of Lr, Lt′, La or Rrs,
+  a constant, and NO₂. Lr with any second term fails too.
+- **What fits:** La · ln(750/λ), an aerosol error that is zero at 750 nm. It
+  leaves at most 10 × 10⁻⁵ sr⁻¹, and predicts 351–390 nm unseen. It was
+  chosen after the first fits.
+- **Against it:** the offset does not grow with the aerosol amount.
+- **Files:** `f_blue_report.txt` and `f_blue_terms.npz` in
+  `$PAB_DATA_DIR/scrutinize/f_estimates/`; `figs/fig_f_blue.png`.
+- **Learned:**
+  - The scatter between pairs has nearly the shape of Lr by itself. A
+    match with Lr in one pair proves little.
+  - The bands need their full covariance. A fit weighted band by band could
+    not tell the models apart.
+  - The UV bands of the `l2gen` runs are a strong test.
+- **Open:** F24.
