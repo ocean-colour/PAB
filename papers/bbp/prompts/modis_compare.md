@@ -1734,6 +1734,177 @@ before the size is quoted.
   result.
 >A. Yes, that is fine
 
+#### 7. What PACE − MODIS depends on: ΔD survives the corrections (2026-12-26)
+
+Your answer to E5 is applied: the place in the MODIS scan is tested, and
+ΔD is repeated with D corrected for it.
+
+**In short:**
+
+- **ΔD hardly moves when D is corrected** for the MODIS scan, for a
+  separate level in every quarter, or for both.
+- **It is the same in 2024 and 2025,** and leaving out the flagged
+  matchups makes it larger, not smaller.
+- **The level of PACE − MODIS wanders from quarter to quarter by as much
+  as ΔD,** but not from year to year.
+- **One dependence stays unexplained:** ΔD is weak or absent where MODIS
+  looks far from its own backscatter, at the end of its scan.
+- **Whether the difference is additive in bbp cannot be told** with this
+  sample.
+
+**Code and output:** `papers/bbp/Analysis/py/modis_depend.py`; the full
+tables in `depend_report.txt` beside the cached table. Values are in
+10⁻⁵ sr⁻¹ with bootstrap 16–84 % ranges.
+
+**ΔD, corrected:**
+
+| | 412 | 443 | 488 | 531 | 547 |
+|---|---|---|---|---|---|
+| as in prompt 6 | 81 (68, 98) | 55 (44, 63) | 36 (31, 41) | 24 (18, 30) | 18 (15, 22) |
+| corrected for the MODIS scan | **72 (55, 85)** | **49 (39, 59)** | **33 (27, 39)** | **23 (18, 27)** | **20 (13, 22)** |
+| one level for each quarter | 81 (69, 96) | 58 (46, 64) | 37 (31, 43) | 24 (19, 32) | 18 (13, 22) |
+| both | 77 (59, 86) | 56 (47, 66) | 35 (30, 41) | 23 (19, 28) | 18 (14, 22) |
+
+- All of these leave out zero on the 95 % range.
+- The scan correction is a cubic in the pixel number, fitted only to the
+  matchups with PACE `back` of 20–50°. Those do not enter ΔD, so the
+  correction cannot absorb it. The last two rows are one fit to all
+  matchups.
+
+**Date** (`figs/fig_modis_date.png`)
+
+![Far matchups against date](../figs/fig_modis_date.png)
+
+D of the far matchups by year:
+
+| year | n | 412 | 443 | 488 | 531 | 547 |
+|---|---|---|---|---|---|---|
+| 2024 | 78 | −21 (−33, −4) | −32 (−38, −19) | −4 (−6, −1) | −6 (−9, 0) | 0 (−3, 1) |
+| 2025 | 99 | −6 (−23, 12) | −15 (−23, −3) | −1 (−8, 4) | 6 (−1, 15) | 2 (−2, 8) |
+| early 2026 | 10 | −32 (−84, 31) | −12 (−61, 17) | −6 (−9, 11) | 5 (−5, 28) | 4 (−3, 24) |
+
+- **By year the level moves by much less than ΔD:** 14 and 17 at 412 and
+  443 nm from 2024 to 2025, against 81 and 55. At 531 nm it moves by 13,
+  about half of ΔD. None of the changes is certain at 95 %.
+- **By quarter it moves by as much as ΔD.** The far median at 412 nm
+  runs from −91 to +32. The lowest is April–June 2025: −91, −65, −40,
+  −14 and −21 at the five bands (21 matchups).
+- **That does not carry into ΔD,** because the near matchups move with
+  the far ones. In April–June 2025 ΔD(412) is 101 (84, 133), and without
+  that quarter 83 (66, 93).
+- **There is no steady trend** in these two years. This is a description
+  and not a test: a degradation that is the same throughout would not
+  show here.
+
+**By year, the three numbers of prompt 6:**
+
+| year | near / far | | 412 | 443 | 488 | 531 | 547 |
+|---|---|---|---|---|---|---|---|
+| 2024 | 72 / 78 | ΔD | 97 (70, 113) | 59 (44, 76) | 35 (26, 41) | 25 (16, 30) | 15 (7, 19) |
+| | | PACE's offset | 274 (184, 385) | 243 (126, 312) | 128 (86, 166) | 39 (32, 47) | 31 (23, 39) |
+| 2025 | 93 / 99 | ΔD | 81 (60, 99) | 52 (42, 65) | 41 (29, 49) | 27 (13, 36) | 22 (16, 28) |
+| | | PACE's offset | 109 (56, 162) | 85 (28, 142) | 57 (34, 87) | 35 (28, 42) | 28 (20, 34) |
+| early 2026 | 12 / 10 | ΔD | 77 (13, 119) | 28 (−1, 70) | 37 (16, 45) | 24 (−3, 44) | 13 (−3, 23) |
+
+- D of the far matchups is in the table above; D of the near ones is the
+  sum of the two.
+- **ΔD agrees between 2024 and 2025 at every band.** PACE's own pooled
+  offset does not, by a factor of 2.5 at 412 nm. That is the water of the
+  two groups again, and the reason to rely on ΔD.
+- Early 2026 is too thin to say anything.
+
+**Argo bbp(700):** is the difference additive?
+
+| bbp (10⁻⁴ m⁻¹) | near / far | 412 | 443 | 488 | 531 | 547 | D far, 412 |
+|---|---|---|---|---|---|---|---|
+| 4.5–6.5 | 45 / 51 | 60 | 33 | 32 | 11 | 11 | 2 |
+| 6.5–10 | 50 / 52 | 70 | 46 | 32 | 26 | 21 | −17 |
+| 10–16 | 26 / 23 | 89 | 71 | 37 | 15 | 15 | 12 |
+| 16–50 | 30 / 31 | 117 | 84 | 63 | 50 | 28 | −33 |
+
+| | 412 | 443 | 488 | 531 | 547 |
+|---|---|---|---|---|---|
+| χ² flat (3 dof) | 2.1 | 3.1 | 2.8 | 5.2 | 2.1 |
+| χ² ∝ bbp (3 dof) | 3.0 | 2.2 | 3.2 | 1.2 | 2.9 |
+| k of ΔD ∝ bbp^k | 0.42 ± 0.29 | 0.51 ± 0.31 | 0.51 ± 0.27 | 0.87 ± 0.41 | 0.43 ± 0.35 |
+
+- **Neither model is excluded.** ΔD grows with bbp in the central
+  values, by a factor of two over a factor of four or so in bbp.
+- `additive_offset_report.md` found k = 0.40 ± 0.16 for PACE's
+  Rrs(555), which these values agree with. It excluded the proportional
+  model with the larger sample; this sample cannot.
+- The bin below 4.5 × 10⁻⁴ has fewer than 20 matchups in each group.
+
+**The others** (`figs/fig_modis_depend.png`)
+
+![D against the other quantities](../figs/fig_modis_depend.png)
+
+The near and far matchups are cut in two at their common median. The
+table gives the change of ΔD, high half minus low half. A star marks
+those whose 95 % range leaves out zero.
+
+| cut at the median of | 412 | 443 | 488 | 531 | 547 | larger than the ranges? |
+|---|---|---|---|---|---|---|
+| MODIS `back` (38°) | −37 | −32 | −24* | −21* | −24* | **yes, all bands the same way** |
+| Aqua − PACE (1.9 h) | 17 | 14 | 14 | 33* | 17* | **yes, 531 and 547 nm** |
+| date (start of 2025) | 10 | 25 | 19 | 22 | 14* | only 547 nm |
+| Argo bbp (7.5 × 10⁻⁴) | 35 | 19 | 14 | 22 | 14 | no, but all rise |
+| pixel in the MODIS scan (504) | −13 | −22 | −15 | −11 | −14 | no, but all fall |
+| Argo chlorophyll (0.075) | −16 | −9 | −9 | 10 | −3 | no |
+| solar zenith (33°) | 36 | −9 | −11 | −15 | −6 | no |
+| distance of the pixels (0.9 km) | 42 | 7 | 0 | 3 | 5 | no |
+
+- For the far D, only one of the 40 changes is starred: 531 nm against
+  the MODIS pixel, −19.
+- **Some stars are expected by chance:** about 4 of the 80 changes at
+  this level, and 7 are found. The bands also move together, so a row
+  counts as one result and not as five.
+- **In every half, ΔD keeps its sign at all bands.**
+- **MODIS `back`, the pixel and Aqua − PACE are one dependence more than
+  three.** MODIS `back` and the pixel go together (Spearman 0.87), and
+  the time goes with the pixel (−0.60).
+
+**The place in the MODIS scan** (E5):
+
+- **D falls along the MODIS scan.** Start (pixel < 450) minus end
+  (≥ 900) is 52, 42, 25, 30 and 17 at the five bands, all certain at
+  95 %.
+- **It is the same in 2024 and 2025** (51 and 51 at 412 nm). So it is not
+  growing over these two years, which a progressing degradation of the
+  scan would do.
+- **It differs between the groups:** 88 at 412 nm for the near matchups
+  and 14 (−24, 31) for the far ones. A plain error of the MODIS scan
+  would be the same in both, so it is not only that.
+- **This is why the correction does not remove the dependence on MODIS
+  `back`.** With D corrected, ΔD(412) is still 92 (74, 119) below 38° and
+  53 (34, 71) above, and near zero in the last third of the scan (34
+  near matchups from 27 floats).
+- I have no explanation to offer. The aerosol products of prompt 9 are
+  the next place to look, since both sensors choose their aerosol by
+  geometry.
+
+**The MODIS flags:** ΔD without the matchups that carry them.
+
+| | near / far | 412 | 443 | 488 | 531 | 547 |
+|---|---|---|---|---|---|---|
+| all | 177 / 187 | 81 (68, 98) | 55 (44, 63) | 36 (31, 41) | 24 (18, 30) | 18 (15, 22) |
+| no MODGLINT | 140 / 141 | 97 (76, 112) | 57 (48, 72) | 42 (37, 48) | 26 (21, 37) | 22 (19, 26) |
+| no PRODWARN | 175 / 181 | 84 (69, 98) | 56 (45, 63) | 36 (31, 42) | 24 (18, 30) | 18 (15, 22) |
+| no HIPOL | 151 / 129 | 98 (80, 112) | 69 (51, 76) | 42 (36, 49) | 28 (20, 34) | 22 (19, 25) |
+| none of the three | 130 / 103 | **107 (87, 123)** | **73 (59, 85)** | **46 (41, 55)** | **31 (22, 40)** | **25 (21, 28)** |
+
+- **The cleaner the sample, the larger ΔD,** by about 30 % with all
+  three flags out. Glint and polarization do not make the result.
+- D of the far matchups stays where it was: −23, −25, −5, 4 and 0.
+
+**What this means for the main result.** MODIS does not show all of
+PACE's offset, and none of the quantities tested accounts for that. How
+much MODIS shares is as open as after prompt 6. The size of ΔD is good
+to about 30 %: 72–107 at 412 nm and 18–25 at 547 nm, depending
+on the corrections and the flags.
+
+No new question.
+
 ## Logs
 
 ### 2026-12-26 (Context read, questions M1–M15 asked, Prep prompt 1)
@@ -1945,3 +2116,26 @@ Model: Opus 5.6. Run on `profx`. Details are in Q&A/Execution entry 6.
   - With MODIS `back` > 40°, ΔD falls to about half or less. D depends
     on the pixel in the MODIS scan by as much as ΔD.
 - **Open:** E5 (the MODIS scan in prompt 7).
+
+### 2026-12-26 (What PACE − MODIS depends on, Execution prompt 7)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Execution entry 7.
+
+- **Read:** the answer to E5 (the MODIS scan is tested, and D corrected
+  for it).
+- **Changed:** new `papers/bbp/Analysis/py/modis_depend.py`. Written:
+  `figs/fig_modis_date.png`, `figs/fig_modis_depend.png`, and
+  `depend_report.txt` beside the cached table. No write to `pab.db`.
+- **Learned:**
+  - Corrected for the MODIS scan, ΔD is 72, 49, 33, 23 and
+    20 × 10⁻⁵ sr⁻¹ at 412–547 nm, close to the 81, 55, 36, 24 and 18 of
+    prompt 6. A separate level per quarter changes nothing.
+  - ΔD agrees between 2024 and 2025. It grows by about 30 % without the
+    matchups with MODGLINT, PRODWARN or HIPOL.
+  - The far level moves by as much as ΔD between quarters, not between
+    years, and shows no steady trend.
+  - ΔD is smaller where MODIS `back` is above 38°. The scan correction
+    does not remove this, and the cause is not known.
+  - Neither a flat nor a proportional model in bbp is excluded.
+- **Open:** the dependence of ΔD on the MODIS geometry; see the aerosol
+  products in prompt 9.

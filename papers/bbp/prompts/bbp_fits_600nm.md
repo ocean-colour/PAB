@@ -1553,3 +1553,22 @@ Model: Opus 5.6, on `profx`. You gave the go-ahead.
   EPYC 7713. With 25 workers the same processor took about 200 s, so 50 on
   one node are slower. The run may need 3–5 h, not the 2–3 h of entry 6.
 - **Next:** prompt 5, when the log ends with `BLUE_FIT_DONE rc=0 gates=0`.
+
+### 2026-12-26 (The full blue-fit job is done, Blue fits prompt 4 complete)
+
+Model: Opus 5.6, on `profx`.
+
+- **Done:** `pab-blue-fit` ended at 22:56 PST with
+  `BLUE_FIT_DONE rc=0 gates=0`. 2,730 of 2,730 blue fits, none failed.
+- **Gates:** every fit has its 12 results, the 600 nm window, a replayed
+  spectrum and its chain file. The database passes the integrity check.
+- **`/data/v2/` did not change** (size, time and sha256 of `pab.db`, count and
+  time of `fit_chains`).
+- **Time:** 5 h 08 min of fitting. A fit took 329 s (median of 2,680, without
+  the compilation) with 50 workers on an AMD EPYC 7713. Memory peak: 34.7 GB.
+- **Learned:** with 50 workers a fit took 1.7 times as long as with 25 on the
+  same type of processor (189 s). A check with fewer workers underestimates
+  the time.
+- **On the PVC,** in `/data/blue_fits/`: `pab.db` (316 MB), `fit_chains/`
+  (2,730 files) and `blue_fit.log`. Not yet copied down.
+- **Next:** prompt 5.
