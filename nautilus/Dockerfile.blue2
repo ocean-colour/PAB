@@ -1,4 +1,4 @@
-# pab:2.1.0-blue2 = pab:2.1.0-blue + a newer PAB, and nothing else.
+# pab:2.1.0-blue2, -blue3 = pab:2.1.0-blue + a newer PAB, and nothing else.
 #
 # A full rebuild (build_image.sh) installs the unpinned third-party packages
 # again and copies the working trees of bing, ocpy and retrieve-or-bust as they

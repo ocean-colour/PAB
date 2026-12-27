@@ -198,6 +198,16 @@ def lr_vis_gain(wmo: int, cycle: int, f: float) -> np.ndarray:
     return out
 
 
+def lr_vis_run(wmo: int, near: int, far: int) -> str:
+    """Name of the ``lr_vis`` run of a pair.
+
+    f belongs to the pair, so a near cycle of an earlier pair (:data:`PAIRS`,
+    :data:`LR_ONLY_PAIRS`) gets a run of its own for any other far cycle.
+    """
+    first = {(w, n): f for w, n, f in PAIRS + LR_ONLY_PAIRS}
+    return "sw_lr_vis" if first.get((wmo, near), far) == far else f"sw_lr_vis_{far}"
+
+
 def _gain_str(g: np.ndarray) -> str:
     """The par value of ``gain`` (all 286 bands)."""
     return ",".join(f"{x:.7f}" for x in g)
@@ -238,7 +248,7 @@ def run_lr_only(wmo: int, near: int, far: int):
         probe(wmo, c)
     f = lr_f(wmo, near, far)
     for run, extra in (("sw_gain_check", {"gain": _gain_str(vcal_gain(wmo, near)[1])}),
-                       ("sw_lr_vis", {"gain": _gain_str(lr_vis_gain(wmo, near, f))})):
+                       (lr_vis_run(wmo, near, far), {"gain": _gain_str(lr_vis_gain(wmo, near, f))})):
         if not run_path(wmo, near, run).exists():
             lr.run_l2gen(wmo, near, run, extra=extra, products=PRODUCTS)
 
@@ -278,6 +288,8 @@ def pair_analysis(wmo: int, near: int, far: int) -> dict:
            "probe": {c: get(c, "sw_probe") for c in (near, far)}, "rows": {}}
     for name in ("baseline", "ref_pair") + SWITCHES:
         rn, rf = _runs_of(name)
+        if name == "lr_vis":
+            rn = lr_vis_run(wmo, near, far)
         dn, df_ = get(near, rn), get(far, rf)
         if dn is None or df_ is None:
             continue

@@ -1184,6 +1184,99 @@ PT. It does the 35 pairs (66 cycles) left after the pilot.
 
 **Questions:** none. Run prompt 6 when it has finished.
 
+#### 9. Prompt 6: the `l2gen` results collected (2026-12-25)
+
+**The shortcut passes its second test, and the Lr check rarely decides.**
+The code is `papers/bbp/Analysis/py/f_collect.py`.
+
+**The run:** all 40 pairs and 76 cycles are complete, and no pair is lost.
+Two Lr checks failed at first and passed on the retry, after the fix of
+`fig_offset.power_law` (see the log).
+
+**A mistake found and corrected.** The first Lr check of 3902641/33–40
+was wrong.
+
+- Cycle 33 is also the near cycle of the older pair 33–32. The driver
+  found that pair's run and used it, with `f` = 3.94 % in place of 4.36 %.
+- It showed because the check at 442 nm removed 0.91 of the offset, not 1,
+  and because it was 6.5 × 10⁻⁵ sr⁻¹ off the plain arithmetic.
+- Such a run now carries the far cycle in its name (`sw_lr_vis_40`), and
+  `f_collect.py` stops if a check does not match its own `f`. I repeated
+  the run. The pair closes now. No other near cycle is in two pairs, and
+  the old run and the results of 33–32 are as they were.
+
+**The shortcut against `l2gen`,** in percentage points of `f`:
+
+| pairs | | median difference | largest |
+|---|---|---|---|
+| 40 drawn (not used before) | `f_442` | −0.0002 | −0.006 |
+| | `f_fit` | −0.0002 | −0.006 |
+| the eight | `f_442` | −0.0005 | −0.002 |
+| | `f_fit` | −0.0004 | −0.002 |
+
+- Its Lr at 442 nm differs by 0.03 % in the median and at most 0.18 %. The
+  limit was 2 %. The 1σ of `f` for one pair is 1.1 %, so the error of the
+  shortcut does not matter. More `l2gen` runs would not improve `f`.
+- `figs/fig_f_shortcut_check.png` shows the values (top) and the
+  differences (bottom).
+
+**`f_442` from `l2gen`** in %, median (16th, 84th): +1.39 (−0.74, +4.20)
+for the 30 real pairs, −0.83 (−1.83, +0.48) for the 10 control pairs. The
+10 are few; all 41 give −0.13 with the shortcut.
+
+**The Lr check.** "No offset" means less than 2σ at 442 nm.
+
+| | 30 real pairs | the eight |
+|---|---|---|
+| no offset to check | 19 | 3 |
+| **with an offset** | **11** | **5** |
+| closes: fractions of 0.8–1.2 at 555, 620 and 672 nm | 1 | 3 |
+| over-corrects in the red: above 1.2 at 620 and 672 nm | 3 | 2 |
+| under-corrects in the red: below 0.8 at both | 1 | 0 |
+| mixed | 6 | 0 |
+
+- **Above 1.2 in at least one of the two red bands:** 6 of the 11.
+- **Three of the six mixed pairs nearly close:** 3902641/22–15 (0.79 at
+  555 nm), 6990684/75–73 (0.78) and 6903825/182–184 (0.73, 0.75).
+- **The one drawn pair that closes** is again from float 3902641.
+- **The fractions are mostly noise.** The offset has a 1σ of about
+  14 × 10⁻⁵ sr⁻¹ in the red, about as large as the offset itself there.
+- **What remains, in σ,** says more. If I count only the noise of the band
+  itself, 6 of the 11 pairs are within 2σ at all three bands. `f` is set
+  at 442 nm, so the noise there enters too. If the two are independent,
+  10 of the 11 are within 2σ. The exception is 6990685/66–72 (`f` =
+  −3.8 %; 2.2σ at 555 nm).
+- **So the shape of Lr is allowed in most pairs, but not shown.** The three
+  pairs that close among the eight were not typical.
+- **No common trend:** the median fraction of the 11 pairs is 1.13, 0.95
+  and 1.06 at 555, 620 and 672 nm.
+- **`l2gen` adds nothing to the arithmetic here.** The offset minus
+  `f` · Lr gives what the Lr check leaves to 0.5 × 10⁻⁵ sr⁻¹. So prompt 7
+  could do this test for all 99 real pairs without `l2gen`.
+
+**`f_table.csv`** now has 143 rows and 96 columns:
+
+- **New columns:** `f_442_l2gen`, `f_fit_l2gen` and their errors, and for
+  the Lr check `lr_class`, `lr_frac_*`, `lr_left_*`.
+- **`f_source`** is `shortcut+l2gen` for 48 pairs and `shortcut` for 95.
+  `f_442` and `f_fit` stay those of the shortcut in every row, so each
+  column has one definition.
+- **New rows:** three of the eight pairs miss a limit (3902641/33–32,
+  1902605/309–221 and 5905505/206–236). Their `kind` is `earlier`, so they
+  do not enter the numbers of the real pairs. Those of entry 6 are the
+  same.
+- **Cloud fraction:** complete. Prompt 3 left none empty; I read the five
+  cycles of the new rows that were missing.
+
+**Questions**
+
+- F22. **Test the shape of Lr on all 99 real pairs in prompt 7?**
+  (a) Yes: offset − `f` · Lr at 555, 620 and 672 nm, as an ensemble
+  average with its error; or
+  (b) no, keep prompt 7 as it is. I recommend (a). It costs nothing, and
+  only an average can beat the noise of single pairs.
+>A.
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -1344,3 +1437,42 @@ Model: Opus 5.6. Run on `profx`. Details are in Q&A/Prep entry 8.
   shell, and the first four baselines (equal to the NASA L2).
 - **Expected end:** near 21:00 PT.
 - **Open:** the result of the run. Prompt 6 collects it.
+
+### 2026-12-25 (The full l2gen run finished, prompt 5)
+
+Model: Opus 5.6. Run on `profx`.
+
+- **All 40 pairs are complete** (76 cycles), with no failed steps. The main
+  run took 49 minutes. All 76 baselines equal the NASA L2 at the fitted
+  pixel within one quantization step, and all budgets close.
+- **Two Lr checks failed at first:** 1902347/347–351 and 2903797/209–204.
+  `fig_offset.power_law` crashed when the offset is negative at every band
+  of the fit. It now gives NaN for the log-log slope in that case; other
+  results do not change. With JXP's approval I fixed it and ran the two
+  again: `f` is −0.82 % and −3.40 %.
+- **Disk:** 88 GB. The driver holds no L1B files any more.
+- **Learned:** the failure hit only pairs with a negative `f`. Leaving them
+  out would have biased the `l2gen` median upwards.
+- **Open:** nothing. Prompt 6 can run.
+
+### 2026-12-25 (The l2gen results collected, prompt 6)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Prep entry 9.
+
+- **Code:** new `papers/bbp/Analysis/py/f_collect.py`; `f_table.py` adds
+  its columns and the three older pairs outside the limits.
+- **Shortcut:** `f` agrees with `l2gen` to 0.006 percentage points on the
+  40 drawn pairs (median 0.0002).
+- **Lr check, 30 real pairs:** 19 have no offset above 2σ. Of the other 11,
+  1 closes, 3 over-correct in the red, 1 under-corrects and 6 are mixed.
+  With the noise at 442 nm counted, 10 of the 11 allow the shape of Lr.
+- **Corrected:** the Lr check of 3902641/33–40 had used the run of pair
+  33–32. The run is now named by pair, and the check is repeated.
+- **Files:** `f_l2gen.csv`, `f_l2gen_report.txt`, `f_table.csv` and
+  `f_table_report.txt` in `$PAB_DATA_DIR/scrutinize/f_estimates/`;
+  `figs/fig_f_shortcut_check.png`.
+- **Learned:**
+  - A run that depends on a pair must carry the pair in its name.
+  - The Lr check in `l2gen` equals the arithmetic to 0.5 × 10⁻⁵ sr⁻¹.
+  - The three 3902641 pairs that close were not typical.
+- **Open:** F22.

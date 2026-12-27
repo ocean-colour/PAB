@@ -71,6 +71,23 @@ def test_the_database_is_not_replaced_when_a_chain_copy_fails(ck, run_dir):
     assert ck.fit_ids(run_dir / "out" / "pab.db", V) == ["f0", "f1", "f2"]
 
 
+def test_a_snapshot_does_not_lock_out_the_writer(ck, run_dir):
+    """The job puts the live database in WAL mode: a commit during an open read
+    (a snapshot in progress) succeeds, and the copy is a plain database."""
+    con = sqlite3.connect(run_dir / "pab.db")
+    con.execute("PRAGMA journal_mode = WAL")
+    con.close()
+    reader = sqlite3.connect(run_dir / "pab.db", isolation_level=None)
+    reader.execute("BEGIN")
+    reader.execute("SELECT COUNT(*) FROM fits").fetchone()
+    add_fit(run_dir, "f3")
+    reader.close()
+    assert "4 fits" in go(ck, run_dir)
+    out = sqlite3.connect(run_dir / "out" / "pab.db")
+    assert out.execute("PRAGMA journal_mode").fetchone()[0] == "delete"
+    out.close()
+
+
 def test_a_second_checkpoint_waits_for_a_slow_one(ck, run_dir, monkeypatch):
     """The failure of the slice: two checkpoints on a slow disk at once."""
     real, active, most, order = ck.copy_atomic, [0], [0], []

@@ -3,12 +3,12 @@
 #
 # The v2.1 fit with the spectrum cut at 600 nm, stamped 2.1-blue. The work is
 # done by nautilus/blue_fit_run.sh, read from the image: the checks before the
-# first fit, the fits on the local disk, a checkpoint to the PVC every 2 min
+# first fit, the fits written in memory, a checkpoint to the PVC every 2 min
 # (chain files first, then the database, under a lock), and the closing gates.
 #
 # READS   /data/v2 (mounted READ-ONLY), /data/blue_fits/blue_slice_50.csv
 #         /data/blue_fits/pab.db (the staged copy of the v2 database)
-# WRITES  /data/blue_fits/check/  (pab.db, fit_chains/, blue_fit.log)
+# WRITES  /data/blue_fits/check2/  (pab.db, fit_chains/, blue_fit.log)
 #
 # 25 workers for 50 fits: two rounds, so half of the fits are free of the JAX
 # compilation and give the time per fit. Once the first checkpoint with fits is
@@ -37,12 +37,12 @@ spec:
       restartPolicy: Never
       containers:
       - name: pab
-        image: gitlab-registry.nrp-nautilus.io/profx/pab:2.1.0-blue2
+        image: gitlab-registry.nrp-nautilus.io/profx/pab:2.1.0-blue3
         imagePullPolicy: Always
         env:
         - {name: HOME, value: /root}
         - {name: NODE_NAME, valueFrom: {fieldRef: {fieldPath: spec.nodeName}}}
-        - {name: OUT, value: /data/blue_fits/check}
+        - {name: OUT, value: /data/blue_fits/check2}
         - {name: SEL, value: /data/blue_fits/blue_slice_50.csv}
         - {name: SEL_SHA, value: 091d579d8ca50106b933a5d5a134c3649ce274c16ef0587940dfe0d9cc4cbb02}
         - {name: N_SEL, value: "50"}
@@ -60,4 +60,4 @@ spec:
         - {name: scratch, mountPath: /scratch}
       volumes:
       - {name: data, persistentVolumeClaim: {claimName: pab-data}}
-      - {name: scratch, emptyDir: {sizeLimit: 15Gi}}
+      - {name: scratch, emptyDir: {medium: Memory, sizeLimit: 8Gi}}

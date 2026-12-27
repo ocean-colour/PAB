@@ -71,6 +71,9 @@ def persist_fit(
 ) -> str:
     """Upsert the ``fits`` row and its namespaced ``fit_results`` (idempotent).
 
+    Both go in **one transaction**. A resume skips every fit that has a ``fits``
+    row, so a ``fits`` row without its results would never be repaired.
+
     Quantities are namespaced ``BING_<model_pair>_<quantity>``. Provenance
     (``pab_version``, ``created``, ``pkg_versions`` — which carries the git SHA
     of every source repo) is stamped on the ``fits`` row, along with the
@@ -86,62 +89,63 @@ def persist_fit(
         The ``fit_id``.
     """
     created = created or datetime.now(UTC).isoformat()
-    store.upsert(
-        "fits",
-        {
-            "fit_id": fit_id,
-            "matchup_id": matchup_id,
-            "pixel_id": pixel_id,
-            "algorithm": "BING",
-            "model_pair": config.model_pair,
-            "anw_model": result.anw_model,
-            "bbnw_model": result.bbnw_model,
-            "rrs_source": rrs_source,
-            # "bing_standard" for BING's own priors (1.0, 2.0); the ceiling
-            # string for 2.0.1 -- one helper builds it from the same ceilings
-            # build_models applied, so text and bounds cannot drift.
-            "prior_set": prior_set_label(config),
-            "nsteps": config.nsteps,
-            "nburn": config.nburn,
-            "nwalkers": result.nwalkers,
-            "wave_min": config.wave_min,
-            "wave_max": config.wave_max,
-            "chisq": result.chisq,
-            "aic": result.aic,
-            "bic": result.bic,
-            "accept_frac": result.accept_frac,
-            "success": int(result.success),
-            "chains_path": chains_path,
-            "figure_path": figure_path,
-            "pkg_versions": json.dumps(package_versions()),
-            # the config's own stamp when it has one (FitConfig.fit_version),
-            # so the column always agrees with the end of the fit_id
-            "pab_version": getattr(config, "fit_version", None) or pab_version,
-            "created": created,
-            # --- schema v5: the RT configuration this fit actually ran ---
-            "rt_backend": config.rt_backend,
-            "include_raman": int(bool(config.include_Raman)),
-            "include_chl_fl": int(bool(config.include_Chl_fl)),
-            "include_cdom_fl": int(bool(config.include_CDOM_fl)),
-            "phi_c": float(config.phi_C),
-            "fit_bp": int(bool(config.fit_Bp)),
-            # --- schema v6: where the forward model was evaluated (2.1) ---
-            "geom_mode": getattr(config, "geometry_mode", None),
-        },
-    )
-    prefix = f"BING_{config.model_pair}_"
-    rows = [
-        {
-            "fit_id": fit_id,
-            "quantity": f"{prefix}{q['quantity']}",
-            "value": q["value"],
-            "value_lo": q["value_lo"],
-            "value_hi": q["value_hi"],
-            "unit": q["unit"],
-        }
-        for q in result.quantities
-    ]
-    # replace prior rows for this fit so a re-run leaves no stale quantities
-    store.execute("DELETE FROM fit_results WHERE fit_id = ?", (fit_id,))
-    store.upsert_many("fit_results", rows)
+    with store.transaction():
+        store.upsert(
+            "fits",
+            {
+                "fit_id": fit_id,
+                "matchup_id": matchup_id,
+                "pixel_id": pixel_id,
+                "algorithm": "BING",
+                "model_pair": config.model_pair,
+                "anw_model": result.anw_model,
+                "bbnw_model": result.bbnw_model,
+                "rrs_source": rrs_source,
+                # "bing_standard" for BING's own priors (1.0, 2.0); the ceiling
+                # string for 2.0.1 -- one helper builds it from the same ceilings
+                # build_models applied, so text and bounds cannot drift.
+                "prior_set": prior_set_label(config),
+                "nsteps": config.nsteps,
+                "nburn": config.nburn,
+                "nwalkers": result.nwalkers,
+                "wave_min": config.wave_min,
+                "wave_max": config.wave_max,
+                "chisq": result.chisq,
+                "aic": result.aic,
+                "bic": result.bic,
+                "accept_frac": result.accept_frac,
+                "success": int(result.success),
+                "chains_path": chains_path,
+                "figure_path": figure_path,
+                "pkg_versions": json.dumps(package_versions()),
+                # the config's own stamp when it has one (FitConfig.fit_version),
+                # so the column always agrees with the end of the fit_id
+                "pab_version": getattr(config, "fit_version", None) or pab_version,
+                "created": created,
+                # --- schema v5: the RT configuration this fit actually ran ---
+                "rt_backend": config.rt_backend,
+                "include_raman": int(bool(config.include_Raman)),
+                "include_chl_fl": int(bool(config.include_Chl_fl)),
+                "include_cdom_fl": int(bool(config.include_CDOM_fl)),
+                "phi_c": float(config.phi_C),
+                "fit_bp": int(bool(config.fit_Bp)),
+                # --- schema v6: where the forward model was evaluated (2.1) ---
+                "geom_mode": getattr(config, "geometry_mode", None),
+            },
+        )
+        prefix = f"BING_{config.model_pair}_"
+        rows = [
+            {
+                "fit_id": fit_id,
+                "quantity": f"{prefix}{q['quantity']}",
+                "value": q["value"],
+                "value_lo": q["value_lo"],
+                "value_hi": q["value_hi"],
+                "unit": q["unit"],
+            }
+            for q in result.quantities
+        ]
+        # replace prior rows for this fit so a re-run leaves no stale quantities
+        store.execute("DELETE FROM fit_results WHERE fit_id = ?", (fit_id,))
+        store.upsert_many("fit_results", rows)
     return fit_id

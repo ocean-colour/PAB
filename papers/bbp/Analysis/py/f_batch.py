@@ -271,7 +271,7 @@ def step_probe(wmo: int, cycle: int) -> str:
 
 def step_lr_check(wmo: int, near: int, far: int) -> str:
     """The visible-only Lr check of a real pair."""
-    drop_incomplete(wmo, near, ("sw_gain_check", "sw_lr_vis"))
+    drop_incomplete(wmo, near, ("sw_gain_check", sw.lr_vis_run(wmo, near, far)))
     with file_lock("switches_f"):              # one shared json of f values
         f = sw.lr_f(wmo, near, far)
     sw.run_lr_only(wmo, near, far)

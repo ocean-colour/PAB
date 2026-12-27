@@ -3,7 +3,7 @@
 #
 # The v2.1 fit with the spectrum cut at 600 nm, stamped 2.1-blue. The work is
 # done by nautilus/blue_fit_run.sh, read from the image: the checks before the
-# first fit, the fits on the local disk, a checkpoint to the PVC every 2 min
+# first fit, the fits written in memory, a checkpoint to the PVC every 2 min
 # (chain files first, then the database, under a lock), and the closing gates.
 #
 # READS   /data/v2 (mounted READ-ONLY), /data/blue_fits/blue_selection.csv
@@ -35,7 +35,7 @@ spec:
       restartPolicy: Never
       containers:
       - name: pab
-        image: gitlab-registry.nrp-nautilus.io/profx/pab:2.1.0-blue2
+        image: gitlab-registry.nrp-nautilus.io/profx/pab:2.1.0-blue3
         imagePullPolicy: Always
         env:
         - {name: HOME, value: /root}
@@ -58,4 +58,4 @@ spec:
         - {name: scratch, mountPath: /scratch}
       volumes:
       - {name: data, persistentVolumeClaim: {claimName: pab-data}}
-      - {name: scratch, emptyDir: {sizeLimit: 15Gi}}
+      - {name: scratch, emptyDir: {medium: Memory, sizeLimit: 8Gi}}

@@ -10,7 +10,9 @@
 #   SEL, SEL_SHA, N_SEL   the selection file, its sha256, its number of rows
 #   DB_SHA    sha256 of the staged database, checked when OUT has no blue fit yet
 #   JOBS      number of workers
-#   SCRATCH   local disk                        (/scratch)
+#   SCRATCH   working space, IN MEMORY           (/scratch)
+#             On a node's disk the 300 MB snapshots made every commit take
+#             ~10 s and locked the database for the fits (Q&A/Blue fits entry 4).
 #   CKPT_EVERY, MIN_MBPS   seconds between checkpoints; slowest disk accepted
 #
 # Exit codes: 2 = refused before any fit (the job must not retry);
@@ -40,7 +42,7 @@ say() { echo "$*" | tee -a "$LOG"; }
 log() { say "=== $1 $(date -Is) ==="; }
 abort() { log "ABORT: $1"; exit 2; }
 ckpt() { python "$HERE/blue_checkpoint.py" --db "$LOCAL" --chains "$PAB_DATA_DIR/fit_chains" \
-           --out "$OUT" --version "$VERSION" 2>&1 | sed -u "s/^/[$(date -Is)] /" | tee -a "$LOG"; }
+           --out "$OUT" --version "$VERSION" 2>&1 | tee -a "$LOG"; }
 counts() { python - "$1" <<'PY' 2>&1 | tee -a "$LOG"
 import sqlite3, sys
 c = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
@@ -92,15 +94,18 @@ import os, sqlite3, sys
 sha, want = sys.argv[1:]
 c = sqlite3.connect(f"file:{os.environ['LOCAL']}?mode=ro", uri=True)
 ids = [r[0] for r in c.execute("SELECT fit_id FROM fits WHERE pab_version=?", (os.environ["VERSION"],))]
+empty = c.execute("SELECT COUNT(*) FROM fits WHERE pab_version=? AND fit_id NOT IN (SELECT fit_id FROM fit_results)", (os.environ["VERSION"],)).fetchone()[0]
 ok = c.execute("PRAGMA quick_check").fetchone()[0]
 have = set(os.listdir(os.environ["OUT"] + "/fit_chains"))
 lost = [i for i in ids if i + ".npz" not in have]
-print(f"starting database: sha256 {sha}, quick_check {ok}, {len(ids)} blue fits, {len(lost)} without a chain file")
-if ok != "ok" or lost:
-    sys.exit("damaged database, or fits without a chain file")
+print(f"starting database: sha256 {sha}, quick_check {ok}, {len(ids)} blue fits, {len(lost)} without a chain file, {empty} without results")
+if ok != "ok" or lost or empty:
+    sys.exit("damaged database, or incomplete fits")
 if not ids and sha != want:
     sys.exit("a fresh run must start from the staged database")
 PY
+# WAL: a snapshot in progress does not lock out the process that writes the fits
+python -c "import sqlite3; c=sqlite3.connect('$LOCAL'); print('journal mode:', c.execute('PRAGMA journal_mode = WAL').fetchone()[0])" 2>&1 | tee -a "$LOG"
 log "BEFORE (from $START)"; counts "$LOCAL"
 
 ( while true; do sleep "$CKPT_EVERY"; ckpt; done ) & CKPT_PID=$!
@@ -130,6 +135,11 @@ have = set(os.listdir(os.environ["OUT"] + "/fit_chains"))
 missing = want - {r[1] for r in rows}
 bad = [r[0] for r in rows if r[2] != 600 or ":replay:" not in (r[3] or "")]
 lost = [r[0] for r in rows if r[0] + ".npz" not in have]
+# every fit needs the 12 results of a release fit, all of them numbers
+full = dict(c.execute("SELECT r.fit_id, COUNT(r.value) FROM fit_results r JOIN fits f USING (fit_id) WHERE f.pab_version=? GROUP BY 1", (v,)))
+short = [r[0] for r in rows if full.get(r[0]) != 12]
+errors = open(sys.argv[1]).read().count("ERROR pab.fit: fit failed")
+print(f"fits without their 12 results: {len(short)}; 'fit failed' lines in the log, all attempts: {errors}")
 print(f"blue fits {len(rows)} of {len(want)}; not fitted {len(missing)} {sorted(missing)[:5]}")
 print(f"wrong window or not replayed: {len(bad)}; without a chain file on the PVC: {len(lost)}; integrity: "
       + c.execute("PRAGMA integrity_check").fetchone()[0])
@@ -137,7 +147,7 @@ t = [(float(a), int(b)) for a, b in re.findall(r"fit time: ([\d.]+) s in the wor
 for name, x in (("first fit of a worker", [a for a, b in t if b == 1]), ("later fits", [a for a, b in t if b > 1])):
     if x:
         print(f"seconds per fit, {name}: median {st.median(x):.1f}, {min(x):.1f}-{max(x):.1f}, n={len(x)}")
-sys.exit(bool(missing or bad or lost))
+sys.exit(bool(missing or bad or lost or short))
 PY
 echo "memory peak (GB): $(awk '{printf "%.1f", $1/2^30}' /sys/fs/cgroup/memory.peak 2>/dev/null)" | tee -a "$LOG"
 log "V2 AFTER"; v2state after

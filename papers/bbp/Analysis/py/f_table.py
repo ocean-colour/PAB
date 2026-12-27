@@ -56,6 +56,8 @@ from pab.pace import flags
 CSV = fp.OUT_DIR / "f_table.csv"
 REPORT = fp.OUT_DIR / "f_table_report.txt"
 CLOUDS = fp.OUT_DIR / "f_clouds.csv"
+#: The l2gen results of the pairs run (:mod:`f_collect`).
+L2GEN_CSV = fp.OUT_DIR / "f_l2gen.csv"
 CLOUD_COLS = ("matchup_id", "cloud_frac", "flagged_frac", "n_box", "read_s", "error")
 #: Bit masks: cloud or ice, and any flag of the standard ocean mask.
 CLDICE = flags.flag_value(["CLDICE"])
@@ -74,8 +76,23 @@ SIDE_COLS = ("back", "theta_s", "theta_v", "ix", "iy", "airmass", "lat", "lon", 
 # ── background steps ──────────────────────────────────────────────────────────
 
 def pairs() -> pd.DataFrame:
-    """The pair list, with times parsed."""
-    return pd.read_csv(fp.CSV, parse_dates=["t_near", "t_far"])
+    """The pair list, and the pairs already run that it does not hold.
+
+    Those three were picked by hand and miss a limit, so their ``kind`` is
+    ``earlier``: they belong to neither the real nor the control pairs.
+    """
+    p = pd.read_csv(fp.CSV)
+    for c in ("t_near", "t_far"):
+        p[c] = pd.to_datetime(p[c], format="ISO8601", utc=True)
+    df = fs.tables()[0]
+    c = fp.combine(df, df)
+    key = list(zip(c["wmo"], c["cycle_near"], c["cycle_far"]))
+    held = set(zip(p["wmo"], p["cycle_near"], p["cycle_far"]))
+    x = c[[k in fp.DONE and k not in held for k in key]].copy()
+    x["kind"], x["already_run"], x["far_reused"] = "earlier", True, False
+    x["bbp10"] = x["dbb"].abs() <= fp.BBP_TIGHT
+    x["chl_neg"] = x["chla_far"] < 0
+    return pd.concat([p, x[[k for k in p if k in x]]], ignore_index=True)
 
 
 def missing_files(p: pd.DataFrame) -> tuple[list[str], int]:
@@ -299,9 +316,27 @@ def report_text(t: pd.DataFrame) -> str:
     return "\n".join(L)
 
 
+def add_l2gen(t: pd.DataFrame) -> pd.DataFrame:
+    """Add the ``*_l2gen`` and ``lr_*`` columns of :mod:`f_collect`, if collected.
+
+    ``f_442`` and ``f_fit`` stay those of the shortcut for every pair, so the
+    column has one definition; ``f_source`` says which pairs also have l2gen.
+    """
+    if not L2GEN_CSV.exists():
+        return t
+    g = pd.read_csv(L2GEN_CSV)
+    key = ["wmo", "cycle_near", "cycle_far"]
+    out = t.merge(g.drop(columns="kind"), on=key, how="left", validate="1:1")
+    has = out["f_442_l2gen"].notna()
+    if has.sum() != len(g):
+        raise RuntimeError(f"{len(g) - has.sum()} l2gen pairs are not in the table")
+    out.loc[has, "f_source"] = "shortcut+l2gen"
+    return out
+
+
 def table():
     """Build the table; write the CSV and the report."""
-    t = build()
+    t = add_l2gen(build())
     t.to_csv(CSV, index=False)
     txt = report_text(t)
     REPORT.write_text(txt + "\n")

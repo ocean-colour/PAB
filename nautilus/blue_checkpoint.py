@@ -54,6 +54,7 @@ def snapshot(db: Path, snap: Path) -> None:
     src, dst = sqlite3.connect(db), sqlite3.connect(snap)
     try:
         src.backup(dst)
+        dst.execute("PRAGMA journal_mode = DELETE")   # the live one is in WAL mode
     finally:
         dst.close()
         src.close()
@@ -110,7 +111,8 @@ def main() -> None:
         ap.add_argument(name, required=True, type=Path)
     ap.add_argument("--version", required=True)
     a = ap.parse_args()
-    print(checkpoint(a.db, a.chains, a.out, a.version), flush=True)
+    line = checkpoint(a.db, a.chains, a.out, a.version)
+    print(time.strftime("[%Y-%m-%dT%H:%M:%SZ]", time.gmtime()), line, flush=True)
 
 
 if __name__ == "__main__":

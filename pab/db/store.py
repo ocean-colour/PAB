@@ -17,6 +17,7 @@ Keeping this behind one thin class is deliberate: the backend can later change
 from __future__ import annotations
 
 import csv
+import contextlib
 import sqlite3
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
@@ -93,6 +94,40 @@ class Store:
         self.conn.execute(sql, [row[c] for c in cols])
         self.conn.commit()
 
+    @contextlib.contextmanager
+    def transaction(self):
+        """Group several writes: all of them are committed at the end, or none.
+
+        Inside the block ``upsert``, ``upsert_many`` and ``execute`` do not
+        commit. If the block or the final commit fails (e.g. ``database is
+        locked``), everything in it is rolled back, so no half-written record
+        can be committed by a later write. Not reentrant.
+        """
+        if self._in_transaction:
+            raise RuntimeError("Store.transaction() is not reentrant")
+        self._in_transaction = True
+        try:
+            yield self
+            self.conn.commit()
+        except BaseException:
+            self.conn.rollback()
+            raise
+        finally:
+            self._in_transaction = False
+
+    #: True inside :meth:`transaction`.
+    _in_transaction = False
+
+    def _commit(self) -> None:
+        """Commit one write, unless a :meth:`transaction` will do it."""
+        if self._in_transaction:
+            return
+        try:
+            self.conn.commit()
+        except BaseException:
+            self.conn.rollback()   # else the next write would commit this one
+            raise
+
     def upsert(self, table: str, row: Mapping[str, Any]) -> None:
         """Insert ``row``, or update the existing row with the same key.
 
@@ -137,13 +172,13 @@ class Store:
         )
         params = [[r[c] for c in cols] for r in rows]
         self.conn.executemany(sql, params)
-        self.conn.commit()
+        self._commit()
         return len(rows)
 
     def execute(self, sql: str, params: Sequence[Any] = ()) -> sqlite3.Cursor:
         """Run an arbitrary statement and commit (for migrations/maintenance)."""
         cur = self.conn.execute(sql, params)
-        self.conn.commit()
+        self._commit()
         return cur
 
     # -- reads --------------------------------------------------------------
