@@ -54,13 +54,17 @@ geometry.**
   model.** PACE uses spectral matching and MODIS the multi-scattering
   epsilon. With MODIS's option, `l2gen` keeps 84–100 % of the offset of
   PACE at 442 nm in the four pairs that have one (§7).
-- **Whether the cause is specific to OCI is still open.** MODIS is mostly
-  not near its own backscatter when PACE is near its own (53 of 177). A
-  fault that the two sensors share, and that follows each one's own
-  viewing angle, would give the same ΔD. The test for that is MODIS near
-  its own backscatter. A fit on both angles finds MODIS low there and not
-  high, which speaks against a shared fault, but the MODIS scan may
-  imitate this (§10).
+- **MODIS shows no such offset near its own backscatter** (§10). This is
+  the test that ΔD cannot make: MODIS is mostly not near its backscatter
+  when PACE is near its own (53 of 177), so a fault shared by both, acting
+  at each sensor's own angle, would give the same ΔD. With the water
+  cancelled MODIS is low there, or, with its scan in the fit, consistent
+  with zero.
+- **This speaks against a fault that the two sensors share,** and for one
+  on PACE's side. An offset like PACE's is excluded for MODIS at 95 % at
+  412, 531, 667 and 678 nm, also with the scan in the fit. At 443, 488 and
+  547 nm that depends on how the scan is treated. It is not proof, because
+  `back` and the place in the scan can hardly be separated for MODIS.
 
 **MODIS is degraded in the whole PACE period.** NASA states this from
 early 2023 on. An error of MODIS that is the same near and far cancels in
@@ -69,8 +73,8 @@ changes along the MODIS scan does not cancel fully, and we do see
 PACE − MODIS change along that scan. The absolute levels above are
 relative to a degraded sensor (§8).
 
-**The secondary part does not run.** Only 8 near-far pairs exist in
-MODIS's own `back`, against the 15 agreed (§9).
+**No `f` for MODIS.** The Rayleigh tables of MODIS are not installed on
+`profx`, and only 8 near-far pairs exist (§9, §11).
 
 ## 1. Sample and its losses
 
@@ -313,8 +317,9 @@ first year or two would not avoid it, so none was made.
 | ΔD falls with MODIS `back` (§4) | could be a scan-dependent error of MODIS; the fall is the same in 2024 and 2025, so it is not growing |
 | the aerosol of MODIS (§6) | the calibration of its two NIR bands enters; not tested |
 | PACE with `aer_opt` −17 (§7) | none: no MODIS data are used |
+| no offset of MODIS near its own backscatter (§10) | **strong:** a scan error of MODIS enters directly, and could hide an offset |
 
-## 9. The count for the secondary part
+## 9. The count of MODIS pairs
 
 A pair is one near and one far cycle of one float in **MODIS's own**
 `back`, with the limits F11 of `f_estimates.md` (`modis_pairs.py`):
@@ -328,30 +333,108 @@ A pair is one near and one far cycle of one float in **MODIS's own**
 | at most 30 days apart | 9 | **8** |
 
 - **8 pairs from 4 floats,** with 5 distinct far cycles. This is below
-  the 15 agreed, so the secondary part stops here.
+  the 15 agreed. §10 therefore uses all matchups and not the pairs.
 - **8 floats have at least 3 near and 3 far;** 40 have at least one of
   each.
 - **The days apart is the limit that costs most.** Without it there are
   30 pairs. Without any other single limit there are 12 to 14.
 - The same limits in PACE's `back` give 35 pairs on these 834 matchups.
 
-## 10. What is not established
+## 10. MODIS near its own backscatter
 
-- **The cause of the offset, and whether MODIS would share it.** ΔD says
-  that at least part of the offset follows PACE's viewing angle and is
-  not in the water. It does not say that the fault is in OCI: a fault of
-  the shared Rayleigh step near backscatter would act on each sensor at
-  its own `back`, and at most PACE-near matchups MODIS is not there.
+![MODIS near its own backscatter](../figs/fig_modis_offset.png)
+
+*Figure 7 (`modis_offset.py offset`). Left: near minus far within floats,
+each sensor in its own `back`, and PACE at the matchups of MODIS (grey).
+Middle and right: MODIS − PACE against MODIS's `back` and along its scan.*
+
+MODIS is near its own backscatter in 170 matchups and far in 349. Near
+minus far within floats (median over 40 floats with one of each):
+
+| | 412 | 443 | 488 | 531 | 547 | 667 | 678 |
+|---|---|---|---|---|---|---|---|
+| MODIS | 157 (123, 191) | 130 (90, 143) | 58 (46, 78) | −8 (−17, 2) | −5 (−11, 7) | −1.8 (−5.7, 0.0) | −2.2 (−4.1, 0.1) |
+| **PACE at the same matchups** | 133 (95, 166) | 88 (61, 133) | 53 (40, 67) | 25 (10, 31) | 24 (8, 27) | 3.0 (−0.7, 4.0) | 1.2 (−0.9, 3.5) |
+| MODIS − PACE | −43 (−52, −35) | −35 (−51, −27) | −11 (−24, −7) | −22 (−34, −16) | −15 (−16, −11) | −5.3 (−5.9, −3.9) | −4.9 (−6.6, −4.5) |
+
+- **MODIS rises in the blue, and so does PACE at the same matchups.** So
+  the rise is mostly the water: the near matchups have half the Argo
+  chlorophyll of the far ones, and a higher sun.
+- **At equal Argo chlorophyll and bbp the rise of MODIS is gone:** 9 (−11,
+  29), 8 (−8, 20) and 4 (−7, 11) at 412, 443 and 488 nm, and −18 (−25,
+  −13) and −5 (−11, −1) at 531 and 547 nm.
+
+**Both sensors in one fit.** PACE − MODIS within floats, on near and
+between of both sensors, so the water cancels. The 95 % range is in square
+brackets:
+
+| near its own backscatter | 412 | 443 | 488 | 531 | 547 | 667 | 678 |
+|---|---|---|---|---|---|---|---|
+| PACE | 68 [31, 107] | 42 [14, 72] | 32 [12, 51] | 21 [6, 36] | 16 [3, 28] | 5.4 [0.9, 9.4] | 3.9 [−0.2, 7.5] |
+| **MODIS** | −53 [−88, −16] | −37 [−62, −11] | −18 [−34, −3] | −29 [−39, −17] | −16 [−24, −8] | −4.9 [−7.9, −2.4] | −5.4 [−8.2, −3.2] |
+| PACE, MODIS scan in the fit | 71 [35, 111] | 45 [18, 74] | 34 [14, 53] | 22 [7, 36] | 17 [4, 28] | 5.7 [1.1, 9.9] | 4.1 [−0.1, 7.9] |
+| **MODIS, scan in the fit** | −18 [−76, 48] | 7 [−33, 52] | 16 [−10, 43] | 2 [−14, 19] | 3 [−11, 17] | −3.7 [−8.1, 0.4] | −4.7 [−8.8, −1.0] |
+| MODIS − PACE, scan in the fit | −90 [−145, −25] | −39 [−81, 8] | −18 [−45, 10] | −20 [−38, −1] | −14 [−30, 3] | −9.4 [−15.3, −3.1] | −8.9 [−14.2, −3.3] |
+
+- **PACE's offset is the same with or without the MODIS scan.**
+- **Without the scan, MODIS is low near its backscatter at every band.**
+  An offset like PACE's is excluded at all seven.
+- **With the scan, MODIS's own offset is consistent with zero** at all
+  bands but 678 nm, where it is slightly low. An offset like PACE's is
+  still excluded at 412, 531, 667 and 678 nm, but not at 443, 488 and
+  547 nm.
+- **The scan and `back` can hardly be separated for MODIS.** In the first
+  third of the scan there are 159 near and 4 far matchups, in the last
+  third none and 217. Only the middle third has both (11 and 128), and it
+  gives −30 (−50, 26) at 412 nm and +25 (8, 46) at 443 nm. So the lines
+  with the scan rest on the smooth curve assumed for it.
+- **MODIS carries no offset, so it has no index to quote,** and the bins
+  of Argo bbp(700) show none: the near minus far of MODIS changes sign
+  from bin to bin (−95, +197 and −110 at 412 nm), which is the water.
+
+**For the 8 floats with at least 3 near and 3 far,** PACE in its own
+`back` gives 52 (46, 59) at 531 nm and 47 (40, 50) at 547 nm, where the
+water changes little. MODIS in its own gives −19 (−20, 7) and −8 (−14, 8).
+
+## 11. The MODIS pairs, without `f`
+
+`f` needs the Rayleigh radiance of MODIS. The tables are not installed on
+`profx`, and we decided not to install them, because the pairs are too few
+and too noisy. So no `f_443` or `f_fit` was computed. Only the offsets of the
+pairs are given (`modis_offset.py pairs`).
+
+| | pairs | 412 | 443 | 547 | 1σ at 412 |
+|---|---|---|---|---|---|
+| MODIS, real pairs | 8 | −164 (−252, −86) | −177 (−209, −121) | −54 (−62, −48) | 297 |
+| PACE at the same matchups | 8 | 26 (−28, 70) | 23 (13, 50) | 17 (9, 31) | 77 |
+| MODIS, control pairs | 33 | 16 (−7, 57) | 17 (13, 44) | 12 (−5, 19) | 145 |
+
+- **The pairs show no positive offset of MODIS,** but they carry little
+  weight. Four of the eight share one far cycle (4903847/6), where MODIS
+  has an unusually high Rrs and a τ(869) of 0.16 against 0.06 for PACE.
+  Without them, two of the four left are positive and two negative at
+  412 nm.
+- **The noise is too large for `f` to help here.** The control pairs
+  scatter by 145 at 412 nm, about the size of PACE's offset in a pair.
+- PACE's `f` in the same floats (`f_table.csv`), for its own pairs, has a
+  median of 2.3 % in 4903847 (8 pairs), 1.6 % in 6990686 (8 pairs) and
+  −1.8 % in 6990528 (1 pair). Float 1902692 has none.
+
+## 12. What is not established
+
+- **The cause of the offset.** §10 speaks against a fault that both
+  sensors share, and §7 against the way PACE chooses its aerosol model.
+  What is left on PACE's side includes the Rayleigh and aerosol tables of
+  OCI, its calibration, and its polarization and tilt. Nothing here
+  chooses among them.
 - **How much MODIS shares.** 25–40 % is the best estimate, and zero to
   two thirds is allowed.
 - **Why ΔD depends on the MODIS geometry.** The scan correction, the
   aerosol products and the date do not explain it. Until it is
   understood, the size of ΔD should be quoted with this caveat.
-- **Whether MODIS has an offset near its own backscatter.** A fit on both
-  angles gives MODIS a lower Rrs there (−40 at 412 nm; −50, −32), the
-  opposite of PACE (+75; 62, 84). This is the test that separates a fault
-  of OCI from a shared one. But MODIS is near backscatter only in the first part of its scan,
-  so this may be the scan.
+- **Whether MODIS has a small offset of its own at 443–547 nm.** One up to
+  about 50 at 443 nm and 17 at 547 nm is allowed when the MODIS scan is in
+  the fit (§10).
 - **Which sensor is right in absolute terms.**
 
 **Limits of the data:**
@@ -381,10 +464,11 @@ A pair is one near and one far cycle of one float in **MODIS's own**
 | aerosol products (§6, figure 5) | `modis_aerosol.py` |
 | PACE with `aer_opt` −17 (§7) | `modis_aeropt.py` (`run`, `report`) |
 | the pair count (§9) | `modis_pairs.py` |
-| figures | `papers/bbp/figs/fig_modis_geom.png`, `fig_modis_back.png`, `fig_modis_depend.png`, `fig_modis_red.png`, `fig_modis_aerosol.png`, `fig_modis_date.png` |
+| MODIS near its own backscatter, and the pair offsets (§10, §11, figure 7) | `modis_offset.py` (`offset`, `pairs`) |
+| figures | `papers/bbp/figs/fig_modis_geom.png`, `fig_modis_back.png`, `fig_modis_depend.png`, `fig_modis_red.png`, `fig_modis_aerosol.png`, `fig_modis_date.png`, `fig_modis_offset.png` |
 | the comparison table (834 matchups) | `$PAB_DATA_DIR/scrutinize/modis_compare/modis_compare_v2.1.csv` |
 | MODIS pixels and granules | `modis_pixels_v2.1.csv`, `modis_granules.csv`, in the same folder |
-| MODIS pairs | `modis_pairs.csv`, in the same folder |
-| text reports | `pixels_report.txt`, `back_report.txt`, `depend_report.txt`, `red_report.txt`, `aerosol_report.txt`, `aeropt_report.txt`, `modis_pairs_report.txt`, in the same folder |
+| MODIS pairs and their offsets | `modis_pairs.csv`, `modis_pair_offsets.csv`, in the same folder |
+| text reports | `pixels_report.txt`, `back_report.txt`, `depend_report.txt`, `red_report.txt`, `aerosol_report.txt`, `aeropt_report.txt`, `modis_pairs_report.txt`, `offset_report.txt`, `pair_offsets_report.txt`, in the same folder |
 | `l2gen` runs with −17 and −18 | `$PAB_DATA_DIR/scrutinize/<wmo>_<cycle>/runs/sw_aer17/`, `sw_aer18/` |
-| discussion and logs | `papers/bbp/prompts/modis_compare.md` (Q&A/Execution 1–10) |
+| discussion and logs | `papers/bbp/prompts/modis_compare.md` (Q&A/Execution 1–13) |

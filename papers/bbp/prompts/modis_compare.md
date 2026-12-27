@@ -2276,6 +2276,148 @@ browser before it is quoted.
   downloads nothing. The other way is to stop here. Which?
 >A. Sure, do that.
 
+#### 11. MODIS shows no offset near its own backscatter (2026-12-26)
+
+E7 is answered (yes), and you asked for prompts 11–13 by number, so the
+limit of 15 pairs does not hold them back.
+
+**In short:**
+
+- **At equal water MODIS is not high near its own backscatter.** PACE is.
+- **This speaks against a fault that both sensors share,** the open point
+  of entry 10. It is not proof: at 443, 488 and 547 nm it depends on how
+  the MODIS scan is treated.
+
+**Code and output:** `modis_offset.py offset`, `offset_report.txt`,
+`figs/fig_modis_offset.png`, and §10 of the report. Values in 10⁻⁵ sr⁻¹.
+
+![MODIS near its own backscatter](../figs/fig_modis_offset.png)
+
+**Per float, at least 3 near and 3 far** (8 floats, all in common). PACE
+is in its own `back`, from its whole sample:
+
+| | 412 | 443 | 488 | 531 | 547 | 667 | 678 |
+|---|---|---|---|---|---|---|---|
+| MODIS | 182 (145, 197) | 150 (130, 178) | 83 (52, 98) | −19 (−20, 7) | −8 (−14, 8) | −3.3 (−5.9, 0.5) | −1.1 (−4.2, −0.3) |
+| PACE | 217 (215, 343) | 228 (200, 284) | 145 (116, 166) | 52 (46, 59) | 47 (40, 50) | 10.3 (8.7, 11.2) | 8.9 (7.3, 9.6) |
+
+- **The blue of MODIS looks like an offset and is not one.** In the 40
+  floats with one of each, MODIS gives 157 at 412 nm, and PACE at the
+  same matchups gives 133, whatever PACE's own angle. The near matchups
+  have half the chlorophyll of the far ones and a higher sun.
+- **At equal Argo chlorophyll and bbp** MODIS is left with 9 (−11, 29) at
+  412 nm, 8 (−8, 20) at 443 nm and −5 (−11, −1) at 547 nm.
+
+**Each sensor near its own backscatter, from one fit** of PACE − MODIS
+within floats (676 matchups, 135 floats; 95 % ranges):
+
+| | 412 | 443 | 488 | 531 | 547 | 667 | 678 |
+|---|---|---|---|---|---|---|---|
+| PACE | 68 [31, 107] | 42 [14, 72] | 32 [12, 51] | 21 [6, 36] | 16 [3, 28] | 5.4 [0.9, 9.4] | 3.9 [−0.2, 7.5] |
+| MODIS | −53 [−88, −16] | −37 [−62, −11] | −18 [−34, −3] | −29 [−39, −17] | −16 [−24, −8] | −4.9 [−7.9, −2.4] | −5.4 [−8.2, −3.2] |
+| MODIS, scan in the fit | −18 [−76, 48] | 7 [−33, 52] | 16 [−10, 43] | 2 [−14, 19] | 3 [−11, 17] | −3.7 [−8.1, 0.4] | −4.7 [−8.8, −1.0] |
+| MODIS − PACE, scan in the fit | −90 [−145, −25] | −39 [−81, 8] | −18 [−45, 10] | −20 [−38, −1] | −14 [−30, 3] | −9.4 [−15.3, −3.1] | −8.9 [−14.2, −3.3] |
+
+- **An offset like PACE's is excluded at every band without the scan, and
+  at 412, 531, 667 and 678 nm with it.**
+- **The weak point is the scan.** Near and far of MODIS hardly occur at
+  the same place in it: 159 and 4 in the first third, 0 and 217 in the
+  last. Inside the middle third (11 and 128) the result is mixed: −30
+  (−50, 26) at 412 nm, +25 (8, 46) at 443 nm.
+- **No index is quoted,** since there is no offset.
+- **Bins of Argo bbp(700):** only three bins have 20 matchups in each
+  group. Near minus far of MODIS at 412 nm is −95, +197 and −110 there.
+  That is the water, not an offset.
+
+No new question.
+
+#### 12. Stopped at the first check: the MODIS tables are not installed (2026-12-26)
+
+The prompt says to stop here and tell you what an install needs. I
+installed nothing. No shortcut was adapted and no `l2gen` was run.
+
+**What is there:** `l2gen`, `modis_GEO` and `modis_L1B` of V2026.4. The
+two MODIS programs start.
+
+**What is missing:** `share/modis`, `share/modis/aqua` and `var/modis`.
+
+**What an install needs:**
+
+1. **The tables**, about 1.6 GB, in the tag already installed: bundle
+   `modis` (0.72 GB) and bundle `modisa` (0.91 GB: 81 aerosol files, 18
+   Rayleigh files, calibration). They go to `share/modis/` and
+   `share/modis/aqua/`. (The prompt says `share/modisa`; the installer
+   uses the other path.) `profx` can read them on NASA's server without a
+   login. The command would be:
+
+   `install_ocssw --tag V2026.4 -i $OCSSWROOT --modisa`
+
+   I read this from the installer and did not run it. It changes the
+   shared OCSSW tree that the PACE runs use, though it only adds MODIS
+   folders as far as I can tell.
+2. **The calibration tables** that change with time, by
+   `update_luts aqua`, into `var/modis/`. I could not test that `profx`
+   reaches their server; the preview stops because the folder does not
+   exist.
+3. **For the four cycles:** the L1A (about 210 MB each) and the
+   geolocation (about 90 MB each). Both are in CMR (`MODISA_L1`,
+   `MODISA_L1_GEO`), found for the one granule I tried. With the
+   geolocation file, the attitude and orbit files are not needed.
+4. **NASA's ancillary files** by name, as for PACE (`fetch_anc.sh`).
+   `profx` could not reach that server before, and they came by another
+   machine.
+
+**Is it worth it?** For `f`, I think not: see entry 13. §10 of the
+report already answers the question that `f` was for.
+
+**Question for JXP:**
+
+- E8. **Install the MODIS tables on `profx`?** I advise against it for
+  now. If you want it, say so and I will run the command above, or run it
+  yourself.
+>A. No, do not bother with the MODIS tables (answered in chat, 2026-12-26)
+
+#### 13. The MODIS pairs: offsets only, no `f` (2026-12-26)
+
+`f` needs Lr of MODIS, and so the tables and the check of prompt 12.
+Without them I computed no `f_443` and no `f_fit`. I did not use the OCI
+tables in their place, since nothing would check the result. The rest of
+the prompt is done.
+
+**Offsets** (`modis_offset.py pairs`; `modis_pair_offsets.csv` has all
+seven bands), near minus far:
+
+| pair | days | MODIS 412 | 443 | 547 | PACE, same matchups, 412 | 443 | 547 |
+|---|---|---|---|---|---|---|---|
+| 1902692/44–39 | 26 | 321 | 193 | 42 | 96 | 50 | 11 |
+| 4903847/3–6 | 3 | −332 | −314 | −136 | 44 | 32 | 24 |
+| 4903847/5–6 | 1 | −86 | −121 | −62 | 75 | 72 | 39 |
+| 4903847/18–6 | 12 | −121 | −156 | −48 | 8 | 13 | 39 |
+| 4903847/26–6 | 20 | −591 | −463 | −134 | −64 | −22 | 47 |
+| 6990528/115–118 | 30 | −298 | −209 | −51 | −29 | 14 | 9 |
+| 6990686/9–23 | 14 | −206 | −199 | −58 | −91 | −42 | −18 |
+| 6990686/30–44 | 14 | 315 | 176 | −8 | 182 | 86 | −7 |
+| **median** | | **−164** | **−177** | **−54** | 26 | 23 | 17 |
+
+- **No positive offset of MODIS,** but the eight pairs carry little
+  weight. Four share the far cycle 4903847/6, where MODIS is unusually
+  bright. Without them two are positive and two negative at 412 nm.
+- **Control pairs** (two far cycles): 33 exist. Four were drawn, one for
+  every two real pairs, but I quote all 33. They give 16 (−7, 57) at
+  412 nm with a 1σ of 145.
+- **That noise is as large as PACE's offset in a pair** (112–216 at
+  442 nm). Even with the tables, eight pairs would not measure an `f` of
+  MODIS.
+- **PACE's `f` in the same floats** (`f_table.csv`, its own pairs):
+  median 2.3 % in 4903847 (8 pairs), 1.6 % in 6990686 (8 pairs), −1.8 %
+  in 6990528 (1 pair); none for 1902692. There is no MODIS `f` to set
+  beside it.
+
+**The report** has two new sections, §10 (MODIS near its own
+backscatter) and §11 (the pairs). The summary and "What is not
+established" (now §12) are revised. The summary now says that the
+evidence speaks against a fault shared by the two sensors.
+
 ## Logs
 
 ### 2026-12-26 (Context read, questions M1–M15 asked, Prep prompt 1)
@@ -2578,3 +2720,29 @@ Model: Opus 5.6. Run on `profx`. Details are in Q&A/Execution entry 10.
   - ΔD alone does not show that the fault is in OCI, because MODIS is
     mostly not near its own backscatter when PACE is.
 - **Open:** E7, the per-float part of prompt 11 without the pairs.
+
+### 2026-12-26 (MODIS near its own backscatter; the MODIS pairs without `f`, Execution prompts 11–13)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Execution entries
+11, 12 and 13.
+
+- **Read:** the answer to E7 (yes).
+- **Changed:** new `papers/bbp/Analysis/py/modis_offset.py`;
+  `modis_compare_report.md` has new §10 and §11 and a revised summary.
+  Written: `figs/fig_modis_offset.png`, and beside the cached table
+  `offset_report.txt`, `pair_offsets_report.txt` and
+  `modis_pair_offsets.csv`. No write to `pab.db`. Nothing installed.
+- **Prompt 11, learned:**
+  - Within floats MODIS rises in the blue near its own backscatter, but
+    PACE at the same matchups rises too: it is the water.
+  - In one fit on both angles PACE is high near its backscatter (68 at
+    412 nm) and MODIS is not (−53, or −18 [−76, 48] with the scan in the
+    fit). This speaks against a shared fault.
+  - `back` and the place in the scan can hardly be separated for MODIS.
+- **Prompt 12:** stopped at its first check. `share/modis` and
+  `share/modis/aqua` (1.6 GB) are not installed; entry 12 lists the needs.
+- **Prompt 13:** offsets of the 8 pairs and 33 control pairs. No `f`,
+  since prompt 12 stopped. The noise of a pair (145 at 412 nm) is as
+  large as PACE's offset.
+- **Closed:** E8, the MODIS tables are not installed (JXP). Prompt 12 and
+  the `f` of prompt 13 are dropped.

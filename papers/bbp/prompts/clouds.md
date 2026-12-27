@@ -1493,6 +1493,143 @@ smallest ρ found with 80 % power in a two-sided 5 % test:
 
 No new questions. Say so if you disagree with these two.
 
+#### 3. P1, P2, the controls and the granule cloud cover (2026-12-26)
+
+Entry 2 left no question open, and you did not object to its two choices.
+Prompt 3 is done. Code: `papers/bbp/Analysis/py/cloud_tests.py`. In
+`$PAB_DATA_DIR/scrutinize/clouds/`: `cloud_tests_report.txt` (every number
+below) and `cloud_tests.csv`. Figures: `figs/fig_cloud_p1.png`,
+`fig_cloud_p2.png`, `fig_cloud_granule.png`.
+
+**The answer.** Rrs(442) and PACE − Argo bbp(700) are both higher when
+cloud is near. **P1 holds. P2 holds for `back` 20–40° and > 40°, and is
+not decided for < 20°.** These are associations. They do not say how cloud
+does it.
+
+**Fixed before the run** (in the module doc). Ranges are 95 % over whole
+floats. The p-value uses the spread of ρ over the same resamples. *Fails*
+needs a range that rules out ρ = +0.29 (P1), or a difference of 1 × 10⁻⁴
+m⁻¹ between the nearest and the farthest third (P2). On made-up data with
+51 floats the test gives 4 % false positives at a level of 5 %.
+
+**The primary tests.**
+
+| test | n (floats) | ρ (95 %) | p after Holm | verdict |
+|---|---|---|---|---|
+| P1 (one-sided) | 199 (51) | +0.28 (+0.10 to +0.46) | 0.002 | **holds** |
+| P2, `back` < 20° | 590 (267) | −0.04 (−0.14 to +0.04) | 0.4 | **not decided** |
+| P2, 20–40° | 1,112 (406) | −0.31 (−0.37 to −0.25) | 10⁻²³ | **holds** |
+| P2, > 40° | 1,028 (408) | −0.33 (−0.39 to −0.27) | 10⁻²⁵ | **holds** |
+
+**The size, P1.**
+
+- The slope is +167 (+69 to +267) × 10⁻⁵ sr⁻¹ per unit of cloud fraction.
+- A typical cloud difference (one standard deviation, 0.23) moves Rrs(442)
+  by +39 (+16 to +62) × 10⁻⁵ sr⁻¹, a third of the scatter of one pair
+  (110).
+- Cloud explains 10 % of the variance of the pair differences. **Most of
+  the scatter of the pairs is not explained by this measure.**
+
+**The size, P2.** Median Δbb in 10⁻⁴ m⁻¹:
+
+| `back` | nearest third | farthest third | difference (95 %) |
+|---|---|---|---|
+| < 20° | +5.9 (< 4.0 km) | +4.6 (> 17 km) | +1.3 (−0.2 to +2.8) |
+| 20–40° | +5.1 (< 4.6 km) | +0.7 (> 17 km) | +4.4 (+3.6 to +5.4) |
+| > 40° | +2.8 (< 5.6 km) | −1.0 (> 20 km) | +3.8 (+2.9 to +5.4) |
+
+- **Away from backscatter the difference is nearly as large as the
+  near-backscatter Δbb of 5 × 10⁻⁴ m⁻¹.** It is a shift of medians. The
+  scatter around them is large.
+- **Cloud does not explain the near-backscatter offset.** Far from cloud
+  Δbb is still +4.6 at `back` < 20°, against +0.7 and −1.0 in the other
+  two groups.
+- Δbb falls over the first 20 km or so and is flat beyond
+  (`fig_cloud_p2.png`; by eye).
+
+**The controls.**
+
+- **Pairs: flat.** Against the cloud difference, Argo bbp has ρ = −0.07
+  (−0.20 to +0.08) and chlorophyll −0.03 (−0.18 to +0.13).
+- **Single matchups: not flat.** Argo bbp rises with the distance to
+  cloud, ρ = +0.15 to +0.16 in every group (p < 0.001). Δbb contains
+  −bbp(Argo), so this alone pushes P2 to negative ρ.
+- **P2 was therefore repeated within fifths of Argo bbp, and that result
+  stands:** ρ = 0.00, −0.28 and −0.30, with differences of +0.1 (−1.4 to
+  +2.2), +4.0 (+3.0 to +5.5) and +3.6 (+2.5 to +4.5) × 10⁻⁴ m⁻¹. The two
+  groups that hold still hold.
+- **Within floats** (3 or more matchups) ρ is −0.24 and −0.21 there. So
+  differences between regions do not make the result.
+
+**Other checks.** None changes a verdict.
+
+- Without cut discs and changes of tilt (K25): P1 +0.26, P2 −0.03, −0.30,
+  −0.33.
+- With the pixel size held fixed (K26): P1 +0.26, P2 −0.04, −0.29, −0.32.
+- With each later cycle used once: P1 +0.24.
+
+**The old pairs.** The whole box gives back +0.21 (real) and +0.46
+(control). The fraction within 50 km gives +0.26 and +0.51.
+
+**Exploratory: 42 tests, Holm over all.**
+
+- **Every measure shows it.** All rings and sums are significant in both
+  groups of P2 above 20°. For P1 all are but the ring 25–50 km (Holm p =
+  0.08).
+- **P1 is strongest for cloud at 5–15 km:** ρ = +0.35 at 5–10 km, +0.37 at
+  10–15 km, +0.35 for the weighted sum. The ranges overlap with +0.28, so
+  this is a hint of a short range and no more.
+- P1 at 555 and 672 nm: ρ = +0.28 and +0.33. The change is not confined to
+  the blue. The spectrum waits for prompt 7.
+- **R in bins of Argo bbp** follows Δbb. For Argo bbp < 5.8 × 10⁻⁴ m⁻¹ R
+  falls from 2.38 to 1.62 (20–40°) and from 2.12 to 1.14 (> 40°) between
+  the nearest and the farthest third.
+
+**The region matters. This I found after seeing the results,** so it is a
+lead. It is not corrected for the number of looks.
+
+- **P1 comes from outside the Mediterranean:** ρ = +0.52 (+0.28 to +0.68)
+  for 74 pairs, against +0.09 (−0.15 to +0.30) for the 125 Mediterranean
+  pairs. The difference is +0.42 (+0.11 to +0.73).
+- **The `f` pairs show the same split:** +0.57 (55 pairs) and +0.13 (85).
+- Part of it is power: the cloud difference varies less in the
+  Mediterranean (0.18 against 0.31).
+- **For P2 at < 20° the region hides a trend.** Mediterranean matchups
+  have a high Δbb there (7.5 against 4.1) and little cloud nearby (30 km
+  against 5.4 km). Inside each region ρ is negative: −0.22 (−0.34 to
+  −0.08) and −0.18 (−0.28 to −0.07). With region and Argo bbp held fixed
+  it is −0.15 (−0.24 to −0.07). The verdict stays "not decided", since the
+  named test is the one without this step.
+- In the other two groups holding the region fixed changes little (−0.27
+  and −0.27 with Argo bbp held fixed too).
+
+**The granule cloud cover** (thirds: 17–54, 54–69, 69–98 %).
+
+- It is a weak measure, as you expected. Over all Argo bbp, Δbb goes from
+  +2.2 to +3.0 at 20–40° and from −0.1 to +0.8 at > 40°, with ranges that
+  overlap. At < 20° there is no trend.
+- It is clearest for high Argo bbp (> 9.6 × 10⁻⁴ m⁻¹): −1.5 to +2.1 at
+  20–40° and −3.4 to −0.6 at > 40°.
+- R does not follow it in most bins. The fall of R with cloud at < 20°
+  (1.86 to 1.49), seen in Q&A/Prep entry 2, is mostly a change of Argo
+  bbp: inside the bins the ranges overlap.
+- **Cloud near the pixel matters far more than cloud over the granule.**
+
+**What this does not show.**
+
+- **The cause.** Adjacency, thin cloud and stray light all predict more
+  light near cloud. So would anything else that comes with cloud, such as
+  wind, whitecaps or another aerosol. Argo sees no change of the water in
+  the pairs, which speaks against a real change of bbp.
+- **A safe distance.** No cut on cloud was tested. That is prompt 7.
+
+**Question.**
+
+- K27. **The region in prompt 7.** I would run each of its four tests on
+  all pairs, as written, and next to it for the Mediterranean and for
+  elsewhere. Agreed?
+>A.
+
 ## Logs
 
 ### 2026-12-26 (Context read, ten questions on the goals, Prep prompt 1)
@@ -1653,3 +1790,33 @@ No new questions. Say so if you disagree with these two.
   - 108 of the 199 pairs are chained by a shared cycle. That costs little
     power (199 pairs count as 163).
   - Pairs at the same `back` still differ in θ_v, by up to 20° or so.
+
+### 2026-12-26 (P1, P2, the controls and the granule cloud cover, Analysis prompt 3)
+
+- **Read:** Q&A/Analysis entry 2 (no new answers were due);
+  `f_follow.py` (`dependence`, `float_draws`, `corrections`),
+  `fig_red_scan.binned_boot`.
+- **Written:** `cloud_tests.py`; `figs/fig_cloud_p1.png`,
+  `fig_cloud_p2.png`, `fig_cloud_granule.png`; Q&A/Analysis entry 3 with
+  question K27.
+- **Run:** on `profx`, under a minute. The definitions and the rule for
+  the verdicts were written before the first run. The module was then run
+  again for labels and to add the split by region. The numbers of the
+  first run did not change.
+- **Not used:** `binned_boot`. It resamples matchups and gives 16–84 %
+  ranges. The prompt asks for 95 % over floats, so the medians have their
+  own function (`medians`).
+- **Checked:** the statistics on made-up data; the old ρ of +0.21 and
+  +0.46 come back.
+- **Learned:**
+  - P1 holds (ρ = +0.28): the cloud lead of the `f` work is confirmed on
+    other pairs. It explains 10 % of the variance.
+  - P2 holds at `back` 20–40° and > 40°: Δbb is about 4 × 10⁻⁴ m⁻¹ higher
+    in the third nearest to cloud. It is not decided at < 20°.
+  - Cloud does not explain the near-backscatter offset. That offset is
+    there far from cloud too.
+  - Argo bbp is not independent of the distance to cloud. P2 must be read
+    within bins of Argo bbp, where it stands.
+  - P1 is carried by the pairs outside the Mediterranean, in the new and
+    in the old pairs (found after the fact).
+  - The granule cloud cover is a poor stand-in for cloud near the pixel.

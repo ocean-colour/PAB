@@ -74,6 +74,12 @@ def _quiet():
 #: is the BGC-Argo ``BBP700`` band — the primary matchup observable.
 REF_WAVES: tuple[float, ...] = (440.0, 700.0)
 
+#: A reference scalar is read at the nearest fitted band when that band lies
+#: within this distance (nm); the 400–700 nm window ends at 699 nm. Farther
+#: away (a window cut by ``wave_max``, e.g. at 600 nm) the model is evaluated
+#: at the reference wavelength itself, so ``bbp700`` is always bbp(700).
+REF_WAVE_TOL = 5.0
+
 #: Bricaud a*_ph(440) for Chl = 1 mg m^-3. For the Bricaud-family absorption
 #: models, BING **retrieves** chlorophyll from the fitted ``Aph`` parameter as
 #: ``Chl = 10**Aph / BRICAUD_APH440`` (see ``bing/models/anw.py``); the ``Chl``
@@ -453,7 +459,8 @@ def extract_quantities(models, chains, rt_dict, *, config: FitConfig):
     """Posterior → list of namespaced-quantity dicts (median + credible band).
 
     Reports the free model parameters (linearised out of log space) plus derived
-    IOP scalars at :data:`REF_WAVES`: ``bbp`` (non-water backscatter — the
+    IOP scalars at :data:`REF_WAVES` (outside the fitted window too, see
+    :data:`REF_WAVE_TOL`): ``bbp`` (non-water backscatter — the
     matchup observable), ``anw`` (non-water absorption), and ``adg`` when the
     absorption model exposes it.
 
@@ -510,10 +517,18 @@ def extract_quantities(models, chains, rt_dict, *, config: FitConfig):
     adg = models[0].eval_adg(a_params) if hasattr(models[0], "eval_adg") else None
     for w in REF_WAVES:
         j = int(np.argmin(np.abs(wave - w)))
-        _add(f"bbp{int(round(w))}", bbnw[:, j], "m^-1")
-        _add(f"anw{int(round(w))}", anw[:, j], "m^-1")
-        if adg is not None:
-            _add(f"adg{int(round(w))}", adg[:, j], "m^-1")
+        if abs(wave[j] - w) <= REF_WAVE_TOL:
+            _add(f"bbp{int(round(w))}", bbnw[:, j], "m^-1")
+            _add(f"anw{int(round(w))}", anw[:, j], "m^-1")
+            if adg is not None:
+                _add(f"adg{int(round(w))}", adg[:, j], "m^-1")
+            continue
+        # the fitted window does not reach w: evaluate the model there.
+        # (BING's eval_adg has no wavelength argument, so adg is left out
+        # rather than reported at another wavelength.)
+        at_w = np.array([w])
+        _add(f"bbp{int(round(w))}", models[1].eval_bbnw(bb_params, wave=at_w)[:, 0], "m^-1")
+        _add(f"anw{int(round(w))}", models[0].eval_anw(a_params, wave=at_w)[:, 0], "m^-1")
 
     # BING's retrieved chlorophyll from the fitted Aph (Bricaud-family anw).
     # Chl is *seeded* into the fit but recovered here from the posterior Aph.
