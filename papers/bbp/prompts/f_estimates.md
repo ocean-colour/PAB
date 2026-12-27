@@ -1275,7 +1275,7 @@ for the 30 real pairs, −0.83 (−1.83, +0.48) for the 10 control pairs. The
   average with its error; or
   (b) no, keep prompt 7 as it is. I recommend (a). It costs nothing, and
   only an average can beat the noise of single pairs.
->A.
+>A.  Yes, do (a)
 
 ## Logs
 
