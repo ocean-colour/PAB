@@ -1732,6 +1732,7 @@ before the size is quoted.
   number) to the quantities tested there, and repeat ΔD with D corrected
   for it? It is the one dependence found here that could change the main
   result.
+>A. Yes, that is fine
 
 ## Logs
 
