@@ -996,6 +996,123 @@ support and checks for it first.
 
 ### Execution
 
+#### 1. Setup checked; Aqua granules found for 1,908 of 2,175 matchups (2026-12-26)
+
+No data file was read: CMR searches only. Your answers: C1–C6 of
+Q&A/Prep entry 4 have no `>A.` line, so my choices stand as written.
+
+**Setup on `profx`: nothing is missing.**
+
+- The repository equals `origin/digging_in` (b110f76).
+- `ocean14` has the stack; `~/.netrc` has the Earthdata login.
+- `$PAB_DATA_DIR/v2/pab.db` is there.
+- `fig_offset.load_table()`, `l2gen_humid.load()` and
+  `fig_atmcorr.load_aerosol()` each return 2,730 rows from the caches.
+- `$OCSSWROOT` is not set in the shell. It is not needed before
+  prompt 5 (`papers/bbp/ocssw_env.sh` has laptop paths).
+
+**The sample:** 2,175 matchups before 1 March 2026, 472 near and 498 at
+`back` > 50°, as expected.
+
+**Code and files:**
+
+- `papers/bbp/Analysis/py/modis_match.py`, with `search` and `report`.
+  A re-run searches nothing and writes the same files.
+- `$PAB_DATA_DIR/scrutinize/modis_compare/modis_granules.csv`: 2,340
+  rows (candidates) for 1,954 matchups.
+- `modis_cmr_cache.jsonl` beside it: one line per matchup searched,
+  to ±6 h of the float, with the granule polygons.
+
+**Matchups with at least one granule.** The limit is on
+|Aqua granule start − float|. The year is that of PACE.
+
+| year | n | ≤ 3 h | ≤ 4 h |
+|---|---|---|---|
+| 2024 | 790 | 631 (80 %) | 709 (90 %) |
+| 2025 | 1,202 | 795 (66 %) | 1,050 (87 %) |
+| 2026 Jan–Feb | 183 | 102 (56 %) | 149 (81 %) |
+| all | 2,175 | 1,528 (70 %) | 1,908 (88 %) |
+
+| PACE `back` | n | ≤ 3 h | ≤ 4 h |
+|---|---|---|---|
+| < 20° | 472 | 319 (68 %) | 407 (86 %) |
+| 20–50° | 1,205 | 864 (72 %) | 1,069 (89 %) |
+| > 50° | 498 | 345 (69 %) | 432 (87 %) |
+
+Within 4 h, by year and `back`:
+
+| year | < 20° | 20–50° | > 50° |
+|---|---|---|---|
+| 2024 | 160 of 184 | 387 of 420 | 162 of 186 |
+| 2025 | 217 of 253 | 600 of 682 | 233 of 267 |
+| 2026 | 30 of 35 | 82 of 103 | 37 of 45 |
+
+- **The yield does not depend on PACE's `back`.**
+- **407 near and 432 far matchups have a granule within 4 h,** before
+  clouds and flags.
+- **Early 2026 is thin:** 30 near and 37 far.
+
+**Times** (median, hours, granule nearest to the float, within 4 h):
+
+| year | Aqua − float | Aqua − PACE |
+|---|---|---|
+| 2024 | 1.35 | 1.12 |
+| 2025 | 2.05 | 1.60 |
+| 2026 | 2.43 | 2.03 |
+| all | 1.85 | 1.44 |
+
+- Aqua's drift shows in the local solar time at the float: 14.1 h in
+  2024, 14.6 h in 2025, 15.1 h in 2026. PACE stays at 12.7–12.9 h.
+- 1,625 matchups have one candidate within 4 h, and 283 have two to
+  five, mostly at high latitude.
+
+**Against the 120-matchup sample of Q&A/Prep entry 2: it agrees.**
+
+| | 120 sample | full sample |
+|---|---|---|
+| within 3 h, all | 70 % | 70 % |
+| within 3 h, 2024 / 2025 / 2026 | 79 / 67 / 43 % | 80 / 66 / 56 % |
+| within 4 h | 89 % | 88 % |
+| within 6 h | 97.5 % | 95 % |
+| median Aqua − PACE (h), within 6 h | 1.3 | 1.50 |
+
+- The 2026 numbers differ because a draw of 120 holds only about ten
+  matchups from 2026.
+- The median Aqua − PACE of the 120 sample (1.3 h) is a little below
+  what random draws of 120 give (1.35–1.67 h). The cause was not
+  found; the laptop script is not here. Use the full-sample values.
+
+**Things found on the way:**
+
+- **Every file is listed twice in CMR.** Of 4,833 records within 6 h,
+  2,269 are a second record of the same file name and URL, from an
+  older production (November 2024 to January 2026). The later record,
+  produced in July 2026, is kept. Without this step the candidates
+  would be counted twice.
+- **No NRT granule appears.** NRT files are in their own collection
+  (`MODISA_L2_OC_NRT`). No matchup has only NRT data.
+- **R2022.0.3 is not confirmed by CMR,** which gives only the
+  collection version 2022.0. Prompt 2 reads `processing_version` from
+  each file.
+- **The limits are on the granule start,** up to 5 min before the scan
+  line. The CSV therefore keeps candidates to 4 h 10 min. 46 matchups
+  have a candidate only in that margin; prompt 2 decides them on the
+  scan-line time.
+- **Low sun:** of the 1,908 nearest granules, 94 have a solar zenith
+  above 70° at the float. Expect flag losses there.
+- **`profiles.time` in `pab.db`** has no time zone. Read as UTC, it
+  reproduces `dtime_hours` of all 2,730 matchups, so it is consistent
+  with the table.
+
+**Checks made:** no duplicate rows; the float lies inside the CMR
+polygon of every granule kept; three matchups checked by hand (local
+solar time 14.0–14.7 h). I recomputed the totals from the CSV myself
+(1,528 and 1,908; 407 near and 432 far).
+
+**Not verified:** CMR polygons are approximate at the swath edge. 32 of
+the 267 matchups without a granule within 4 h have one within 50 km of
+the float, so a few may be real misses. They were not added.
+
 ## Logs
 
 ### 2026-12-26 (Context read, questions M1–M15 asked, Prep prompt 1)
@@ -1078,3 +1195,28 @@ Model: Fable 5.2. Run on the laptop. Details are in Q&A/Prep entry 4.
     in `fig_atmcorr.py`; the pair limits are in `f_pairs.py`.
 - **Open:** C1–C6 of Q&A/Prep entry 4; whether `profx` has the MODIS
   tables of OCSSW.
+
+### 2026-12-26 (Setup checked on profx, Aqua granules found by CMR, Execution prompt 1)
+
+Models: Fable 5.2 checked the setup and the results; an Opus agent wrote
+and ran the code. Run on `profx`. Details are in Q&A/Execution entry 1.
+
+- **Written:** `papers/bbp/Analysis/py/modis_match.py` (`search`,
+  `report`); `modis_granules.csv` and `modis_cmr_cache.jsonl` under
+  `$PAB_DATA_DIR/scrutinize/modis_compare/`.
+- **Run:** a CMR search for `MODISA_L2_OC` at each of the 2,175
+  matchups, to ±6 h of the float. No data file read, no write to
+  `pab.db`.
+- **Learned:**
+  - The setup on `profx` is complete; only `$OCSSWROOT` is not set.
+  - 1,908 matchups (88 %) have an Aqua granule within 4 h of the float,
+    and 1,528 (70 %) within 3 h. Of the 1,908, 407 are near and 432 at
+    `back` > 50°. The yield is the same in the three `back` groups.
+  - The full sample agrees with the 120-matchup sample.
+  - CMR lists each `MODISA_L2_OC` file twice (two productions); keep
+    the later record.
+  - CMR does not give the processing version; NRT is a separate
+    collection.
+  - Aqua passes 1.1 h after PACE in 2024 and 2.0 h after in early 2026.
+- **Open:** C1–C6 of Q&A/Prep entry 4, unanswered; the yield after
+  clouds and flags (prompt 2).
