@@ -87,6 +87,211 @@ uses most are repeated.
   `papers/bbp/Analysis/clouds_report.md`. Fable writes the prompts and
   Opus 5.5 runs them.
 
+### Decisions (Q&A/Prep entry 2)
+
+- **Single matchups** (K11): the main quantity is Δbb = PACE − Argo
+  bbp(700). R is given next to it in bins of Argo bbp. Both in three
+  groups of `back`: < 20°, 20–40°, > 40°.
+- **Pairs** (K12): the 140 `f` pairs again, and new pairs of one float
+  at nearly the same `back` (within 10°), at most 30 days apart, with
+  the limits of the `f` work on bbp and chlorophyll and no cycle of the
+  140 pairs. The count on the laptop gave 199 pairs of 51 floats.
+- **Thin cloud** (K13): both high cirrus (1378 nm) and low thin or
+  sub-pixel cloud (865 nm at the pixel against its surroundings).
+- **Distances in km** (K16), with the pixel counts kept as columns.
+- **Primary tests** (K17), named before the data are seen:
+  - **P1**, new pairs: the difference of Rrs(442) against the
+    difference of the `CLDICE` fraction within 50 km (Spearman's ρ,
+    floats resampled). Expected: ρ > 0.
+  - **P2**, single matchups: Δbb against the distance to the nearest
+    `CLDICE` pixel, in each of the three groups of `back`.
+
+  Every other test is exploratory.
+- **Decided by Fable, not objected to:** each flag read also stores
+  `STRAYLIGHT`, `HILT` and the box itself; L1B panels for 24 cycles;
+  one figure for the granule cloud cover.
+
+### Decisions (Q&A/Prep entry 3)
+
+- **L1B data** (K18): a ranged remote read is tested first, against
+  files on disk; download-and-delete is the fallback. Bands: 442, 555,
+  670, 865, 1250, 1378 and 1620 nm, for 101 scans and the full swath
+  width.
+- **Rings** (K19): the `CLDICE` fraction in rings of 0–3, 3–5, 5–10,
+  10–15, 15–25 and 25–50 km, and one weighted sum over cloud for
+  adjacency. P1 keeps the fraction within 50 km.
+- **Predictions first** (K20): what adjacency and thin cloud should do
+  to Rrs(λ), `angstrom` and `aot_865` is computed from the
+  near-infrared runs of the `f` work, before the tests that separate
+  the two.
+- **Feng and Hu (2016)** is in `papers/bbp/context/feng2016.pdf` (K21).
+- **The order of the prompts** is that of K22.
+
+### What is known about cloud near a clear pixel
+
+Written on 2026-12-26 (Q&A/Prep entry 3). What was read is stated for
+each source.
+
+**The masks of `l2gen` for OCI** (OCSSW V2026.4 on the laptop,
+`share/oci/msl12_defaults.par`, `msl12_filter.dat` and
+`share/common/msl12_defaults.par`):
+
+- **`CLDICE`**: `cloud_mask_opt = 0`, `cloud_wave = 870`,
+  `albedo = 0.027`. So the flag is one threshold of 0.027 at
+  870 nm, on the Rayleigh-corrected reflectance after removal of the
+  glint (Feng and Hu 2016, for MODIS and SeaWiFS). The OCI source was
+  not read.
+- **`STRAYLIGHT`**: `stlight, 10, 5, 3`: a window of 5 pixels along the
+  scan and 3 scans. So the flag reaches 2 pixels across the track and 1
+  scan along it from a bright pixel. The meaning of the "10" was not
+  checked.
+- **So an unflagged pixel can be 3 pixels from flagged cloud along the
+  scan and 2 scans along the track.** That is 2–4 km mid-swath.
+- For MODIS the window was 7 × 5 (Hu et al. 2019).
+
+**Adjacency: cloud light scattered into the view by air.**
+
+- **Mechanism** (Marshak et al. 2008; the NTRS preprint was read in
+  full). Sunlight reflected by clouds is scattered upward by molecules
+  in the clear column next to them. For a dark surface and aerosol
+  below the cloud tops this Rayleigh term dominates. In Wen et al.
+  (2008; abstract only) it is about 80 % of the enhancement at 0.47 µm
+  and 50 % at 0.66 µm.
+- **It does not depend on the aerosol.** "For dark surfaces the
+  enhancement is not sensitive to AOT" (Marshak et al. 2008, §2).
+- **Size,** as added top-of-atmosphere reflectance Δρ, for two scenes
+  of broken cumulus over land in Brazil (cloud fractions 0.4–0.6,
+  cloud optical depths 7–14; Marshak et al. 2008, §5):
+
+  | | 0.47 µm | 0.65–0.66 µm |
+  |---|---|---|
+  | scene 1, mean over the clear pixels | 0.015 | 0.004 |
+  | scene 1, thick and thin sub-scenes | 0.019, 0.012 | 0.010, 0.002 |
+  | scene 2, at about 3 km from the cloud edges | 0.006 | 0.003 |
+
+  The model gives up to 0.04 at 0.47 µm for 70 % cloud of optical depth
+  22 at θ_s = 60°.
+- **It depends on** the cloud fraction, the cloud optical depth, the
+  distance to the cloud and θ_s.
+- **Range** (Várnai and Marshak 2009; abstract only). In MODIS data the
+  enhancement of the clear-sky reflectance reaches about 15 km from
+  clouds. It is stronger at shorter wavelengths and near thicker
+  clouds.
+- **Effect on the retrieved aerosol** (Marshak et al. 2008, §5–§6). The
+  apparent Ångström exponent rises, and the apparent fine-mode fraction
+  with it: a "bluing" of the aerosol. Sub-pixel cloud does the
+  opposite: it raises the coarse mode and lowers the Ångström exponent.
+
+**What this means here** (my arithmetic, not from the papers).
+
+- **In Rrs units** Δρ is divided by about π t_sol t_sen ≈ 2.5 at
+  442 nm. So Δρ = 0.006 is about 240 × 10⁻⁵ sr⁻¹ before the aerosol
+  step. The median Rrs(442) of the sample is 620–780 × 10⁻⁵ sr⁻¹, the
+  mean near-backscatter offset is 79, and the scatter of one pair is
+  about 110. A Δρ of 0.002–0.003 at 442 nm would be enough for either.
+- **The size over the ocean is not known.** The numbers above are for
+  dense cumulus over land, with clear pixels a few km from cloud.
+- **The spectrum** follows the Rayleigh optical depth times the cloud
+  reflectance. Against 442 nm that is about 0.11 at 765 nm and 0.07 at
+  867 nm. The added light at 751–779 nm is then 1.6 times that at
+  865–870 nm.
+- **The aerosol step sees it.** It reads the added near-infrared light
+  as a bluer aerosol and removes more in the visible. The net change of
+  Rrs is the direct term minus that removal. Its sign and spectrum are
+  not in the literature. They can be computed from the near-infrared
+  responses of `f_estimates_report.md` §8.
+- **Nothing ties it to `back`.**
+
+**Near-cloud effects measured in ocean colour** (Feng and Hu 2016,
+read in full on 2026-12-26, `papers/bbp/context/feng2016.pdf`; Hu et
+al. 2019).
+
+- **Method.** MODIS-Aqua, MODIS-Terra and SeaWiFS over the clearest
+  water of the North Atlantic and South Pacific, more than 100,000
+  cloud patches for each sensor. Cloud is the `CLDICE` flag. Each of
+  the 20 pixels next to a cloud edge is compared with the pixel 20
+  pixels away, in percent. Distances are in pixels. Only single cloud
+  patches are used: no other cloud within 41 × 41 pixels.
+- **It does not separate the atmosphere from the instrument.** Light
+  scattered in the air and stray light in the sensor are measured
+  together.
+- **`CLDICE`** is set where the Rayleigh-corrected reflectance in the
+  near infrared, after removal of the glint, is above 0.027.
+- **Top of the atmosphere, MODIS-Aqua,** in the scan direction without
+  the memory effect:
+
+  | pixels from the cloud edge | Lt(412) | Lt(443) | Lt(869) |
+  |---|---|---|---|
+  | 1 | +6.2 % | +7.6 % | +62 % |
+  | 2 | – | – | +23.5 % |
+  | 20 | – | – | +0.1 % |
+
+  Beyond 6 pixels every ocean band is within 5 %. Lt(869) is about a
+  tenth of Lt(443) over clear water, so in radiance the added light at
+  the first pixel is roughly the same at both bands. That is closer to
+  white than to Rayleigh (my reading, not the paper's).
+- **Rrs, MODIS-Aqua.** The three blue bands rise, by less than 5 % at
+  every pixel. Rrs(547) and Rrs(667) fall next to the cloud (−20 % at
+  the first pixel for 547 nm). The paper quotes mean effects of +3.5 %
+  at 443 nm, −3.4 % at 547 nm and −11.8 % at 667 nm, with standard
+  deviations of 17, 21 and 45 %. It does not say over which pixels
+  these means are taken.
+- **The retrieved aerosol, MODIS-Aqua.** The optical thickness at
+  869 nm rises: more than 10 % at 5 pixels and more than 5 % at 10
+  pixels. The Ångström exponent **falls** by more than 5 % at the first
+  two pixels. That is the sign of white light, not of the bluing of
+  Marshak et al. (2008).
+- **SeaWiFS differs.** Its Rrs rises at every band, more in the red,
+  and by more than 5 % within 3 pixels. Its optical thickness at
+  865 nm is still 5 % high at 13 pixels. The authors put the difference
+  between sensors down to the response of the atmospheric correction.
+- **Larger and brighter clouds give larger effects.** The paper also
+  finds a memory effect along the scan for MODIS (20–40 % of the total
+  in Lt), which is an instrument effect.
+- **Several clouds.** The effect comes mainly from the nearest patch.
+  Several patches around a pixel "can be stronger" and were not
+  measured.
+- **For MODIS the total radiance is still affected by more than 1 % at
+  10 pixels,** but the aerosol bands are affected with the same sign,
+  so in Rrs only the 1–2 pixels next to cloud are contaminated (Hu et
+  al. 2019).
+- **OCI** has its own stray-light correction
+  (`correct_oci_straylight`). Nothing was read on what it leaves.
+
+**What Feng and Hu (2016) mean for this doc.**
+
+- 3.5 % of Rrs(442) is about 25 × 10⁻⁵ sr⁻¹ here. That is a third of
+  the mean near-backscatter offset and a quarter of the scatter of one
+  pair, and it is a mean over pixels near the cloud edge, most of them
+  inside the mask.
+- The observed sign of the Ångström exponent near cloud (lower) is
+  that of thin cloud or stray light. So the two mechanisms of K4 can
+  both be present, with white light dominant within a few pixels and
+  the Rayleigh term perhaps further out.
+- The scatter between cloud patches is far larger than the mean. A
+  mean effect near zero does not exclude a source of scatter.
+
+**References.**
+
+- Marshak, A., Wen, G., Coakley, J. A., Remer, L. A., Loeb, N. G., and
+  Cahalan, R. F. (2008). A simple model for the cloud adjacency effect
+  and the apparent bluing of aerosols near clouds. *J. Geophys. Res.*
+  113, D14S17. Preprint: NTRS 20080045481.
+- Wen, G., Marshak, A., and Cahalan, R. F. (2008). Importance of
+  molecular Rayleigh scattering in the enhancement of clear sky
+  reflectance in the vicinity of boundary layer cumulus clouds.
+  *J. Geophys. Res.* 113, D24207.
+- Várnai, T., and Marshak, A. (2009). MODIS observations of enhanced
+  clear sky reflectance near clouds. *Geophys. Res. Lett.* 36, L06807.
+- Feng, L., and Hu, C. (2016). Cloud adjacency effects on
+  top-of-atmosphere radiance and ocean color data products: A
+  statistical assessment. *Remote Sens. Environ.* 174, 301–313.
+  Copy: `papers/bbp/context/feng2016.pdf`.
+- Hu, C., Feng, L., Lee, Z., Franz, B. A., Bailey, S. W., Werdell,
+  P. J., and Proctor, C. W. (2019). Improving satellite global
+  chlorophyll a data products through algorithm refinement and data
+  recovery. *J. Geophys. Res. Oceans* 124. doi:10.1029/2019JC014941.
+
 ### Code and data already in place
 
 - `papers/bbp/Analysis/py/l2gen_run.py`: `download`, `nasa`, `ancnames`,
@@ -148,7 +353,435 @@ Read those and continue the conversation.
 Do not write any prompts yet.
 Use Fable.  Log your work.
 
+4.  I have read your comments and answered your next round of questions.
+Read those and then generate te prompts in the `Analysis` section below.
+Use Fable.  Log your work.
+
 ### Analysis
+
+Run on the CA workstation, `profx`. The prompts follow the three
+Decisions sections of Context. New modules go in
+`papers/bbp/Analysis/py/` and start with `cloud_`. Caches go under
+`$PAB_DATA_DIR/scrutinize/clouds/`. Figures are named
+`figs/fig_cloud_*.png`. Each module writes a text report next to its
+cache, and every number quoted in the Q&A comes from that report.
+
+**No `l2gen` runs** (K7). **Do not use R, Δbb or any Rrs** when a
+sample or a cloud measure is defined. The two primary tests P1 and P2
+are run once, as written. Anything found after looking at the data is
+called exploratory.
+
+1. The flag boxes of every matchup, and the cloud measures in km (K2 i,
+   K3, K16, K19).
+
+   - **Check the setup first** and say what is missing: the repository
+     is up to date, the `ocean14` environment, `$PAB_DATA_DIR/v2/pab.db`,
+     the cached table that `l2gen_samescan.load()` needs (2,730
+     matchups), `atmcorr_aerosol_v2.1.csv`, and the folder
+     `$PAB_DATA_DIR/scrutinize/f_estimates/` with `f_clouds.csv`,
+     `f_table.csv` and the `f_nir` runs. If data are missing, stop and
+     ask me to copy them.
+   - **Write `cloud_flags.py`.** Reuse `f_table.read_box` and its
+     remote session. For every matchup read, from the NASA L2 file, the
+     `l2_flags` and the latitude and longitude in a box of ± 50 scans
+     and ± 50 pixels around the fitted pixel. Keep the boxes in one
+     cache file, so no later measure needs a new read.
+   - **Run it in the background** with `nohup`, a log file and a status
+     file with one line per matchup. A re-run skips what is done and
+     tries the failures again. The `f` work needed 2 s per matchup.
+   - **Distances in km** from the latitude and longitude of the box.
+     Also store the pixel size along the scan and along the track at
+     the fitted pixel.
+   - **Measures,** all from the `CLDICE` bit:
+     - the distance to the nearest `CLDICE` pixel, in km and in pixels,
+       with a column that says when no cloud lies in the box;
+     - the `CLDICE` fraction within 50 km (the measure of P1);
+     - the `CLDICE` fraction in rings of 0–3, 3–5, 5–10, 10–15, 15–25
+       and 25–50 km;
+     - one weighted sum for adjacency: the mean over the pixels within
+       25 km of exp(−d / 5 km) on cloud pixels and 0 elsewhere,
+       divided by the mean of exp(−d / 5 km) over all those pixels.
+       Give it also with scales of 2 and 10 km;
+     - whether the nearest cloud lies along the scan or along the
+       track, and whether it lies on the sun side of the pixel (from
+       the solar azimuth).
+   - **Also store** the fractions of `STRAYLIGHT`, `HILT` and of any
+     bit of the standard mask in the same rings, and the granule cloud
+     cover.
+   - **Where the box is cut** by the swath edge or the end of the
+     granule, say what part of each ring is missing, and leave a ring
+     empty if more than a quarter is missing.
+   - **Check** against `f_clouds.csv`: the `CLDICE` fraction of the
+     whole 101 × 101 box must equal the old value for the 222 cycles.
+   - **Write** `cloud_measures.csv`, one row per matchup.
+   - **Report:** how many matchups were read and how many failed; the
+     distribution of each measure; how many matchups have cloud within
+     3, 5, 10 and 15 km; the smallest distance found, in km and in
+     pixels, against the `STRAYLIGHT` window of 5 × 3 pixels; and each
+     measure against `back`, θ_v and the pixel size. The last point
+     matters: near-backscatter pixels are mid-swath and small, far
+     pixels are at the edge and large, so the mask reaches further in
+     km for the far group.
+   - **Figure** `figs/fig_cloud_measures.png`: the histograms, and the
+     distance to cloud against `back`.
+   - **Do not** compare any measure with Rrs, R or Δbb here.
+   - **Stop** and report.
+
+   Use Opus 5.5. Log your work
+
+2. The new pairs at nearly the same `back` (K5, K12).
+
+   - **Write `cloud_pairs.py`.** Reuse `l2gen_humid.load()` and the
+     functions of `f_pairs.py`.
+   - **Limits:** two matchups of one float; `back` within 10°; Argo
+     bbp(700) within 20 %; Argo mixed-layer chlorophyll within 25 %,
+     with the rule of decision F16 for values below zero; at most 30
+     days apart. No cycle of the 140 `f` pairs
+     (`f_pairs.build`, `cycles_of`). One pair for each earlier cycle,
+     with the later cycle closest in time. A later cycle may serve
+     more than one pair; flag it.
+   - **Do not use** R, Δbb, any Rrs or any cloud measure in the
+     selection.
+   - **Expected:** 199 pairs of 51 floats (the count on the laptop,
+     Q&A/Prep entry 2). If the number differs, say why before going on.
+   - **Count what each limit removes,** as `f_pairs.py` does.
+   - **Add the 140 `f` pairs** to the same file with a column for the
+     set: `new`, `real` or `control`.
+   - **For each pair** store the difference, earlier minus later (for
+     the `f` pairs near minus far, as before), of: Rrs at every band
+     with its 1σ from the two Rrs uncertainties
+     (`f_follow.py spectra` shows how); `aot_865` and `angstrom`; every
+     cloud measure of prompt 1; Argo bbp(700) and chlorophyll; `back`,
+     θ_s, θ_v and the pixel size.
+   - **Write** `cloud_pairs.csv` and the spectra cache.
+   - **Report:** the number of pairs, floats and distinct cycles; the
+     pairs by group of mean `back` (< 20°, 20–40°, > 40°), by region
+     and by days apart; how many pairs the largest floats hold; and the
+     spread of the difference of the `CLDICE` fraction within 50 km.
+     If that spread is small, P1 has little power: say so.
+   - **Figure** `figs/fig_cloud_pairs.png`, in the layout of
+     `fig_f_pairs.png`.
+   - **Stop** and report.
+
+   Use Opus 5.5. Log your work
+
+3. The two primary tests, the controls, and the granule cloud cover
+   (K1, K6, K11, K17).
+
+   - **Write `cloud_tests.py`.** Reuse `fig_red_scan.binned_boot` and
+     the float resampling of `f_follow.py`. Every range is a 95 % range
+     from resampling whole floats.
+   - **P1** (the `new` pairs): Spearman's ρ of the difference of
+     Rrs(442) against the difference of the `CLDICE` fraction within
+     50 km. The earlier result predicts ρ > 0, so the test is
+     one-sided. Give ρ, its range, the p-value, and the slope in
+     10⁻⁵ sr⁻¹ per unit of cloud fraction.
+   - **P2** (single matchups): Spearman's ρ of Δbb = PACE − Argo
+     bbp(700) against the distance to the nearest `CLDICE` pixel in km,
+     in each of the three groups of `back` (< 20°, 20–40°, > 40°).
+     Matchups with no cloud in the box take the largest rank. Give
+     also the median Δbb of the nearest and of the farthest third, and
+     their difference with its range.
+   - **Correct the four p-values** (P1 and the three of P2) by Holm.
+   - **State the size, not only the p-value.** Compare each effect with
+     the scatter of one pair (about 110 × 10⁻⁵ sr⁻¹ at 442 nm) and with
+     the near-backscatter Δbb of 5 × 10⁻⁴ m⁻¹.
+   - **Controls** that should show nothing (K6):
+     - pairs: the difference of Argo bbp(700) and of chlorophyll
+       against the difference of the cloud fraction;
+     - single matchups: Argo bbp(700) against the distance to cloud, in
+       each group of `back`. If it is not flat, repeat P2 within bins
+       of Argo bbp and say which result stands.
+   - **The old pairs with the new measures** (not new data): the same
+     ρ as P1 for the `real` and the `control` pairs, first with the
+     fraction in the whole box, which must give back +0.21 and +0.46,
+     then with the fraction within 50 km.
+   - **Exploratory, and named so:**
+     - P1 with each ring and with the weighted sum in place of the
+       fraction within 50 km, and P2 with each of them in place of the
+       distance. Give one table and correct for the number of tests;
+     - R in bins of Argo bbp against the distance to cloud, next to
+       Δbb (K11);
+     - P1 at 555 and 672 nm.
+
+     Do not fit or plot the spectrum of the Rrs change, and do not look
+     at `aot_865` or `angstrom` against cloud. Those wait for prompt 7,
+     after the predictions of prompt 4.
+   - **The granule cloud cover** (count 2 of Q&A/Prep entry 2, done
+     properly): Δbb and R against the granule cloud cover in the three
+     groups of `back`, in bins of Argo bbp, with ranges. One figure,
+     `figs/fig_cloud_granule.png`, and no more.
+   - **Figures** `figs/fig_cloud_p1.png` (the pairs: Rrs difference
+     against cloud difference, `new`, `real` and `control` in three
+     panels) and `figs/fig_cloud_p2.png` (Δbb against the distance to
+     cloud in the three groups, with binned medians).
+   - **Say** for P1 and P2: holds, fails, or not decided, and why.
+   - **Stop** and report.
+
+   Use Opus 5.5. Log your work
+
+4. What adjacency and thin cloud should do, computed before the tests
+   that separate them (K20).
+
+   - **Write `cloud_predict.py`.** Reuse `f_nir.py` (`read`, `base`,
+     the `Response`) and `f_blue.py`. The inputs are the 336
+     near-infrared runs and the budgets of the 16 cycles of the eight
+     earlier pairs. Run no `l2gen`.
+   - **Two added signals** at the top of the atmosphere, as a
+     reflectance Δρ(λ):
+     - **adjacency:** Δρ proportional to the Rayleigh optical depth
+       (take it from the OCSSW Rayleigh tables or a standard formula,
+       and say which), scaled to Δρ(442) = 0.001;
+     - **thin cloud:** Δρ = 0.001 at every band.
+   - **The direct term.** Convert Δρ to a radiance and then to Rrs
+     units with the factors of each cycle's budget
+     (X · tg_sol · brdf / (t_sen · Es)). Show the conversion and check
+     it on one term of the budget.
+   - **The aerosol step.** Express Δρ at 751–779 nm and at 865–870 nm
+     as a percentage of Lt of each cycle. Apply the responses of the
+     `short` and `long` runs to get the change of Rrs(λ), `angstrom`
+     and `aot_865`. The responses are linear to ± 2 %; say how large
+     Δρ can be before that limit is passed. Check that `short` plus
+     `long` gives `all`.
+   - **The net change** of Rrs(λ) is the direct term plus the aerosol
+     step. Give it for each of the 16 cycles and as a mean, for the
+     near and the far cycles apart, at 351, 400, 413, 442, 490, 555,
+     620 and 672 nm.
+   - **State the predictions** for each mechanism, per 0.001 of
+     Δρ(442):
+     - the sign and size of the change of Rrs(442);
+     - the ratios of the change at 555 and 672 nm to that at 442 nm,
+       and the log-log slope from 400 to 500 nm;
+     - the sign and size of the change of `angstrom` and of `aot_865`;
+     - the Δρ(442) needed for 79 and for 110 × 10⁻⁵ sr⁻¹ at 442 nm,
+       against the 0.006–0.019 of Marshak et al. (2008).
+   - **Say whether the two mechanisms can be told apart** by the
+     spectrum, by `angstrom`, by both or by neither, given the spread
+     over the 16 cycles.
+   - **Compare** with what Feng and Hu (2016) saw for MODIS-Aqua
+     (Context): Rrs(443) up, Rrs(547) and Rrs(667) down, `aot` up,
+     `angstrom` down. Which signal gives that pattern? MODIS is another
+     sensor with two aerosol bands, so this is a sanity check only.
+   - **Limits to state:** the responses rest on eight pairs picked by
+     hand; the aerosol models change in steps; a real cloud signal is
+     neither exactly Rayleigh nor exactly white.
+   - **Figure** `figs/fig_cloud_predict.png`: the two Δρ(λ), the direct
+     term, the aerosol step and the net change for each mechanism.
+   - **Write the predictions into Context** as a new section "What
+     adjacency and thin cloud predict", with one table. Prompt 7 tests
+     against that table and nothing else.
+   - **Stop** and report.
+
+   Use Opus 5.5. Log your work
+
+5. Test of the remote L1B read (K18).
+
+   - **Write `cloud_l1b.py`.** Find the L1B granule of a matchup with
+     `pab.pace.l1b.l1b_source_for_aop`.
+   - **The layout** (one file on the laptop, Q&A/Prep entry 3):
+     `rhot_blue`, `rhot_red` and `rhot_SWIR` are stored in pieces of
+     40 bands × 16 scans × 1,272 pixels (SWIR: 9 bands). Check that on
+     `profx` and for a file of another date.
+   - **What to read,** for 101 scans centred on the fitted pixel and
+     the full swath width: `rhot` at the bands nearest 442, 555, 670,
+     865, 1250, 1378 and 1620 nm, with their quality flags; and
+     latitude, longitude and the four angles from `geolocation_data`.
+     Say which stored bands you took.
+   - **Check the grid.** The scan and pixel of the L2 file must be
+     those of the L1B file. Verify it with the latitude and longitude
+     of the fitted pixel.
+   - **Test** on the cycles whose L1B file is on disk on `profx`. If
+     none is, download three (`l2gen_run.py download`). The remote read
+     must give exactly the arrays read from the file.
+   - **Measure** the bytes transferred and the time for each cycle.
+   - **Pass** if the arrays agree and one cycle costs less than 200 MB
+     and less than 2 minutes. Then give the cost for the 222 cycles of
+     the `f` pairs, for the cycles of the `new` pairs, and for all
+     2,730 matchups.
+   - **If it fails,** say why, and propose the download-and-delete
+     driver on the pattern of `f_batch.py`. Do not start it.
+   - **Stop** and report.
+
+   Use Opus 5.5. Log your work
+
+6. The L1B measures (K2 ii and iii, K13).
+
+   - **Cycles:** the 222 cycles of the `f` pairs first. Then the
+     cycles of the `new` pairs, if prompt 5 passed and their cost is
+     below 50 GB. The `new` pairs are the only ones that are new data,
+     so the tests of prompt 7 need them.
+   - **Run in the background** with `nohup`, a log and a status file. A
+     re-run skips what is done. Keep the boxes in a cache, one file
+     per cycle.
+   - **The clear level.** For each band, the median `rhot` of the
+     pixels that carry no bit of the standard mask and lie 15–50 km
+     from the fitted pixel and more than 15 km from any `CLDICE`
+     pixel. Say how many pixels it rests on. Leave it empty below 50
+     pixels.
+   - **Measures at the pixel** (thin cloud):
+     - `rhot`(1378): high thin cirrus. It also depends on the water
+       vapour above the cloud; store the MERRA-2 column water vapour if
+       it is at hand, and say so if it is not;
+     - the excess of `rhot` at 865, 1250 and 1620 nm over the clear
+       level: low thin or sub-pixel cloud;
+     - the standard deviation of `rhot`(865) in the 5 × 5 box, and its
+       ratio to the clear level.
+   - **Measures around the pixel** (adjacency):
+     - the weighted sum of prompt 1 with each cloud pixel weighted by
+       its `rhot`(865) minus the clear level, for scales of 2, 5 and
+       10 km;
+     - the mean `rhot`(865) of the `CLDICE` pixels in each ring of
+       prompt 1.
+   - **The clear-sky profile:** for every unmasked pixel of the box,
+     `rhot` minus the clear level at 442, 555, 670 and 865 nm against
+     its distance to the nearest `CLDICE` pixel, in bins of 0–3, 3–5,
+     5–10, 10–15 and 15–25 km. Store the binned medians for each
+     cycle. This is the method of Feng and Hu (2016) at the top of the
+     atmosphere. Prompt 7 stacks it.
+   - **Write** `cloud_l1b_measures.csv`, and add the differences to
+     `cloud_pairs.csv`.
+   - **Report:** how many cycles were read and how many failed; the
+     distribution of each measure; how the pixel measures and the
+     surrounding measures correlate with each other and with the
+     `CLDICE` measures of prompt 1. If the two families are strongly
+     correlated, say that prompt 7 cannot separate them by the measure
+     alone.
+   - **Do not** compare any measure with Rrs, R or Δbb here.
+   - **Stop** and report.
+
+   Use Opus 5.5. Log your work
+
+7. Adjacency against thin cloud: the four tests (K4, K14, and the
+   revised table of Q&A/Prep entry 3).
+
+   - **Write `cloud_mechanism.py`.** Test against the table "What
+     adjacency and thin cloud predict" that prompt 4 wrote into
+     Context. Every result on the `new` pairs is new data. Every
+     result on the `real` and `control` pairs is not, and is given
+     apart.
+   - **Test 1, which measure the change follows.**
+     - pairs: the difference of Rrs(442) against the difference of each
+       pixel measure and of each surrounding measure of prompt 6, one
+       at a time, and then both families together (partial
+       correlations, or a rank regression);
+     - single matchups (all 2,730, `CLDICE` measures only): Δbb
+       against the rings, in the three groups of `back`. Adjacency
+       predicts a signal in the rings out to about 15 km. Thin cloud at
+       the pixel predicts none beyond the nearest ring.
+   - **Test 2, the retrieved aerosol.** `angstrom` and `aot_865`
+     against the cloud measures: for the pairs as differences, and for
+     all 2,730 matchups against the distance to cloud and the rings, in
+     the three groups of `back`
+     (`atmcorr_aerosol_v2.1.csv`). Adjacency predicts a higher
+     `angstrom` near cloud, thin cloud a lower one. Feng and Hu (2016)
+     found it lower for MODIS and SeaWiFS.
+   - **Test 3, the spectrum of the Rrs change.** For the pairs, the
+     slope of the Rrs difference on the difference of the best cloud
+     measure, at every gas-free band from 400 to 672 nm
+     (`fig_offset.gas_free`). Fit the two predicted shapes of prompt 4
+     with the full covariance of the bands, as `f_blue.py` does, and
+     give the amplitude and the p-value of each.
+   - **Test 4, the distance.** Stack the clear-sky profiles of prompt
+     6 over the cycles: the excess of `rhot` at 442, 555, 670 and
+     865 nm against the distance to cloud, with ranges. Give its size
+     at 3–5 km, where the mask ends, its spectrum (Rayleigh, white or
+     between), and the distance at which it is gone. Give it apart for
+     mid-swath and edge pixels, and for the sun side and the other
+     side. Convert the excess at 442 nm to Rrs units with the factor
+     of prompt 4, and compare it with the slope of P1.
+   - **Three checks:**
+     - the near-backscatter offset under a cut on cloud (K1 c): the
+       median `f` of the 99 real pairs, and the near-minus-far Δbb of
+       single matchups, for the clearest third of each cloud measure.
+       It should stay;
+     - the eight earlier pairs: the cloud measures of 3902641/33–32
+       against 44–43 (open point 2 of
+       `atmospheric_corrections_report.md`);
+     - the excess scatter: the spread of `f` of the real and of the
+       control pairs before and after a regression on the best cloud
+       measure, against the 1.11 % expected from the Rrs uncertainties
+       (`f_estimates_report.md` §5).
+   - **One table of verdicts:** for each test, what adjacency
+     predicts, what thin cloud predicts, what was found, on which
+     sample, and whether it is new data.
+   - **Figures** `figs/fig_cloud_mech_measure.png`,
+     `fig_cloud_mech_aerosol.png`, `fig_cloud_mech_spectrum.png` and
+     `fig_cloud_mech_profile.png`.
+   - **Say** which holds: adjacency, thin cloud, both, neither, or not
+     decided. Say what a cut on cloud for the Matchup Sample would be
+     (which measure, which limit), how many of the 2,730 matchups it
+     keeps in each group of `back`, and what it does to the median R
+     and Δbb. Do not apply it.
+   - **Stop** and report.
+
+   Use Opus 5.5. Log your work
+
+8. L1B panels of 24 cycles (K8).
+
+   - **Pairs:** 6990686/24–20 (`f` = +9.9 %), the control 1902370/1–17
+     (−7.9 %), 3902641/33–32 and 44–43; and, among the `new` pairs, the
+     four with the largest and the four with the smallest absolute
+     difference of the `CLDICE` fraction within 50 km. Choose the last
+     eight by the cloud measure alone.
+   - **Reuse `papers/bbp/py/l1b_gallery.py`** (`load_panel`,
+     `draw_panel`) and the boxes of prompt 6. Read a box remotely where
+     one is missing.
+   - **One row for each pair, both cycles side by side,** with for each
+     cycle:
+     - `rhot`(865) in a box of 100 km, on the scale of the earlier
+       galleries, with the fitted pixel, circles of 5, 15 and 50 km,
+       and the outline of the `CLDICE` and `STRAYLIGHT` pixels;
+     - the same box in `rhot`(1378);
+     - a title with the float, the cycle, the date, `back`, the
+       distance to cloud, the fraction within 50 km, and Rrs(442).
+   - **Write** `figs/fig_cloud_panels_1.png` to `_3.png`, four pairs on
+     a page.
+   - **Say,** pair by pair, whether `CLDICE` sees what the eye sees:
+     thin cloud or haze that the flag misses, glint taken for cloud,
+     dust. Say whether the cycle with the higher Rrs(442) is the one
+     that looks cloudier.
+   - **Stop** and report.
+
+   Use Opus 5.5. Log your work
+
+9. Write the report, `papers/bbp/Analysis/clouds_report.md` (K10).
+
+   - Follow the layout and style of `f_estimates_report.md`: a summary
+     with what was measured, what was excluded, what is only suggested
+     and what is not established; then the sections; then Files.
+   - **Sections:** the question and the terms; what the literature
+     says (from Context); the cloud measures and their dependence on
+     the geometry (prompt 1); the pairs (prompt 2); the primary tests
+     and the controls (prompt 3); the granule cloud cover; the
+     predictions (prompt 4); the L1B data and measures (prompts 5 and
+     6); adjacency against thin cloud (prompt 7); the panels (prompt
+     8); what is still open.
+   - **Keep new data and old data apart** in every table: the `new`
+     pairs against the 140 `f` pairs. Keep the primary tests and the
+     exploratory ones apart.
+   - Give every figure of prompts 1–8 with a caption that says what to
+     look at.
+   - **State what this changes** in `f_estimates_report.md` (§6 the
+     cloud lead, §10 open points 5 and 6) and in
+     `atmospheric_corrections_report.md` (§6 reading 2, §14 "Thin
+     cloud and adjacency", §15 open point 2). Do not edit those
+     reports; list the changes for me.
+   - **End with the options for the paper** (K9): a cut on cloud for
+     the Matchup Sample, with its cost in matchups, or a statement
+     that it was tested. Give both and recommend one.
+
+   Use Fable. Log your work
+
+### Deferred
+
+- **Stray light in the instrument, cloud shadow and humid aerosol near
+  cloud** (K4). Prompt 1 stores the side of the nearest cloud, so
+  shadow and the scan direction can be taken up without a new read.
+- **The L1B measures for every matchup** (K2), if prompts 6 and 7 show
+  that the `CLDICE` measures are not enough.
+- **An `l2gen` budget of cycles with cloud close by** (K7), to see
+  whether cloud light ends in La or in Rrs.
+- **NASA's L2 cloud mask product** (K2 iv). Not checked.
 
 ## Q&A
 
@@ -435,6 +1068,203 @@ Three smaller points I have decided myself. Say so if you disagree.
 - **The granule cloud cover** gets one figure with errors and Argo bbp
   held fixed (count 2 done properly), and no more.
 
+#### 3. Answers read; the literature check; follow-up questions (2026-12-26)
+
+I read the answers to K11–K17 and recorded them in "Decisions
+(Q&A/Prep entry 2)". K15 has no answer yet; it is asked again as K18
+with what I found since. As agreed in K14, I checked the literature on
+adjacency and wrote the section "What is known about cloud near a clear
+pixel" into Context. No prompts are written.
+
+**What the check changes.**
+
+- **K4 was right on the spectrum and on the aerosol.** The added light
+  is Rayleigh-scattered cloud light, steep in the blue, and it does not
+  grow with the aerosol (Marshak et al. 2008).
+- **K14 was wrong on one row.** I wrote that adjacency leaves `aot_865`
+  and `angstrom` unchanged. It does not: it raises the apparent
+  Ångström exponent. Thin cloud lowers it. So the two mechanisms
+  predict **opposite signs** of `angstrom`, which is a better test than
+  the one I gave.
+- **The size is not negligible.** Over land, next to dense cumulus, the
+  added reflectance at 0.47 µm is 0.006–0.019. In Rrs units 0.002–0.003
+  would equal the mean near-backscatter offset or the scatter of one
+  pair. The size over the ocean, at our distances, is not known.
+- **The range is short.** About 3 km in the model scenes and up to
+  about 15 km in MODIS data. The `STRAYLIGHT` window of OCI is only
+  5 × 3 pixels, so unflagged pixels at 2–4 km from cloud exist.
+- **The net effect on Rrs is not in the literature.** The aerosol step
+  reads the added near-infrared light as a bluer aerosol and removes
+  more in the visible. The sign of what is left must be computed.
+- **A coincidence to keep in mind, and not to build on.** Near
+  backscatter the retrieved `angstrom` is higher by 0.19, and the mean
+  offset has the shape of an error in the aerosol slope
+  (`f_estimates_report.md` §7, §8). Adjacency makes both. But nothing
+  in it depends on `back`, and adjusting for cloud did not move the
+  median `f`.
+
+**The table of K14, revised.**
+
+| test | adjacency predicts | thin cloud at the pixel predicts |
+|---|---|---|
+| which measure the change follows | cloud within about 15 km, weighted by its brightness and its distance | the pixel itself: 1378 nm, the 865 nm excess, the scatter in the 5 × 5 box |
+| the retrieved aerosol | `angstrom` higher; `aot_865` slightly higher | `angstrom` lower; `aot_865` higher |
+| spectrum of the Rrs change | the direct term is steep (0.11 at 765 nm against 442 nm); the net change after the aerosol step is to be computed (K20) | what the aerosol step leaves of a white signal; also to be computed |
+| distance | falls within about 15 km | none beyond the pixel |
+
+**What I read and what I did not.** Marshak et al. (2008) and Hu et al.
+(2019) in full. Várnai and Marshak (2009), Wen et al. (2008) and Feng
+and Hu (2016) as abstracts only; the full texts could not be fetched.
+Feng and Hu (2016) is the one paper on ocean colour, and its numbers
+for Rrs against the distance to cloud are what we most need.
+
+**The layout of the L1B file** (read from a file on the laptop,
+`3902641_33`):
+
+- `rhot_blue` (119 bands), `rhot_red` (163) and `rhot_SWIR` (9) are
+  stored in pieces of 40 bands × 16 scans × the full 1,272 pixels
+  (SWIR: all 9 bands).
+- A piece is about 2 MB (SWIR: 0.5 MB). A box of 101 scans touches 7
+  or 8 of them.
+- So six bands cost about 60 MB per cycle against 1,800 MB for the
+  file, if the bands fall in four pieces. That is an estimate from the
+  stored sizes. No remote read was tried.
+- The full swath width comes with every piece at no extra cost.
+- The SWIR group has 9 channels: 940, 1038, 1250, 1249, 1378, 1620,
+  1618, 2131 and 2258 nm. The bands near 1250 and 1620 nm are stored
+  twice.
+
+**Questions.**
+
+- K18. **The L1B data (K15 again).** With the layout above a remote
+  read looks cheap: about 13 GB for the 222 cycles, and about 160 GB
+  for all 2,730 matchups. I would:
+  - test the remote read on the cycles whose files are on disk, against
+    those files;
+  - read 442, 555, 670, 865, 1250, 1378 and 1620 nm, for 101 scans and
+    the full swath width;
+  - fall back to download-and-delete if the remote read fails.
+
+  Agreed? And are those the bands you want?
+>A. Agreed, and yes those bands are fine
+- K19. **Rings in place of radii.** The literature puts adjacency
+  within about 15 km, and the mask ends at 2–4 km. The radii of K3 (5,
+  10, 25, 50 km) are too coarse near the pixel. I would use the
+  `CLDICE` fraction in rings of 0–3, 3–5, 5–10, 10–15, 15–25 and
+  25–50 km, and one weighted sum over them for adjacency. P1 keeps the
+  fraction within 50 km, as named. Agreed?
+>A.  Agreed
+- K20. **Compute what adjacency should do to Rrs, before the tests.**
+  The 336 near-infrared runs of `f_estimates_report.md` §8 give the
+  response of Rrs to added light at 751–779 nm and at 865–870 nm, and
+  it is linear. With the direct term added, they give the net change
+  of Rrs(λ) and of `angstrom` for a Rayleigh-shaped Δρ of a given size,
+  with no new `l2gen` run. The same for a white Δρ (thin cloud). Then
+  the two spectra are stated before the data are seen. I would make
+  this an early prompt. Agreed?
+>A.  Sure, that is fine
+- K21. **Feng and Hu (2016).** I could not read the full text. If you
+  have the PDF, tell me where it is and I will read it before writing
+  the prompts. If not, I go on without it.
+>A. I have put a copy of the PDF in `context/feng2016.pdf`
+- K22. **The order of the prompts.** No prompts yet, only the plan:
+  1. the flag boxes of all 2,730 matchups, and the cloud measures in km;
+  2. the new pairs at the same `back`;
+  3. the primary tests P1 and P2, and the figure of the granule cloud
+     cover;
+  4. the predicted spectra of adjacency and of thin cloud (K20);
+  5. the test of the remote L1B read;
+  6. the L1B measures of the 222 cycles;
+  7. adjacency against thin cloud: the four tests of the table;
+  8. the L1B panels of 24 cycles;
+  9. the report.
+
+  Is this the order you want, and is anything missing?
+>A.  That looks fine
+
+#### 4. Prompts written (2026-12-26)
+
+I read the answers to K18–K22, recorded them in "Decisions (Q&A/Prep
+entry 3)", read Feng and Hu (2016) in full, and wrote nine prompts
+under "Prompts/Analysis". Nothing was run.
+
+**What Feng and Hu (2016) add.** The section of Context is rewritten.
+
+- **Near cloud the Ångström exponent falls and the optical thickness
+  rises,** for MODIS and for SeaWiFS. That is the sign of white light.
+  It is the opposite of the bluing that Marshak et al. (2008) predict
+  for adjacency.
+- **The mean effect on blue Rrs is small:** +3.5 % at 443 nm for
+  MODIS-Aqua near the cloud edge, about 25 × 10⁻⁵ sr⁻¹ here. Green and
+  red Rrs fall.
+- **The scatter is far larger than the mean** (17 % at 443 nm). So
+  cloud can add scatter between pairs with almost no mean effect. That
+  is what `f_estimates_report.md` §6 saw.
+- **The effect is gone by 20 pixels,** and mostly by 6.
+- **The paper cannot tell the atmosphere from the instrument.** We
+  cannot either, from Rrs alone. The clear-sky profile of prompt 6
+  uses its method on the OCI reflectances, and its spectrum is our
+  best handle.
+- **Its method uses single cloud patches.** Our matchups sit among
+  several, where the paper expects more and measured nothing.
+
+**The prompts.**
+
+| | prompt | new data downloaded | model |
+|---|---|---|---|
+| 1 | flag boxes of 2,730 matchups; cloud measures in km | L2 flags, remote, about 1.5 h | Opus 5.5 |
+| 2 | the `new` pairs at the same `back`; the 140 `f` pairs added | none | Opus 5.5 |
+| 3 | P1, P2, the controls, the granule cloud cover | none | Opus 5.5 |
+| 4 | what adjacency and thin cloud predict, from the `f_nir` runs | none | Opus 5.5 |
+| 5 | test of the remote L1B read | at most three L1B files | Opus 5.5 |
+| 6 | L1B measures and the clear-sky profile | about 60 MB per cycle, by estimate | Opus 5.5 |
+| 7 | adjacency against thin cloud: four tests, three checks | none | Opus 5.5 |
+| 8 | L1B panels of 24 cycles | boxes of a few cycles | Opus 5.5 |
+| 9 | the report | none | Fable |
+
+**Choices I made in writing them.** Say so if you disagree.
+
+- **Prompt 3 holds back two things** that K22 would have allowed
+  there: the spectrum of the Rrs change, and the retrieved aerosol
+  against cloud. They are the tests that separate the mechanisms, so
+  they wait for prompt 7, after the predictions of prompt 4 are
+  written down.
+- **Prompt 6 goes beyond K2.** You agreed to the L1B measures for the
+  222 cycles of the `f` pairs. I added the cycles of the `new` pairs,
+  under a limit of 50 GB, because only those pairs are new data. With
+  the 222 cycles alone, every mechanism test would rest on the pairs
+  that gave the lead.
+- **The clear-sky profile** (prompts 6 and 7) is new. It measures the
+  excess reflectance of clear pixels against their distance to cloud,
+  at four bands, directly in the L1B boxes. It gives the size, the
+  range and the spectrum of the near-cloud light for OCI over the
+  ocean, with no Argo and no Rrs.
+- **The weighted sum for adjacency** uses exp(−d / 5 km), with 2 and
+  10 km as alternates. The scale is my choice, from the 3–15 km of the
+  literature.
+- **Three checks in prompt 7** come from K1 (c) and from the open
+  points of the two reports: the offset under a cut on cloud, the pair
+  33–32 against 44–43, and the excess scatter.
+- **A caution for P2.** The mask reaches a fixed number of pixels, and
+  a pixel is 1 km mid-swath and 4–5 km at the edge. So the distance to
+  cloud in km depends on the scan position, and with it on `back`. P2
+  is run within groups of `back` for that reason, and prompt 1 reports
+  the dependence.
+- **Power.** P1 can only succeed if the cloud difference varies enough
+  among 199 pairs. Prompt 2 reports its spread before the test is run.
+
+**One question.**
+
+- K23. **The clear-sky profile needs a clear level.** Prompt 6 takes
+  it from unmasked pixels 15–50 km from the fitted pixel and more than
+  15 km from any cloud. In a cloudy scene there may be none, and the
+  cycle then drops out of the profile and of the 865 nm excess. Those
+  are the cycles where cloud matters most. The other choice is a clear
+  level from a model (Rayleigh plus the retrieved aerosol), which
+  brings `l2gen` back. I kept the first and ask prompt 6 to report how
+  many cycles drop out. Is that right?
+>A.
+
 ## Logs
 
 ### 2026-12-26 (Context read, ten questions on the goals, Prep prompt 1)
@@ -490,3 +1320,64 @@ Three smaller points I have decided myself. Say so if you disagree.
     this is a reason for a proper figure and no result.
   - A radius in pixels is 1 km mid-swath and 4–5 km at the edge, so
     the cloud measures should be in km.
+
+### 2026-12-26 (Answers K11–K17 read, the literature on adjacency, Prep prompt 3)
+
+- **Read:** the answers to K11–K17 (K15 has none). Marshak et al.
+  (2008) and Hu et al. (2019) in full; the abstracts of Várnai and
+  Marshak (2009), Wen et al. (2008) and Feng and Hu (2016). The OCSSW
+  defaults for OCI on the laptop.
+- **Run:** on the laptop, a look at the layout of one L1B file and the
+  median Rrs(442) of the sample. No file written.
+- **Changed in the doc:** two new sections in Context, "Decisions
+  (Q&A/Prep entry 2)" and "What is known about cloud near a clear
+  pixel", with the references.
+- **Written:** Q&A/Prep entry 3 with the revised table of K14 and
+  questions K18–K22. No prompts.
+- **Learned:**
+  - Adjacency is Rayleigh-scattered cloud light. It does not depend on
+    the aerosol, it reaches about 15 km, and it raises the apparent
+    Ångström exponent. Sub-pixel cloud lowers it. My row of K14 on the
+    aerosol was wrong.
+  - Its size over land next to cumulus is 0.006–0.019 in reflectance
+    at 0.47 µm. 0.002–0.003 would matter here. The size over the ocean
+    is not known.
+  - The net change of Rrs after the aerosol step is not in the
+    literature. It can be computed from the near-infrared runs of the
+    `f` work.
+  - `CLDICE` for OCI is a threshold of 0.027 at 870 nm. The
+    `STRAYLIGHT` window is 5 × 3 pixels, against 7 × 5 for MODIS.
+  - The L1B file is stored in pieces of 40 bands × 16 scans × the full
+    swath. Six bands in a box of 101 scans are about 60 MB, by
+    estimate.
+  - The web fetches of two papers returned no text. `pdftotext` on the
+    saved files worked for one; the other was a different paper (Hu et
+    al. 2019), which reports the result of Feng and Hu (2016).
+
+### 2026-12-26 (Answers K18–K22 read, Feng and Hu read, nine prompts written, Prep prompt 4)
+
+- **Read:** the answers to K18–K22; Feng and Hu (2016) in full
+  (`papers/bbp/context/feng2016.pdf`); the prompts of `f_estimates.md`
+  for their form; the function lists of `f_nir.py`,
+  `papers/bbp/py/l1b_gallery.py` and `pab/pace/l1b.py`.
+- **Run:** nothing.
+- **Changed in the doc:**
+  - Context: "Decisions (Q&A/Prep entry 3)"; the part on stray light
+    replaced by "Near-cloud effects measured in ocean colour" and
+    "What Feng and Hu (2016) mean for this doc";
+  - Prompts/Analysis: nine prompts and a Deferred list;
+  - Q&A/Prep entry 4 with the choices made and question K23.
+- **Learned:**
+  - Feng and Hu (2016) find a lower Ångström exponent and a higher
+    optical thickness near cloud, for MODIS and SeaWiFS: the sign of
+    white light, not of the Rayleigh bluing.
+  - Their mean effect on Rrs(443) is +3.5 % near the cloud edge with a
+    scatter of 17 %. Cloud as a source of scatter with little mean
+    effect fits both their result and `f_estimates_report.md` §6.
+  - Their method cannot separate the atmosphere from the instrument,
+    and it covers single cloud patches only.
+  - `CLDICE` is a threshold of 0.027 on the Rayleigh-corrected
+    reflectance in the near infrared, after glint removal. This
+    settles the point left open in entry 3.
+  - The distance to cloud in km is tied to the scan position through
+    the mask, so tests on it must stay within groups of `back`.
