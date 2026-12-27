@@ -2274,7 +2274,7 @@ browser before it is quoted.
   one of each), at equal Argo chlorophyll and bbp, and look at near and
   far inside one part of the MODIS scan where that is possible. It
   downloads nothing. The other way is to stop here. Which?
->A.
+>A. Sure, do that.
 
 ## Logs
 
