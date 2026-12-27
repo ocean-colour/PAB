@@ -1426,7 +1426,7 @@ fits), and would no longer be identical to the PVC's. Prompts 6–10 do not need
 it, since they use the chains. I recommend the fix before any wider use of
 `--wave-max`, and in particular before a v2.2.
 
-**Your answer:**
+**Your answer:**  Yes, correct the values
 
 **Files for you to commit**
 
