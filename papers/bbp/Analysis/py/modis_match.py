@@ -108,12 +108,14 @@ LINE_VARS = ("slat", "slon", "clat", "clon", "elat", "elon", "csol_z", "detnum")
 #: Outcomes of one granule, from the first test failed to success. A matchup
 #: gets the furthest outcome of its candidates.
 STAGES = ("time", "off_swath", "flagged", "pace_dist", "ok")
+#: The MODIS angles, filled in by :mod:`modis_geom` (prompt 4).
+GEOM_COLS = ("m_theta_s", "m_theta_v", "m_dphi", "m_back", "m_glint", "m_airmass")
 PIXEL_COLS = ("matchup_id", "stage", "n_tried", "granule", "rank", "line", "pixel",
               "lat", "lon", "scan_time", "dt_float_h", "dt_pace_h", "d_float_km",
               "d_pace_km", "n_3km", "n_3km_good", "l2_flags", "flags_nearest",
               "flags_all", *RRS_VARS, *(f"{v}_med" for v in RRS_VARS),
               *(f"{v}_std" for v in RRS_VARS), "n_box", *OTHER_VARS, *LINE_VARS,
-              "direction", "processing_version", "read_s", "error")
+              "direction", "processing_version", "read_s", "error", *GEOM_COLS)
 
 #: Matchups known to have a float position that changed after the matchup was
 #: made (floats 2903938 and 4903828).
@@ -583,6 +585,9 @@ def extract(c: pd.DataFrame, cache, n_workers: int = N_WORKERS) -> pd.DataFrame:
         OUT_DIR.mkdir(parents=True, exist_ok=True)
         pd.DataFrame(columns=PIXEL_COLS).to_csv(cache, index=False)
         done = set()
+    if tuple(pd.read_csv(cache, nrows=0).columns) != PIXEL_COLS:
+        pd.read_csv(cache, dtype=str, keep_default_na=False).reindex(
+            columns=PIXEL_COLS, fill_value="").to_csv(cache, index=False)
     todo = [g.to_dict("records") for m, g in c.groupby("matchup_id") if m not in done]
     print(f"{len(done)} cached, {len(todo)} to read, {n_workers} processes", flush=True)
     t0 = time.time()

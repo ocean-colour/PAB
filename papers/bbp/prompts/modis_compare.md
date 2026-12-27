@@ -360,7 +360,7 @@ Q&A/Execution (what was found, with the numbers) and a log entry.
      two pixels (`figs/fig_modis_depend.png`). For each, say whether
      ΔD changes when the sample is cut in two at the median.
    - **The MODIS flags:** repeat ΔD without the matchups that carry
-     MODGLINT or PRODWARN.
+     MODGLINT, PRODWARN or HIPOL (E3), each on its own and together.
    - **Report** which dependences are larger than the ranges, in one
      table.
 
@@ -1351,6 +1351,100 @@ each. No read failed. All files are R2022.0.3.
   beside MODGLINT and PRODWARN?
 >A. Yes, add HIPOL to the flags tested in prompt 7
 
+#### 4. The MODIS angles: the check passes; MODIS is near in 170 matchups (2026-12-26)
+
+Your answer to E3 is applied: HIPOL is added to the flag test in the text
+of prompt 7.
+
+**The code:** `papers/bbp/Analysis/py/modis_geom.py`, with `check`,
+`add` and `report`.
+
+- **Sun:** from the pixel position and the scan-line time (astropy).
+- **Sensor:** Aqua is placed above the centre of the scan line. Its
+  height comes from the scan angle at which the two ends of the line are
+  seen, so no orbit file is needed. The satellite is moved along the
+  track by the offset of the detector (up to 4.5 km).
+- **Height found:** 688–723 km, median 696 km.
+
+**The check passes: `back` agrees with NASA within 0.16° on all ten
+matchups** (limit 1°). Differences are ours − NASA, in degrees:
+
+| float / cycle | latitude | pixel | θ_s | θ_v | NASA `back` | Δθ_s | Δθ_v | ΔΔφ | Δ`back` |
+|---|---|---|---|---|---|---|---|---|---|
+| 7901006 / 226 (descending) | 69 | 1280 | 69.6 | 56.8 | 103.0 | −0.001 | 0.031 | 0.14 | −0.08 |
+| 1902698 / 90 | 69 | 677 | 61.0 | 0.2 | 61.2 | 0.003 | 0.090 | 13.3 | 0.11 |
+| 7900693 / 1 | −77 | 1230 | 62.5 | 51.9 | 96.8 | 0.000 | −0.025 | 0.19 | 0.09 |
+| 5906207 / 173 | −54 | 120 | 59.1 | 52.1 | 29.4 | 0.005 | 0.017 | 0.00 | 0.00 |
+| 2903797 / 125 | 36 | 49 | 52.7 | 59.5 | 16.2 | −0.001 | 0.013 | 0.20 | 0.16 |
+| 6990671 / 8 | −16 | 751 | 55.0 | 6.7 | 59.5 | 0.002 | −0.005 | 1.15 | 0.10 |
+| 6902907 / 269 | −7 | 1304 | 38.8 | 59.6 | 83.2 | −0.004 | −0.001 | 0.12 | 0.05 |
+| 1902347 / 289 | 0 | 355 | 48.5 | 29.2 | 31.2 | 0.003 | −0.008 | 0.14 | −0.06 |
+| 5906583 / 66 | −65 | 518 | 61.2 | 14.3 | 50.9 | 0.002 | 0.043 | −0.43 | 0.05 |
+| 6903823 / 152 | 34 | 981 | 59.8 | 27.6 | 81.0 | 0.002 | 0.068 | −0.15 | 0.10 |
+
+- The 13° in Δφ is at nadir (θ_v = 0.2°), where the azimuth has no
+  meaning; `back` is right to 0.11° there.
+- **The product used is `MYD03` version 7** (LAADS, netCDF).
+  `MODISA_L1_GEO` of OB.DAAC is HDF4, which `ocean14` cannot read. The
+  pixel index is the same in both files for all ten. The files are
+  deleted; the comparison is kept in `modis_geom_check.csv`.
+- **Two checks on all 834 pixels, without a download:** the solar zenith
+  at the line centre agrees with the L2 file within 0.007°; the scan
+  angle agrees with the place of the pixel in the line to 0.007° in the
+  median and 0.33° at worst (at nadir, from the detector offset).
+
+**The table:** `modis_pixels_v2.1.csv` has six new columns:
+`m_theta_s`, `m_theta_v`, `m_dphi`, `m_back`, `m_glint`, `m_airmass`.
+All other columns are unchanged.
+
+**MODIS `back`** runs from 1.6° to 107.6°, median 43° (PACE: 33°), as
+`figs/fig_modis_geom.png` shows. Matchups by both angles:
+
+| PACE `back` | MODIS < 20° | MODIS 20–50° | MODIS > 50° | all |
+|---|---|---|---|---|
+| < 20° | 53 | 79 | 45 | 177 |
+| 20–50° | 87 | 167 | 216 | 470 |
+| > 50° | 30 | 69 | 88 | 187 |
+| all | **170** | 315 | **349** | 834 |
+
+**For MODIS, 170 matchups are near and 349 are far.**
+
+- By year, near / far: 52 / 153 in 2024, 107 / 171 in 2025, 11 / 25 in
+  early 2026.
+- 8 floats have at least 3 MODIS near and 3 MODIS far. The pairs are
+  counted in prompt 10.
+
+**What this means for prompt 6: the two sensors are often near
+backscatter together.**
+
+- The two `back` angles are weakly linked (Spearman 0.18). MODIS's
+  median `back` is 29° for the PACE-near matchups and 47° for the
+  PACE-far ones.
+- 53 of the 177 PACE-near matchups (30 %) are near for MODIS too. If
+  MODIS has an offset of its own near its backscatter, it cancels part
+  of PACE's in D, and ΔD comes out too small.
+- So the check of prompt 6 with MODIS `back` > 40° matters. It keeps 58
+  near and 114 far matchups.
+
+**OCSSW on `profx`, more precisely than in entry 1.** It is installed at
+`$OS_COLOR/ocssw`, with `l2gen`, the MODIS programs (`modis_L1A`,
+`modis_GEO`, `modis_L1B`) and `hdp`, which reads HDF4. Only the MODIS
+tables are missing: `share/` holds `common`, `oci` and `ocrvc`, and no
+`modis` or `modisa`.
+
+- Prompt 5 needs only the response functions, and will take them from
+  NASA's ocean color site.
+- Prompt 12 needs the MODIS tables added to this install. No program is
+  missing.
+
+**Question**
+
+- E4. **Prompt 6:** besides the cut at MODIS `back` > 40°, may I add one
+  fit of D on both angles at once (near or far for PACE, near or far for
+  MODIS)? It uses all 834 matchups, where the cut keeps 58 near, and
+  gives each sensor's own part of the offset. It would stand beside the
+  three numbers and not replace them.
+
 ## Logs
 
 ### 2026-12-26 (Context read, questions M1–M15 asked, Prep prompt 1)
@@ -1498,3 +1592,25 @@ Model: Opus 5.6. Run on `profx`. Details are in Q&A/Execution entry 3.
     HIPOL is on 31 % of the far and 15 % of the near.
   - 37 matchups have a negative Rrs in at least one ocean band.
 - **Open:** E3 (HIPOL in prompt 7).
+
+### 2026-12-26 (MODIS viewing angles, Execution prompt 4)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Execution entry 4.
+
+- **Read:** the answer to E3; HIPOL added to the text of prompt 7.
+- **Changed:** new `papers/bbp/Analysis/py/modis_geom.py`;
+  `modis_match.py` knows the six angle columns. Added to
+  `modis_pixels_v2.1.csv`; `figs/fig_modis_geom.png` drawn. No write to
+  `pab.db`.
+- **Run:** ten `MYD03` version 7 files downloaded, compared and deleted.
+- **Learned:**
+  - `back` computed without an orbit file agrees with NASA within 0.16°.
+  - For MODIS, 170 matchups are near and 349 far.
+  - 30 % of the PACE-near matchups are near for MODIS as well, so an
+    offset of MODIS would hide part of PACE's in the difference.
+  - Aqua flies at about 696 km now, below its nominal 705 km. The height
+    has to be fitted, not assumed.
+  - OCSSW on `profx` is at `$OS_COLOR/ocssw`, with `l2gen` and the MODIS
+    programs but without the MODIS tables (`share/modis`, `modisa`).
+- **Open:** E4 (a fit on both angles in prompt 6); the MODIS tables of
+  OCSSW before prompt 12.
