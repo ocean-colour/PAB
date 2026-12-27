@@ -1704,7 +1704,8 @@ median over the box):
 
 - **The aerosol step amplifies small errors.** 1 % at the long bands moves
   Rrs(442) by half of the mean offset (79).
-- **It is linear to about 5 %** up to ±2 %, at the pixel and over the box.
+- **It is close to linear** up to ±2 %, at the pixel and over the box: to
+  about 5 % for one sign, and the two signs differ by up to 10 %.
   The models do change (at 1 %, in about 60 % of the cycles for *short* or
   *long*), but without large jumps.
 
@@ -2094,3 +2095,27 @@ Model: Opus 5.6. Run on `profx`. Details are in Q&A/Prep entry 12.
   - A source must be tested with its effect in the visible and in the near
     infrared together.
 - **Open:** nothing.
+
+### 2026-12-26 (The report on f, prompt 8)
+
+Model: Fable wrote the report; Opus 5.6 checked and corrected it. Run on
+`profx`.
+
+- **Written:** `papers/bbp/Analysis/f_estimates_report.md`, with all ten
+  figures of prompts 1–7c. No other report was edited. The changes for
+  `atmospheric_corrections_report.md` and for "What we know so far" are
+  listed in its §11.
+- **Checked:** the main numbers against the text reports in
+  `$PAB_DATA_DIR/scrutinize/f_estimates/`, and the figure links.
+- **Added after the check:** the shape La · ln(750/λ) is the best of 51
+  models, and on the 64 pairs without a budget it gives p = 0.015 (Lr:
+  4 × 10⁻⁶). No report file holds these two p-values. I computed them
+  again with `f_blue.cov_models`, and they agree with entry 11.
+- **Differences from the entries** (the report has the right values):
+  - Entry 11, table of the fits: the amplitudes are from the weighted
+    fit and the p-values from the full-covariance test, whose amplitudes
+    differ (Lr: +1.6 against +0.8 %). "La and a constant Rrs" is +41 %
+    and −141 × 10⁻⁵ in the full-covariance fit, not +43 % and −151.
+  - Entry 12: "linear to about 5 %" was too strong; corrected there.
+- **Open:** the cause of the offset. Prompt 9 is optional and is a draft
+  to be revised first.
