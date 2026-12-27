@@ -1895,7 +1895,7 @@ stored pieces and fetch them together. `h5py` still decodes them.
 **The `l2gen` runs of K28.** Not started, since they are not part of this
 prompt. I will run them in the background together with prompt 6, unless you
 say otherwise here.
->A.
+>A.  Run them in the background
 
 #### 6. The L1B measures, the clear-sky profile, and the white-light runs (2026-12-27)
 
@@ -2013,13 +2013,13 @@ and the step `pairs` of `cloud_l1b.py`. In
   the main one, as written, and give each result with the relaxed level next
   to it. The strict one loses 55 of the 199 `new` pairs, mostly the cloudy
   ones outside the Mediterranean. Agreed?
->A.
+>A. Yes, that is fine
 - K30. **Nearly white light in the profile.** Prompt 7 fits the Rayleigh and
   the white shape. The profile has a third one: exponent −0.35. I would add
   one `l2gen` series with that spectrum (16 runs, Δρ(442) = 0.002, a few
   minutes), and give its prediction next to the two others, marked as
   written after the profile was seen. Agreed?
->A.
+>A.  Agreed
 
 ## Logs
 
