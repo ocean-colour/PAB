@@ -1520,8 +1520,9 @@ are in "all" only.
 
 **Files for you to commit**
 
-- `pab/fit/run.py`, `pab/tests/test_ref_wave_quantities.py` (new),
-  `docs/fitting.rst`
+- `pab/tests/test_ref_wave_quantities.py` (new), `docs/fitting.rst`.
+  The fix itself, `pab/fit/run.py`, is already in your commit `78127c3`
+  ("modis done").
 - `papers/bbp/Analysis/py/blue_table.py`, `blue_verify.py`, `blue_fix700.py`
   (new)
 - `papers/bbp/prompts/bbp_fits_600nm.md`

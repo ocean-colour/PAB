@@ -301,6 +301,41 @@ al. 2019).
   chlorophyll a data products through algorithm refinement and data
   recovery. *J. Geophys. Res. Oceans* 124. doi:10.1029/2019JC014941.
 
+### What adjacency and thin cloud predict
+
+Written on 2026-12-26 (Q&A/Analysis entry 4), from
+`cloud_predict.py`, before any look at the spectrum of the Rrs change or
+at the aerosol against cloud. **Prompt 7 tests against this table and
+nothing else.** The known exception: ρ of P1 at 555 and 672 nm (+0.28,
++0.33) had been seen in prompt 3, but not the size of the change there.
+
+Means of 16 cycles, with the range over the cycles. "Ratios" are ratios of
+the means, with a 95 % range (cycles resampled).
+
+| | adjacency (Δρ ∝ Rayleigh) | thin cloud (Δρ white) |
+|---|---|---|
+| **per Δρ(442) = 0.001** | | |
+| change of Rrs(442), 10⁻⁵ sr⁻¹ | **+31** (+27 to +37) | **+7** (−4 to +33), near zero |
+| the same, near / far cycles | +29 / +33 | +14 / 0 |
+| change of Rrs(351) | +152 | +25 |
+| change of Rrs(555), Rrs(672) | +6.4, +1.1 | +1.9, +1.2 |
+| change of `angstrom` | **+0.04** (+0.01 to +0.07) | **−0.11** (−0.27 to +0.02) |
+| change of `aot_865` | **0.000** (−0.000 to +0.001) | **+0.008** (+0.004 to +0.013) |
+| **shape** | | |
+| 555 / 442 nm | 0.21 (0.20 to 0.22) | 0.27 (0.07 to 0.37) |
+| 672 / 442 nm | 0.03 (0.03 to 0.04) | 0.17 (0.04 to 0.51) |
+| log-log slope, 400–500 nm | −6.7 | −5.6 |
+| **aerosol per +100 × 10⁻⁵ sr⁻¹ at 442 nm** | | |
+| `angstrom` | **+0.12** (+0.10 to +0.14) | **−1.5** (−4.2 to −0.9) |
+| `aot_865` | **+0.001** (0.000 to +0.002) | **+0.11** (+0.06 to +0.38) |
+| **Δρ(442) needed for +79 and +110 × 10⁻⁵ sr⁻¹** | 0.0025, 0.0035 | 0.011, 0.015 (not reached in 4 of 16 cycles) |
+
+- **The aerosol tells them apart, not the spectrum of Rrs.**
+- **The thin-cloud column is an extrapolation** of the near-infrared runs
+  by a factor of about 4, and a small rest of two large terms. Trust its
+  signs for the aerosol and "small at 442 nm". Do not trust its ratios.
+- The adjacency column is inside the runs up to Δρ(442) ≈ 0.002.
+
 ### Code and data already in place
 
 - `papers/bbp/Analysis/py/l2gen_run.py`: `download`, `nasa`, `ancnames`,
@@ -1630,6 +1665,137 @@ lead. It is not corrected for the number of looks.
   elsewhere. Agreed?
 >A.
 
+#### 4. What adjacency and thin cloud predict (2026-12-26)
+
+K27 has no answer yet. It concerns prompt 7 only, so I went on. Prompt 4
+is done, with no `l2gen` run. Code: `papers/bbp/Analysis/py/cloud_predict.py`.
+In `$PAB_DATA_DIR/scrutinize/clouds/`: `cloud_predict_report.txt` (every
+number below) and `cloud_predict.npz` (the curves of the 16 cycles).
+Figure: `figs/fig_cloud_predict.png`. The table is in Context, "What
+adjacency and thin cloud predict".
+
+**The answer.**
+
+- **Adjacency raises Rrs, steeply toward the blue,** and nearly leaves the
+  retrieved aerosol alone. 0.001 at 442 nm gives +31 × 10⁻⁵ sr⁻¹.
+- **Thin white cloud hardly changes Rrs(442).** The aerosol step takes the
+  added light for aerosol and removes most of it: +44 direct, −37 from the
+  aerosol, +7 ± 11 left. It shows in the aerosol: `aot_865` up and
+  `angstrom` down.
+- **They can be told apart by the aerosol, not by the spectrum of Rrs.**
+
+**The method.**
+
+- **The added light.** The Rayleigh optical depth is `Tau_r` of the OCSSW
+  file `share/oci/msl12_sensor_info.dat`. Adjacency has Δρ = 0.116, 0.101
+  and 0.064 × 10⁻³ at 751, 777 and 870 nm. Δρ is taken after the gas
+  correction.
+- **The direct term.** With Es = F0 f μ0 t_sol tg_sol the conversion of
+  the budget becomes Δρ/π · brdf/(t_sol t_sen). At 442 nm brdf/(t_sol
+  t_sen) is 1.27–1.52. **Check:** the Rayleigh radiance taken through
+  this formula equals the term of the budget within 0.01 %.
+- **The aerosol step.** Δρ as a percentage of Lt at the aerosol bands,
+  times the *short* and *long* responses of the same cycle (medians over
+  the box).
+- **`short` + `long` = `all`:** the rms difference at 442 nm is 0.4 (steps
+  of 0.5 %) and 0.9 (1 %) against −22 × 10⁻⁵ sr⁻¹.
+
+**How large Δρ can be.** *Short* was run to ± 1 % and *long* to ± 2 %.
+
+| | % of Lt, short / long, for 0.001 | Δρ(442) at the limit |
+|---|---|---|
+| adjacency | 0.47 / 0.39 | 0.0022 (0.0017 to 0.0033) |
+| thin cloud | 4.4 / 6.1 | 0.0002 (0.0002 to 0.0004) |
+
+- **For adjacency the table holds** for the sizes we need, or nearly so.
+- **For thin cloud 0.001 is far outside the runs.** Computed another way
+  (*all* for the common part, *short* for the rest) it gives the same +7.1
+  at 442 nm. That tests the arithmetic, not the linearity at 4–6 %.
+
+**The changes,** 10⁻⁵ sr⁻¹ per Δρ(442) = 0.001, mean of 16 cycles:
+
+| | 351 | 400 | 413 | 442 | 490 | 555 | 620 | 672 nm |
+|---|---|---|---|---|---|---|---|---|
+| adjacency, direct | +171 | +76 | +64 | +44 | +26 | +14.7 | +8.9 | +6.3 |
+| adjacency, aerosol step | −20 | −15 | −15 | −13 | −11 | −8.3 | −6.4 | −5.2 |
+| **adjacency, net** | **+152** | **+60** | **+49** | **+31** | **+16** | **+6.4** | **+2.5** | **+1.1** |
+| near cycles / far cycles | 135 / 168 | 55 / 66 | 45 / 54 | 29 / 33 | 15 / 17 | 6.0 / 6.8 | 2.3 / 2.7 | 1.0 / 1.2 |
+| thin cloud, direct | +66 | +50 | +48 | +44 | +40 | +37 | +36 | +35 |
+| thin cloud, aerosol step | −41 | −38 | −38 | −37 | −36 | −35 | −34 | −33 |
+| **thin cloud, net** | **+25** | **+13** | **+11** | **+7** | **+4** | **+1.9** | **+1.1** | **+1.2** |
+| near cycles / far cycles | 38 / 12 | 22 / 3 | 19 / 2 | 14 / 0 | 9 / −1 | 4.6 / −0.7 | 2.4 / −0.2 | 1.7 / 0.7 |
+
+The numbers of each cycle are in the report.
+
+**The size needed.** Adjacency needs Δρ(442) = 0.0025 for 79 and 0.0035
+for 110 × 10⁻⁵ sr⁻¹. Marshak et al. (2008) have 0.006–0.019 over land next
+to dense cumulus. So a third to a half of their smallest value is enough.
+**Adjacency is large enough to matter.** Thin cloud would need 0.011 and
+0.015, and 4 of the 16 cycles never get there.
+
+**Can they be told apart?**
+
+- **By the spectrum of Rrs: no, not in practice.** The aerosol step takes
+  away the red of the white light, so both leave a blue change. The ratio
+  672/442 is 0.03 against 0.17, but the second runs from 0.04 to 0.51.
+- **By `angstrom` for a given Δρ: mostly.** The signs differ, but one
+  thin-cloud cycle is above zero and the ranges touch.
+- **By `aot_865` for a given Δρ: yes.** The ranges of the 16 cycles do not
+  meet.
+- **By the aerosol for a given change of Rrs(442): best.** For +100 × 10⁻⁵
+  sr⁻¹ adjacency changes `angstrom` by +0.12 and `aot_865` by +0.001. Thin
+  cloud needs about −1.5 and +0.11.
+- **Mixtures.** `angstrom` stays unchanged if a quarter of Δρ(442) is thin
+  cloud. So no change of `angstrom` would not exclude both. `aot_865`
+  should then still rise slightly, by 0.002.
+- **A caution.** The real aerosol can change near cloud (humidity). That
+  moves `aot_865` and `angstrom` with no added light.
+
+**How much depends on "exactly white".** For Δρ ∝ (λ/442)^k:
+
+| k | −4 | −2 | −1 | 0 | +0.5 | +1 |
+|---|---|---|---|---|---|---|
+| net at 442 nm | +31 | +16 | +8 | +7 | +14 | +29 |
+| `angstrom` | +0.04 | +0.05 | +0.02 | −0.11 | −0.24 | −0.46 |
+| `aot_865` | 0.000 | +0.002 | +0.004 | +0.008 | +0.012 | +0.018 |
+
+- The change at 442 nm is positive for every colour tried, and smallest for
+  light that is nearly white.
+- **Slightly red light raises Rrs(442) as much as adjacency does,** and
+  lowers `angstrom` strongly. So a rise of Rrs(442) alone says nothing
+  about the mechanism.
+
+**Against Feng and Hu (2016)** (MODIS-Aqua: Rrs(443) up, Rrs(547) and
+Rrs(667) down, `aot` up, `angstrom` down).
+
+- **Neither signal gives the whole pattern.** Thin cloud gives the aerosol
+  part and Rrs(443) up. Green and red do not fall in the mean (+1.5 and
+  +1.1), but they fall in 6 of the 16 cycles.
+- **Adjacency gives the wrong sign of `angstrom`.**
+- So what they saw next to cloud is closer to white light. MODIS uses two
+  aerosol bands, so this is a sanity check only.
+
+**Limits.**
+
+- The responses rest on eight pairs picked by hand for a large bbp ratio.
+- The aerosol models change in steps. At the fitted pixel alone thin cloud
+  gives −2 ± 42 × 10⁻⁵ sr⁻¹ at 442 nm. **One pixel can move either way by
+  far more than the mean,** so thin cloud can add scatter with no mean
+  effect.
+- `brdf` and the transmittances were held at their baseline values.
+- A real cloud signal is neither exactly Rayleigh nor exactly white.
+
+**Questions.**
+
+- K27 is still open (the split by region in prompt 7).
+- K28. **Runs for the thin cloud?** Its column is extrapolated by a factor
+  of about 4. A few `l2gen` runs with white light added at every band (Δρ
+  = 0.0005, 0.001 and 0.002, the 16 cycles: 48 runs on `profx`) would
+  replace the extrapolation and test the adjacency column too. K7 excluded
+  `l2gen` runs from the first prompts, so I ask. If yes, they should come
+  before prompt 7. Prompts 5 and 6 do not wait for them.
+>A.
+
 ## Logs
 
 ### 2026-12-26 (Context read, ten questions on the goals, Prep prompt 1)
@@ -1820,3 +1986,29 @@ lead. It is not corrected for the number of looks.
   - P1 is carried by the pairs outside the Mediterranean, in the new and
     in the old pairs (found after the fact).
   - The granule cloud cover is a poor stand-in for cloud near the pixel.
+
+### 2026-12-26 (What adjacency and thin cloud predict, Analysis prompt 4)
+
+- **Read:** Q&A/Analysis entry 3 (K27 has no answer); `f_nir.py`,
+  `f_blue.py` (the *white* shape), `l2gen_budget.py`, `f_shortcut.py`
+  (`sensor_info`); §8 of `f_estimates_report.md` and §9 of
+  `atmospheric_corrections_report.md`.
+- **Changed in the doc:** the new section "What adjacency and thin cloud
+  predict" in Context; Q&A/Analysis entry 4 with question K28.
+- **Written:** `cloud_predict.py`, `figs/fig_cloud_predict.png`.
+- **Run:** on `profx`, 45 s. No `l2gen` run.
+- **Checked:** the direct term on the Rayleigh term of the budget (0.01 %);
+  `short` + `long` = `all`.
+- **Learned:**
+  - Adjacency raises Rrs(442) by 31 × 10⁻⁵ sr⁻¹ per 0.001 and hardly
+    touches the aerosol. 0.0025–0.0035 would make the offset or the
+    scatter of a pair.
+  - White light mostly cancels in Rrs(442). It raises `aot_865` and lowers
+    `angstrom`.
+  - The aerosol, not the Rrs spectrum, separates the two.
+  - 0.001 of white light is 4–6 % of Lt at the aerosol bands, outside the
+    near-infrared runs.
+  - The ratios to 442 nm cannot be taken per cycle for thin cloud, since
+    the change there passes through zero. Ratios of the means were used.
+  - The shell had the base conda environment active and `bing` was not
+    found. The `ocean14` python was called by its path.
