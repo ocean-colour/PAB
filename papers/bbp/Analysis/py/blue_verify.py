@@ -7,10 +7,9 @@
   finite results, the 400–600 nm window and a replayed 2.0 spectrum.
 * **Chain files:** one per fit, readable, 76 bands at 400–588 nm, finite, with
   the same Rrs as the v2.1 fit.
-* **"bbp700" in the database is NOT bbp(700) for a blue fit.** The fit stage
-  evaluates it at the fitted band nearest to 700 nm, which is 588 nm here. The
-  script checks that it equals the chain's bbp(588). Take bbp(700) from the
-  chain (``blue_table.iop_samples``), never from ``fit_results``.
+* **bbp700 in the database** equals bbp(700) of the chain. As the job wrote it,
+  it was bbp(588), the last fitted band; ``blue_fix700.py`` corrected it. The
+  databases on the PVC and in ``slice/`` still hold bbp(588).
 * **Repeats:** R and β of the 16 pilot cycles against the laptop's table in the
   prompt doc, and bbp(700) of the 50 matchups of the slice of prompt 3.
 
@@ -128,9 +127,8 @@ def main() -> None:
         res = list(ex.map(chain_check, b.fit_id, chunksize=20))
     b["problem"], b["bbp_chain"], b["bbp588"], b["beta"], b["width"], b["spread"] = zip(*res)
     print(f"chain files with a problem: {(b.problem != '').sum()}")
-    print(f"database 'bbp700' against the chain: bbp(588) within "
-          f"{(b.bbp588 / b.bbp700 - 1).abs().max():.1e}; bbp(700) is lower by "
-          f"{-100 * (b.bbp_chain / b.bbp700 - 1).median():.0f} % (median)")
+    print(f"database 'bbp700' against bbp(700) of the chain: within "
+          f"{(b.bbp_chain / b.bbp700 - 1).abs().max():.1e}")
     print(f"walkers that disagree by more than a factor of 2: {(b.spread > 2).sum()} fits")
 
     df, _ = fo.load_table()
@@ -147,7 +145,7 @@ def main() -> None:
     print(f"  mean {np.mean(z):+.3f}, rms {np.std(z):.3f}, largest {np.abs(z).max():.2f} half-widths")
 
     s = blue_rows(SLICE / "pab.db").merge(b, on="fit_id", suffixes=("_slice", ""))
-    s["d"] = s.bbp700 / s.bbp700_slice - 1            # both are bbp(588)
+    s["d"] = s.bbp588 / s.bbp700_slice - 1     # the slice's "bbp700" is bbp(588)
     w = s.loc[s.d.abs().idxmax()]
     rest = s.drop(index=w.name).d
     print(f"slice of prompt 3, bbp(588): n={len(s)}, largest {100 * w.d:+.1f} % ({w.fit_id[:12]}, "

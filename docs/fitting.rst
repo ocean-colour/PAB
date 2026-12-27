@@ -47,6 +47,8 @@ model pair (e.g. a GIOP-style ``k=5`` variant) adds **rows under a new prefix**
 rather than columns, so the schema is stable; ``Store.fit_results_wide()`` pivots
 to the wide, namespaced view at the export/report boundary. Free parameters are
 stored **linearised** (out of the log10 space some priors use).
+``bbp700`` and ``anw700`` refer to 700 nm even when the fitted window ends
+short of it (``--wave-max``): the fitted model is then evaluated at 700 nm.
 
 MCMC settings (and why)
 -----------------------

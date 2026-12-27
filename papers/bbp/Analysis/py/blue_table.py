@@ -34,13 +34,20 @@ written under ``v2/``.
 
 Usage:
     python blue_table.py pilot     # table, report and figure of the 16 pilot cycles
+    python blue_table.py full      # table and quality report of the Matchup Sample
+    python blue_table.py quality   # the quality report again, from the cached table
+
+The ``full`` step (Blue fits prompt 6) reports the quality of the fits only: no
+comparison with Argo, whose test (prompt 7) is fixed in advance.
 """
 
 from __future__ import annotations
 
+import multiprocessing as mp
 import os
 import sqlite3
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -48,6 +55,7 @@ import numpy as np
 import pandas as pd
 
 import fig_offset as fo
+import fig_red_scan as frs
 from pab.fit import FitConfig, run
 from pab.fit.models import build_models
 
@@ -79,6 +87,21 @@ PILOT_PAIRS = ((3902641, 33, 32), (3902641, 41, 40), (3902641, 16, 15),
 PILOT_CACHE = STORE / "blue_table_pilot.csv"
 PILOT_SPECTRA = STORE / "blue_table_pilot_spectra.npz"
 PILOT_REPORT = STORE / "blue_pilot_report.txt"
+#: The Matchup Sample: table, spectra (with the red predictions), report.
+FULL_CACHE = STORE / "blue_table.csv"
+FULL_SPECTRA = STORE / "blue_table_spectra.npz"
+QUALITY_REPORT = STORE / "blue_quality_report.txt"
+N_WORKERS = 12
+#: B_nw within this (dex) of its prior bounds, 1e-6 and 0.1 m⁻¹, sits at one.
+BNW_EDGE = 0.05
+BNW_BOUNDS = (-6.0, -1.0)
+#: The rule of the test (fixed in Blue fits prompt 6): a matchup is left out of
+#: both fits if the blue fit's χ² per band exceeds this.
+CHI2PB_MAX = 2.0
+#: The groups of the test: far is ``back`` > 50°, oligotrophic is this range of
+#: Argo bbp(700) (m⁻¹).
+TEST_FAR_MIN = 50.0
+OLIGO = (3e-4, 8e-4)
 FIG_DIR = Path(__file__).resolve().parents[2] / "figs"
 
 
@@ -148,6 +171,31 @@ def _interval(x: np.ndarray) -> tuple[float, float, float]:
     return float(np.median(x)), float(lo), float(hi)
 
 
+def chain_quality(ch: dict) -> dict[str, float]:
+    """Convergence and pile-up of one chain, from the post-burn samples.
+
+    ``rhat``: Gelman–Rubin statistic of log10 bbp(700) over the walkers, each
+    split in half. ``spread``: largest over smallest walker median of bbp(700).
+    ``f_beta0``, ``f_beta2``: fraction of the samples with β within
+    :data:`BETA_EDGE` of 0 or 2. ``f_bnw``: the same for B_nw and
+    :data:`BNW_EDGE`.
+    """
+    s = iop_samples(ch)
+    lb = np.log10(s["bbp700"]).reshape(-1, ch["chains"].shape[1])
+    n = len(lb) // 2
+    halves = np.hstack([lb[:n], lb[n:2 * n]])
+    within = halves.var(axis=0, ddof=1).mean()
+    between = halves.mean(axis=0).var(ddof=1)
+    med = np.median(lb, axis=0)
+    lbn = np.log10(s["Bnw"])
+    return {"rhat": float(np.sqrt((n - 1) / n + between / within)),
+            "spread": float(10 ** (med.max() - med.min())),
+            "f_beta0": float((s["beta"] < BETA_EDGE).mean()),
+            "f_beta2": float((s["beta"] > BETA_MAX - BETA_EDGE).mean()),
+            "f_bnw": float(((lbn < BNW_BOUNDS[0] + BNW_EDGE)
+                            | (lbn > BNW_BOUNDS[1] - BNW_EDGE)).mean())}
+
+
 # ── one matchup ───────────────────────────────────────────────────────────────
 
 def red_continuum_idx(wave: np.ndarray) -> list[int]:
@@ -194,6 +242,10 @@ def matchup_table(row: pd.Series, db_chisq: dict | None = None) -> tuple[dict, d
         out[f"R_{tag}"] = out[f"bbp700_{tag}"] / row.bbp_argo
         out[f"R_{tag}_lo"] = out[f"bbp700_{tag}_lo"] / row.bbp_argo
         out[f"R_{tag}_hi"] = out[f"bbp700_{tag}_hi"] / row.bbp_argo
+        out |= {f"{k}_{tag}": v for k, v in chain_quality(ch).items()}
+        lbn = np.log10(out[f"Bnw_{tag}"])
+        out[f"Bnw_edge_{tag}"] = bool(lbn < BNW_BOUNDS[0] + BNW_EDGE
+                                      or lbn > BNW_BOUNDS[1] - BNW_EDGE)
         b = out[f"beta_{tag}"]
         out[f"beta_edge_{tag}"] = ("0" if b < BETA_EDGE else
                                    "2" if b > BETA_MAX - BETA_EDGE else "")
@@ -437,8 +489,137 @@ def fig_blue_pilot(t: pd.DataFrame, spectra: dict, out: Path | None = None) -> P
     return out
 
 
+# ── the Matchup Sample ────────────────────────────────────────────────────────
+
+def _one(args: tuple) -> tuple[dict, dict]:
+    """:func:`matchup_table` for a worker process."""
+    return matchup_table(*args)
+
+
+def build_full() -> pd.DataFrame:
+    """Table and spectra of the whole Matchup Sample (cached).
+
+    The table is joined to :func:`fig_offset.load_table`; its columns that
+    :func:`matchup_table` repeats are kept once.
+    """
+    df, _ = fo.load_table()
+    blue_id = [chain_path(f, BLUE_VERSION).stem for f in df.fit_id]
+    con = sqlite3.connect(f"file:{STORE / 'pab.db'}?mode=ro", uri=True)
+    info = pd.read_sql("SELECT fit_id, chisq, success, accept_frac FROM fits WHERE "
+                       "pab_version IN (?, ?)", con,
+                       params=(STD_VERSION, BLUE_VERSION)).set_index("fit_id")
+    con.close()
+    chisq = info["chisq"].to_dict()
+    jobs = [(r, {k: chisq[k] for k in (r.fit_id, b)})
+            for (_, r), b in zip(df.iterrows(), blue_id)]
+    # spawn: JAX does not survive a fork
+    with ProcessPoolExecutor(N_WORKERS, mp_context=mp.get_context("spawn")) as ex:
+        res = list(ex.map(_one, jobs, chunksize=20))
+    rows = pd.DataFrame([o for o, _ in res])
+    for tag, ids in (("std", df.fit_id), ("blue", blue_id)):
+        rows[f"lm_ok_{tag}"] = info.loc[ids, "success"].to_numpy() == 1
+        rows[f"accept_{tag}"] = info.loc[ids, "accept_frac"].to_numpy()
+    tab = df.merge(rows.drop(columns=["wmo", "cycle", "back", "iy", "bbp_argo"]),
+                   on="matchup_id", validate="one_to_one")
+    tab["zone"] = frs.zone_of(tab.iy)
+    wave = res[0][1]["wave"]
+    if not all(np.array_equal(sp["wave"], wave) for _, sp in res):
+        raise RuntimeError("the standard fits are not all on one wavelength grid")
+    tab.to_csv(FULL_CACHE, index=False)
+    np.savez_compressed(FULL_SPECTRA, wave=wave, matchup_id=rows.matchup_id.to_numpy(str),
+                        **{k: np.array([sp[k] for _, sp in res], np.float32)
+                           for k in res[0][1] if k != "wave"})
+    return tab
+
+
+def load_full() -> pd.DataFrame:
+    """The cached table of :func:`build_full`."""
+    return pd.read_csv(FULL_CACHE, keep_default_na=True).fillna(
+        {"zone": "", "group": "", "beta_edge_std": "", "beta_edge_blue": ""})
+
+
+def keep_in_test(t: pd.DataFrame) -> pd.Series:
+    """The matchups that enter the test of prompt 7, for both fits.
+
+    Out: a blue fit that failed, or whose χ² per band over its 76 bands is above
+    :data:`CHI2PB_MAX` (the model does not describe the spectrum). **Chains that
+    did not converge stay in**: they are nearly all fits with the lowest
+    bbp(700), so leaving them out would raise the medians, the far one most.
+    """
+    return t["chi2pb_blue_blue"] <= CHI2PB_MAX      # False for a missing fit
+
+
+def quality_groups(t: pd.DataFrame) -> dict[str, pd.Series]:
+    """The groups of the quality report: all, scan zones, near, and the test's far."""
+    return ({"all": pd.Series(True, t.index)} | {z: t.zone == z for z in frs.ZONES}
+            | {"near": t.group == "near", "far (>50)": t.back > TEST_FAR_MIN})
+
+
+def quality_report(t: pd.DataFrame) -> str:
+    """Quality of the blue fits against the standard fits, by zone and group.
+
+    Percentages are of the group. Nothing here uses the Argo backscatter.
+    """
+    groups = quality_groups(t)
+    lines = [("matchups", lambda d, s: f"{len(d)}")]
+
+    def frac(label, f):
+        lines.append((label, lambda d, s: f"{int(f(d, s).sum())} ({100 * f(d, s).mean():.1f}%)"))
+
+    def quant(label, col, fmt="{:.2f}", q=(16, 50, 84)):
+        lines.append((label, lambda d, s: " ".join(
+            fmt.format(v) for v in np.percentile(d[f"{col}_{s}"], q))))
+
+    frac("least-squares step failed", lambda d, s: ~d[f"lm_ok_{s}"].astype(bool))
+    frac("median beta < 0.05", lambda d, s: d[f"beta_{s}"] < BETA_EDGE)
+    frac("median beta < 0.1", lambda d, s: d[f"beta_{s}"] < 0.1)
+    frac("median beta > 1.95", lambda d, s: d[f"beta_{s}"] > BETA_MAX - BETA_EDGE)
+    quant("median beta, 16 50 84 %", "beta")
+    quant("beta width, 16 50 84 %", "w_beta")
+    quant("share of samples at beta < 0.05", "f_beta0")
+    quant("share of samples at beta > 1.95", "f_beta2")
+    frac("median B_nw at a bound", lambda d, s: d[f"Bnw_edge_{s}"].astype(bool))
+    frac("> 1 % of samples of B_nw at a bound", lambda d, s: d[f"f_bnw_{s}"] > 0.01)
+    quant("bbp700 width (dex), 16 50 84 %", "w_bbp700", "{:.3f}")
+    frac("bbp700 width > 0.3 dex", lambda d, s: d[f"w_bbp700_{s}"] > 0.3)
+    frac("R-hat > 1.1", lambda d, s: d[f"rhat_{s}"] > 1.1)
+    frac("walkers differ by > 2x", lambda d, s: d[f"spread_{s}"] > 2)
+    quant("chi2 per band, 76 bands, 16 50 84 %", "chi2pb_blue")
+    quant("  the same, 95 99 100 %", "chi2pb_blue", q=(95, 99, 100))
+    frac("chi2 per band > 2", lambda d, s: d[f"chi2pb_blue_{s}"] > 2)
+
+    out = [f"Quality of the {len(t)} blue fits (std = standard fit, same matchups)", ""]
+    out.append(f"{'':38s}{'fit':5s}" + "".join(f"{g:>21s}" for g in groups))
+    for label, f in lines:
+        for s in ("std", "blue") if label != "matchups" else ("",):
+            out.append(f"{label if s != 'blue' else '':38s}{s:5s}"
+                       + "".join(f"{f(t[m], s):>21s}" for m in groups.values()))
+    keep = keep_in_test(t)
+    olig = t.bbp_argo.between(*OLIGO, inclusive="left")
+    out += ["", f"rule: left out of both fits if chi2 per band of the blue fit > {CHI2PB_MAX:g}"]
+    for label, sub in (("matchups", True), ("oligotrophic matchups", olig)):
+        for what, m in ((label, sub), ("  left out", sub & ~keep),
+                        ("  kept, blue walkers differ by > 2x", sub & keep & (t.spread_blue > 2))):
+            out.append(f"{what:43s}" + "".join(f"{int((m & g).sum()):21d}"
+                                               for g in groups.values()))
+    out.append("")
+    out.append(f"checks: blue bands {sorted(int(n) for n in t.n_blue.unique())}; 136- against 76-band grid "
+               f"max |dRrs| {t.grid_check.max():.1e}; fluorescence below 600 nm max "
+               f"{t.fl_max_blue_sig.max():.4f} sigma")
+    for s in ("std", "blue"):
+        d = (t[f"chisq_{s}"] / t[f"chisq_{s}_db"] - 1).abs()
+        out.append(f"reduced chi2 here against fits.chisq, {s}: median {d.median():.1e}, "
+                   f"99 % {d.quantile(0.99):.1e}, max {d.max():.1e}")
+    return "\n".join(out)
+
+
 def main(step: str = "pilot") -> None:
-    """``pilot``: build the pilot table, print the report, draw the figure."""
+    """``pilot``, ``full`` or ``quality``; see the module docstring."""
+    if step in ("full", "quality"):
+        rep = quality_report(build_full() if step == "full" else load_full())
+        QUALITY_REPORT.write_text(rep + "\n")
+        print(rep)
+        return
     if step != "pilot":
         sys.exit(__doc__)
     tab, spectra = build_pilot()

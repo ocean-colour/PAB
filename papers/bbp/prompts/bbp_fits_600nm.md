@@ -120,6 +120,11 @@ Median R of the standard fits, counted on 25 December from
 - **In between,** both terms are present.
 - The same matchups are used for both fits. A matchup whose blue fit
   fails is dropped from both.
+- **What is left out (prompt 6, fixed before the test):** a matchup is
+  dropped from both fits if χ² per band of its blue fit is above 2.
+  That is 12 of 2,730: 1 of the 344 near and none of the 330 far. Fits
+  whose chains did not converge stay in (Q&A/Blue fits entry 8). In
+  code: `blue_table.keep_in_test`.
 - **The second number (B10):** the ratio of the near median to the
   median of the 330 far matchups (`back` > 50°) of the oligotrophic
   subset. It is 2.02 / 1.13 = 1.79 in the standard fits. The red bands
@@ -462,8 +467,9 @@ advance" of Context. New analysis modules go in
      `fig_offset.load_table()`. Cache it as
      `$PAB_DATA_DIR/scrutinize/blue_fits/blue_table.csv`, with the red
      predictions in an `.npz` beside it.
-   - **Take bbp(700) from the chains,** never from `fit_results`: there
-     the "bbp700" of a blue fit is bbp(588) (Q&A/Blue fits entry 7).
+   - **Take bbp(700) from the chains.** (The `fit_results` values were
+     bbp(588) when this was written; corrected since, Q&A/Blue fits
+     entry 8.)
    - **Quality:** how many blue fits failed, how many have β within
      0.05 of 0 or of 2 (the standard fits: 20 % below 0.1), how many
      have B_nw at a prior bound, and the distribution of χ² per band
@@ -1433,6 +1439,95 @@ it, since they use the chains. I recommend the fix before any wider use of
 - `papers/bbp/Analysis/py/blue_verify.py` (new): the checks above.
 - `papers/bbp/prompts/bbp_fits_600nm.md`
 
+#### 8. The table, the quality of the blue fits, and the rule for the test (prompt 6) (2026-12-26)
+
+Run on `profx`. Model: Opus 5.6. You answered B14 (yes, correct the values), so
+I did that first. No comparison with Argo was made: Argo bbp(700) was used only
+to count the oligotrophic subset.
+
+**B14: bbp700 and anw700 are now at 700 nm**
+
+- **In PAB:** `extract_quantities` evaluates the model at 700 nm when no fitted
+  band lies within 5 nm of it. The standard window ends at 699 nm and keeps its
+  values, so nothing in v2.1 changes. The tests pass: 608 and 1 skipped, 2 new.
+- **In the blue database:** `blue_fix700.py` recomputed all quantities from the
+  chains. The others repeat to 6 × 10⁻⁷. Only `bbp700` and `anw700` were
+  replaced, 5,460 values. All older rows still equal `v2/pab.db`.
+- **The new sha256 of `pab.db`** is
+  `fc192278977d9e4f9dd77cadd3f783f49dd5fef5145aa77c84079cb9f6a7480f`, also in
+  `SHA256SUMS`. If you have copied the folder to the laptop, run the `rsync` of
+  entry 7 again.
+- **Not corrected:** the databases on the PVC and in `slice/`. The image
+  `pab:2.1.0-blue3` has the old code, so build a new one before any other fit
+  with a cut window.
+
+**The table**
+
+- `blue_table.csv`: 2,730 rows, the columns of prompt 2 joined to
+  `load_table()`, plus convergence and pile-up at the priors.
+- `blue_table_spectra.npz`: the observed Rrs, both fits, and the red prediction
+  with its interval.
+- `python blue_table.py full` builds both in 1.5 minutes. χ² computed here
+  agrees with the database to 2 × 10⁻⁵.
+
+**The quality,** standard → blue fits of the same matchups. The full table is in
+`blue_quality_report.txt`, in the store.
+
+| | all | low edge | mid-swath | high edge | near | far (> 50°) |
+|---|---|---|---|---|---|---|
+| matchups | 2,730 | 699 | 1,061 | 511 | 590 | 605 |
+| blue fits that failed | 0 | 0 | 0 | 0 | 0 | 0 |
+| median β < 0.05 | 218 → 0 | 17 → 0 | 162 → 0 | 14 → 0 | 114 → 0 | 11 → 0 |
+| median β < 0.1 | 546 → 1 | 50 → 0 | 350 → 1 | 65 → 0 | 219 → 0 | 43 → 0 |
+| median β > 1.95 | 12 → 4 | 4 → 1 | 5 → 1 | 1 → 1 | 5 → 2 | 4 → 1 |
+| β, median | 0.44 → 1.51 | 0.92 → 1.61 | 0.20 → 1.49 | 0.52 → 1.45 | 0.19 → 1.56 | 0.86 → 1.55 |
+| β, median width | 0.56 → 0.92 | 0.68 → 0.81 | 0.39 → 0.94 | 0.71 → 1.03 | 0.36 → 0.83 | 0.70 → 0.91 |
+| median B_nw at a bound | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
+| bbp(700), median width (dex) | 0.067 → 0.096 | 0.081 → 0.093 | 0.052 → 0.093 | 0.080 → 0.106 | 0.047 → 0.086 | 0.084 → 0.099 |
+| walkers differ by > 2× | 23 → 30 | 14 → 18 | 5 → 5 | 2 → 2 | 1 → 0 | 12 → 19 |
+| χ² per band, median | 0.31 → 0.22 | 0.31 → 0.24 | 0.33 → 0.23 | 0.26 → 0.19 | 0.37 → 0.25 | 0.29 → 0.22 |
+| χ² per band > 2 | 17 → 12 | 3 → 3 | 6 → 3 | 6 → 4 | 6 → 3 | 1 → 1 |
+
+χ² per band is over the same 76 bands for both fits. Matchups at `iy` 300–500
+are in "all" only.
+
+- **β no longer sits at 0.** In the standard fits 20 % lie below 0.1, and 37 %
+  of the near ones. In the blue fits it is one fit.
+- **β is only weakly constrained in the blue fits.** Its median width is 0.92.
+  A flat prior alone would give 1.36.
+- **The blue bands are fitted better,** as expected with 60 bands fewer to
+  match. The median χ² per band falls by 0.12 near and by 0.07 far.
+- **R-hat is above 1.1 in about half of the fits,** both kinds alike (47 % and
+  54 %). The chains are short for a strict convergence test. The medians still
+  repeat, to 0.14 half-widths in the 16 pilot cycles.
+
+**The rule for the test, fixed now**
+
+- **Left out of both fits:** a matchup whose blue fit has χ² per band above 2.
+  There the model does not describe the spectrum. It is 12 matchups of 2,730.
+  In the oligotrophic subset it is 1 of 344 near and 0 of 330 far.
+- **Only the blue fit's χ² counts.** In 4 of the 5 matchups where only the
+  standard fit is poor, the blue fit is good (0.3). Such cases are part of what
+  the test measures.
+- **Unconverged chains stay in.** 28 of the 30 are among the lowest 2 % in
+  bbp(700), and most are far or at the low edge. The spectrum
+  hardly constrains so small a bbp. Leaving them out would raise the far median
+  and so lower the near-to-far ratio. A median needs only to know that they are
+  low.
+- **No zone or group is left out.**
+- The threshold of 2 is my choice, made without looking at R. 99 % of the blue
+  fits are below 1.23. Prompt 7 should also give both numbers without the rule.
+
+**Files for you to commit**
+
+- `pab/fit/run.py`, `pab/tests/test_ref_wave_quantities.py` (new),
+  `docs/fitting.rst`
+- `papers/bbp/Analysis/py/blue_table.py`, `blue_verify.py`, `blue_fix700.py`
+  (new)
+- `papers/bbp/prompts/bbp_fits_600nm.md`
+
+**No question is open.** Next is prompt 7, the test.
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -1674,3 +1769,20 @@ Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 7.
 - **Learned:** large copies with `kubectl exec` can drop files or cut them
   short. Only a sha256 per file shows it.
 - **Next:** prompt 6, on either machine.
+
+### 2026-12-26 (Table and quality of the blue fits, Blue fits prompt 6)
+
+Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 8.
+
+- **Done (B14):** `bbp700` and `anw700` are at 700 nm for any fit window, in
+  PAB and in the blue database. v2.1 values do not change.
+- **Done:** `blue_table.py full`, the table and spectra of the 2,730 matchups,
+  and the quality report by zone, near and far.
+- **Found:** no blue fit failed, none has β below 0.05 (218 standard fits do),
+  none has B_nw at a bound.
+- **Rule for the test:** leave out a matchup if χ² per band of its blue fit is
+  above 2 (12 matchups). Unconverged chains stay in.
+- **Learned:** the unconverged fits are nearly all those with the lowest
+  bbp(700). Leaving them out would have biased the test.
+- **Next:** prompt 7. No R of the blue fits has been looked at beyond the 16
+  pilot cycles.
