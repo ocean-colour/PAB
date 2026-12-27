@@ -1905,6 +1905,296 @@ on the corrections and the flags.
 
 No new question.
 
+#### 8. The red, 667 and 678 nm: PACE's offset is not seen by MODIS in the pooled sample, at the limit of the noise (2026-12-26)
+
+There was no open question from entry 7.
+
+**In short:**
+
+- **PACE − MODIS rises toward PACE's backscatter in the red too:** ΔD is
+  4.0 at 667 nm and 3.1 at 678 nm. That is the size of PACE's own offset
+  (4.7 at both) and of the 4–6 of `additive_offset_report.md`.
+- **On the pooled sample both bands are case 1, PACE only.** It is a
+  detection of 2 to 2.5 σ, and the sample is only just large enough.
+- **PACE is not higher than MODIS at every geometry.** Far from
+  backscatter the two agree at 667 nm, and PACE is lower by 8 % at 678 nm.
+- **The red has the same unexplained dependence as the blue:** ΔD is gone
+  where MODIS `back` is above 40°.
+
+**Code and output:** `papers/bbp/Analysis/py/modis_red.py`; the tables in
+`red_report.txt` beside the cached table. Values are in 10⁻⁵ sr⁻¹ with
+bootstrap 16–84 % ranges.
+
+**The noise**
+
+| | 667 | 678 |
+|---|---|---|
+| 3 × 3 scatter of MODIS (median) | 2.3 | 2.2 |
+| 1σ of D, far matchups | **10.3** | **8.5** |
+| error PACE gives for its own Rrs (median) | 10.1 | 9.8 |
+| matchups needed per group, offset of 4 | 189 | 127 |
+| matchups needed per group, offset of 6 | 84 | 57 |
+
+- **The 1σ of one MODIS Rrs lies between the first two rows.** The 3 × 3
+  scatter misses errors shared by neighbouring pixels. The scatter of D
+  also holds PACE's noise and the change between the two looks.
+- One matchup is therefore about twice as noisy as the offset is large.
+- "Needed" means 3σ on the difference of two medians, with that many
+  matchups both near and far. We have 177 and 187.
+
+**The three numbers and the cases**
+
+| | 667 | 678 |
+|---|---|---|
+| D near | 5.1 (2.8, 6.5) | 1.3 (0.4, 2.0) |
+| D far | 1.1 (0.3, 2.0) | −1.8 (−2.6, −1.2) |
+| **ΔD** | **4.0 (1.5, 5.5)** | **3.1 (2.1, 4.4)** |
+| PACE's offset | 4.7 (3.1, 5.8) | 4.7 (3.0, 5.7) |
+| MODIS's offset | 1.4 (−0.6, 1.8) | 0.2 (−0.8, 1.8) |
+| share seen by MODIS | 0.14 (−0.30, 0.64) | 0.35 (−0.12, 0.54) |
+| case | 1, PACE only | 1, PACE only |
+
+Other ways to the same numbers:
+
+| | ΔD 667 | ΔD 678 |
+|---|---|---|
+| per float, ≥ 3 near and far (8 floats) | 10.4 (4.9, 16.5) | 8.6 (4.8, 13.6) |
+| per float, ≥ 1 near and far (37 floats) | 1.8 (0.0, 5.7) | 1.5 (−1.1, 3.0) |
+| within floats, equal chl and bbp (135 floats) | 7 (5, 9) | 5 (3, 7) |
+| corrected for the MODIS scan | 3.1 (1.7, 5.3) | 2.9 (2.1, 4.4) |
+| scan and quarter together | 4.0 (2.2, 5.4) | 3.4 (1.9, 4.5) |
+| no MODGLINT, PRODWARN, HIPOL (130 / 103) | 6.0 (4.7, 7.5) | 4.3 (3.2, 5.9) |
+| 2024 | 0.7 (−1.1, 5.0) | 2.6 (0.9, 5.0) |
+| 2025 | 5.4 (3.5, 7.8) | 4.6 (2.6, 6.0) |
+| MODIS `back` ≤ 40° (119 / 73) | 7.3 (5.6, 9.3) | 5.3 (3.2, 6.3) |
+| MODIS `back` > 40° (58 / 114) | **−1.4 (−3.8, −0.2)** | **−2.4 (−4.7, −0.2)** |
+
+- **"PACE only" is what the test allows, not a proof.** Within floats
+  MODIS shares 26 % (−16, 62 at 95 %) at 667 nm and 38 % (−8, 78) at
+  678 nm. As in the blue, a part seen by MODIS is not excluded.
+- With 37 floats the test cannot decide, and 2024 alone does not show
+  ΔD at 667 nm.
+- **Shuffling the near and far labels** gives a ΔD this large in 0.6 % of
+  trials at 667 nm and 2 % at 678 nm.
+- **With MODIS `back` > 40° ΔD is not seen.** At 95 % it is consistent
+  with zero, and so is PACE's own offset in this subset (0.5 and −0.8).
+  The latter is not clean: its far group has three times the chlorophyll
+  of its near group (0.21 against 0.07) and more bbp, which raises the
+  far Rrs. ΔD does not suffer from that, so the lack of it is the
+  dependence on the MODIS geometry of entry 7.
+
+**The level** (`figs/fig_modis_red.png`)
+
+![PACE and MODIS in the red](../figs/fig_modis_red.png)
+
+| PACE `back` | n | D 667 | ratio 667 | D 678 | ratio 678 |
+|---|---|---|---|---|---|
+| 0–10° | 44 | 7.2 (3.0, 10.1) | 1.25 | 0.8 (−0.4, 2.7) | 1.04 |
+| 10–20° | 133 | 4.1 (2.4, 6.3) | 1.13 | 1.5 (0.5, 2.8) | 1.05 |
+| 20–30° | 178 | 2.9 (2.5, 4.6) | 1.11 | 0.2 (−0.6, 1.4) | 1.00 |
+| 30–40° | 185 | 2.2 (1.4, 2.9) | 1.09 | −0.9 (−1.7, −0.2) | 0.96 |
+| 40–50° | 107 | 1.7 (0.7, 3.3) | 1.04 | −0.9 (−2.1, −0.1) | 0.95 |
+| 50–60° | 111 | 1.0 (−0.1, 1.6) | 1.02 | −2.1 (−2.6, −1.2) | 0.92 |
+| > 60° | 76 | 1.8 (0.4, 3.4) | 1.03 | −1.7 (−2.9, −0.9) | 0.92 |
+| all | 834 | 2.6 (2.2, 2.9) | 1.09 | −0.6 (−0.9, −0.3) | 0.97 |
+
+- **667 nm:** the median of PACE is above MODIS in every bin, but in the
+  far group only by 1.1 (ratio 1.03), which is not certain at 95 %. PACE
+  is higher in 62 % of the single matchups.
+- **678 nm:** PACE is lower beyond 30°, and the far value, −1.8 (ratio
+  0.92), is certain at 95 %.
+- **So a red excess of PACE at every geometry is not supported by MODIS.**
+  This is relative to MODIS, which has its own calibration error in the
+  red.
+
+**678 nm and the fluorescence**
+
+| | near | far |
+|---|---|---|
+| `nflh` of MODIS (W m⁻² µm⁻¹ sr⁻¹) | 0.070 (0.062, 0.075) | 0.066 (0.060, 0.078) |
+| chlorophyll of MODIS (mg m⁻³) | 0.145 (0.136, 0.149) | 0.170 (0.154, 0.194) |
+| chlorophyll of Argo (mg m⁻³) | 0.059 (0.053, 0.074) | 0.099 (0.075, 0.113) |
+| bbp(700) of Argo (10⁻⁴ m⁻¹) | 7.4 (7.2, 7.7) | 7.6 (7.4, 7.9) |
+
+- **The fluorescence is the same in the two groups, and so is bbp.** It
+  cannot make ΔD at 678 nm.
+- **The water is not the same in all:** the far group has more
+  chlorophyll. That matters for PACE's offset and not for ΔD.
+- D at 678 nm is lower than at 667 nm by 3.3, and more so where `nflh` is
+  high (Spearman −0.60). Part of that is built in, since `nflh` is made
+  from the same MODIS radiances. I did not follow it further.
+
+**645 nm:** it is there for all 834 matchups, with a 3 × 3 scatter of
+4.0, nearly twice that of 667 and 678 nm. It is negative in 124 of them.
+Not used.
+
+No new question.
+
+#### 9. The aerosol products: ΔD is not accounted for by the retrieved aerosol, but both aerosol retrievals depend on the viewing angle (2026-12-26)
+
+There was no open question from entry 8. One new question, E6, is at the
+end.
+
+**In short:**
+
+- **Matchup by matchup, a difference in Rrs does go with a difference in
+  the aerosol,** weakly: the partial ρ of D(443) is −0.22 with the
+  exponent and +0.02 with τ(865).
+- **ΔD does not.** With the aerosol differences in the fit, ΔD(443) is 51
+  against 55. Where the two sensors agree on the aerosol it is 69.
+- **MODIS does not clearly show PACE's rise of the exponent** at the same
+  matchups: within floats it is 0.10 (−0.15, 0.16) against PACE's 0.34.
+- **MODIS has a rise of its own, toward its own backscatter,** of 0.90,
+  while PACE's exponent at the same matchups does not change.
+- **The two sensors do not choose the aerosol model in the same way.**
+  That weakens the argument of M14 as we wrote it.
+
+**Code and output:** `papers/bbp/Analysis/py/modis_aerosol.py`; the
+tables in `aerosol_report.txt` beside the cached table. α is the Ångström
+exponent. Ranges are bootstrap 16–84 %; a star marks a 95 % range that
+leaves out zero.
+
+**Are the products the same thing?** From one file of each sensor and
+the `l2gen` tables on `profx`:
+
+| | PACE V3.2 | MODIS R2022 |
+|---|---|---|
+| exponent, label in the file | 443 to 865 nm | 443 to 865 nm |
+| thickness | 865 nm | 869 nm |
+| NIR bands (`aer_wave_short`, `_long`) | 751, 870 | 748, 869 |
+| models | 80, by name | the same 80 names |
+| **choice of the model** (`aer_opt`) | **−18, spectral matching** | **−17, multi-scattering epsilon** |
+| `absaer_opt` | 2 | 0 |
+| `glint_opt` | 3 | 1 |
+
+- **The exponents have the same definition.** The bands used are each
+  sensor's nearest to those wavelengths.
+- I moved MODIS's thickness to 865 nm with its own exponent, a change
+  below 1 %.
+- **M37 says that the two share the aerosol scheme. That is true of the
+  models and not of how one is chosen.**
+
+**All 834 matchups:**
+
+| | PACE | MODIS | PACE − MODIS | 16–84 % of the difference | ρ |
+|---|---|---|---|---|---|
+| τ(865) | 0.058 | 0.067 | −0.005 (−0.006, −0.004)* | −0.058 to 0.027 | 0.53 |
+| α | 1.02 | 1.01 | −0.07 (−0.10, −0.04)* | −0.58 to 0.54 | 0.47 |
+| τ(443), from the two | 0.113 | 0.133 | −0.017 (−0.019, −0.015)* | −0.078 to 0.029 | 0.67 |
+
+The medians are close, but single matchups differ by as much as the
+values themselves.
+
+**Against PACE `back`** (`figs/fig_modis_aerosol.png`)
+
+![Aerosol products of the two sensors](../figs/fig_modis_aerosol.png)
+
+*Left: the two sensors. Middle: PACE − MODIS. Right: D(443) against the
+difference in the aerosol, in five equal groups.*
+
+Near minus far:
+
+| | sample | PACE | MODIS | PACE − MODIS |
+|---|---|---|---|---|
+| α | pooled (177 / 187) | 0.30 (0.23, 0.38)* | 0.29 (0.12, 0.36) | 0.01 (−0.04, 0.11) |
+| α | floats, ≥ 1 near and far (37) | **0.34 (0.26, 0.37)*** | **0.10 (−0.15, 0.16)** | 0.35 (0.12, 0.42)* |
+| α | floats, ≥ 3 near and far (8) | 0.21 (0.10, 0.31)* | −0.03 (−0.22, 0.16) | 0.05 (−0.09, 0.21) |
+| α | within floats, least squares (135) | 0.18 (0.12, 0.24) | 0.06 (0.00, 0.12) | 0.12 (0.03, 0.20) |
+| τ(865) | pooled | −0.010 (−0.015, −0.003) | 0.011 (0.007, 0.018)* | −0.014 (−0.019, −0.011)* |
+| τ(865) | floats, ≥ 1 (37) | −0.018 (−0.025, −0.015)* | 0.014 (0.011, 0.023) | −0.035 (−0.045, −0.025)* |
+
+- **PACE's rise of 0.34 within floats is found again** in this smaller
+  sample (`atmospheric_corrections_report.md` §3 gave +0.34 from 26
+  floats).
+- **MODIS rises pooled and not within floats.** The pooled rise is then
+  at least partly the place and season of the two groups, or MODIS's own
+  geometry (below).
+- **PACE finds less aerosol than MODIS near its backscatter** and as much
+  far from it. This holds in every test.
+- The ranges of the PACE − MODIS exponent do not agree between the tests,
+  from 0.01 to 0.35. I would not quote one value.
+
+**Against MODIS's own `back`** (not asked for):
+
+| near minus far of MODIS `back` | PACE | MODIS |
+|---|---|---|
+| α, pooled | −0.01 (−0.08, 0.05) | **0.90 (0.85, 0.94)*** |
+| α, within floats (40) | 0.03 | **0.66** (positive in 36) |
+| τ(865), pooled | 0.023 (0.017, 0.029)* | −0.023 (−0.028, −0.020)* |
+
+- **This is the same sky seen about two hours apart,** so the rise is in
+  the retrieval of MODIS and not in the aerosol.
+- **Glint adds to it but does not make it.** Without MODGLINT the median
+  α of MODIS is 1.63 at `back` 10–20° and 0.92 beyond 60°, against 1.60
+  and 0.62 with it.
+- **So each sensor's exponent rises toward its own backscatter.** The
+  aerosol step depends on the geometry in both.
+
+**D(Rrs) against the aerosol differences:** the partial Spearman ρ at
+fixed PACE `back`.
+
+| sample | with the difference of | D(412) | D(443) | D(547) | D(667) |
+|---|---|---|---|---|---|
+| all (834) | τ(865) | −0.03 | **+0.02** | +0.10 | +0.13 |
+| | α | −0.17 | **−0.22** | −0.30 | −0.34 |
+| near (177) | τ(865) | −0.20 | −0.13 | +0.06 | +0.05 |
+| | α | −0.32 | **−0.37** | −0.49 | −0.46 |
+| far (187) | τ(865) | −0.12 | −0.05 | +0.06 | +0.24 |
+| | α | −0.08 | −0.15 | −0.23 | −0.32 |
+
+- D(443) with α has p = 3 × 10⁻¹⁰ over all matchups. With τ(865) there
+  is nothing (p = 0.5).
+- **The sign is the expected one:** where PACE takes a steeper aerosol
+  than MODIS, it removes more blue light and its Rrs is lower. It is also
+  the sign of §5 of that report for the red.
+- The link is strongest near backscatter, and the same without the
+  matchups with MODGLINT, PRODWARN or HIPOL (−0.23).
+
+**Does this make ΔD?**
+
+| ΔD (10⁻⁵ sr⁻¹) | 412 | 443 | 547 | 667 |
+|---|---|---|---|---|
+| no aerosol term | 81 (65, 93) | 55 (47, 62) | 18 (15, 23) | 4.0 (1.7, 5.6) |
+| with τ(865) and α in the fit | **72 (60, 91)** | **51 (37, 59)** | **22 (17, 23)** | **4.1 (3.4, 5.7)** |
+| equal aerosol (44 / 47) | 91 (73, 111) | 69 (47, 74) | 20 (14, 26) | 2.7 (0.0, 5.3) |
+
+- **No.** The aerosol terms change ΔD by about 10 % in the blue. That is
+  inside the ranges.
+- "Equal aerosol" means that both |Δτ(865)| < 0.022 and |Δα| < 0.39, the
+  medians over all matchups.
+- The sign is also against it. Within floats PACE's exponent is higher
+  than MODIS's near backscatter, which would lower D there.
+- **It does not explain the dependence on the MODIS geometry** (entry 7)
+  either. The near minus far of the aerosol differences is nearly the
+  same at MODIS `back` below and above 38° (α: 0.29 and 0.37), while
+  ΔD(443) is 71 and 36.
+
+**What this means for M14:**
+
+1. **A difference in Rrs goes with a difference in the retrieved
+   exponent from matchup to matchup, but the offset does not come from
+   it.** ΔD is there at equal aerosol.
+2. **That does not clear the aerosol step.** τ(865) and α are by-products
+   of the model choice. What is removed in the blue is set by the models
+   at angles near 180°, which α does not describe (§6 of that report).
+3. **"PACE only" does not mean "not the aerosol scheme".** The two
+   choose the model differently, so an offset seen by PACE alone could
+   still come from its spectral matching. Our `l2gen` runs point to the
+   Rayleigh step, but none of them changed `aer_opt`.
+4. Both exponents depend on the viewing angle, so an aerosol error that
+   follows the geometry is likely in both sensors.
+
+**Question for JXP:**
+
+- E6. **Run PACE with MODIS's way of choosing the aerosol?** `l2gen` can
+  run OCI with `aer_opt = −17`, and this was not among the switches of
+  `atmospheric_corrections_report.md` §11. On the six pairs of that
+  section it would tell directly whether the offset comes from the
+  spectral matching. The set-up exists (`l2gen_switches.py`). I propose
+  to add it to prompt 12, or as its own prompt before the report of
+  prompt 10. Yes, and which?
+>A.
+
 ## Logs
 
 ### 2026-12-26 (Context read, questions M1–M15 asked, Prep prompt 1)
@@ -2139,3 +2429,49 @@ Model: Opus 5.6. Run on `profx`. Details are in Q&A/Execution entry 7.
   - Neither a flat nor a proportional model in bbp is excluded.
 - **Open:** the dependence of ΔD on the MODIS geometry; see the aerosol
   products in prompt 9.
+
+### 2026-12-26 (The red, 667 and 678 nm, Execution prompt 8)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Execution entry 8.
+
+- **Changed:** new `papers/bbp/Analysis/py/modis_red.py`. The helpers of
+  `modis_depend.py` now take the bands as an argument; its report comes
+  out identical. Written: `figs/fig_modis_red.png`, and `red_report.txt`
+  beside the cached table. No write to `pab.db`.
+- **Checks:** ΔD recomputed from the table without the modules, the same;
+  a label shuffle gives p = 0.006 (667 nm) and 0.02 (678 nm).
+- **Learned:**
+  - One matchup has a 1σ of 10.3 and 8.5 × 10⁻⁵ sr⁻¹, about twice the
+    offset. A 3σ detection of an offset of 4 needs 189 and 127 matchups
+    per group; we have 177 and 187.
+  - ΔD is 4.0 and 3.1, against PACE's offset of 4.7 at both: case 1 on
+    the pooled sample. A part seen by MODIS is not excluded.
+  - PACE is not higher than MODIS at every geometry: far from
+    backscatter the ratio is 1.03 at 667 nm and 0.92 at 678 nm.
+  - `nflh` is the same near and far.
+- **Open:** ΔD is not seen where MODIS `back` is above 40°, as in the
+  blue.
+
+### 2026-12-26 (The aerosol products, Execution prompt 9)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Execution entry 9.
+
+- **Changed:** new `papers/bbp/Analysis/py/modis_aerosol.py`. Written:
+  `figs/fig_modis_aerosol.png`, and `aerosol_report.txt` beside the
+  cached table. No write to `pab.db`. Two granules were opened remotely
+  for their metadata.
+- **Checks:** the four products in the table equal the two source caches;
+  the pooled near minus far and ρ recomputed outside the module agree.
+- **Learned:**
+  - Both exponents are defined over 443 to 865 nm. The sensors use the
+    same 80 model names but choose among them differently (`aer_opt` −18
+    for PACE, −17 for MODIS).
+  - Within floats PACE's exponent rises by 0.34 toward its backscatter;
+    MODIS's at the same matchups by 0.10 (−0.15, 0.16).
+  - MODIS's exponent rises by 0.90 toward its own backscatter, where
+    PACE's does not change.
+  - D(443) goes with the difference of the exponents (partial ρ −0.22)
+    and not with that of τ(865) (+0.02).
+  - ΔD stays at equal aerosol, and with the aerosol in the fit. The
+    aerosol does not explain the dependence on the MODIS geometry.
+- **Open:** E6, a run of PACE with `aer_opt = −17`.

@@ -69,9 +69,9 @@ def boot_med(v: np.ndarray, rng, n: int = N_BOOT) -> np.ndarray:
     return np.stack([np.median(v[rng.integers(0, len(v), len(v))], 0) for _ in range(n)])
 
 
-def dvals(t: pd.DataFrame) -> np.ndarray:
+def dvals(t: pd.DataFrame, bands=BANDS) -> np.ndarray:
     """D of the bands, (matchups, bands), in 10⁻⁵ sr⁻¹."""
-    return t[[f"D_{b}" for b in BANDS]].to_numpy() * 1e5
+    return t[[f"D_{b}" for b in bands]].to_numpy() * 1e5
 
 
 def text(v, b, dec: int = 0) -> str:
@@ -81,18 +81,18 @@ def text(v, b, dec: int = 0) -> str:
     return f"{v:.{dec}f} ({q['lo']:.{dec}f}, {q['hi']:.{dec}f}){star}"
 
 
-def ddd(t: pd.DataFrame, rng) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+def ddd(t: pd.DataFrame, rng, bands=BANDS) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """ΔD and the far D of a sample: ``(ΔD, its bootstrap, far D, its bootstrap)``."""
-    a, b = dvals(t[t["near"]]), dvals(t[t["far"]])
+    a, b = dvals(t[t["near"]], bands), dvals(t[t["far"]], bands)
     ba, bb = boot_med(a, rng), boot_med(b, rng)
     return np.median(a, 0) - np.median(b, 0), ba - bb, np.median(b, 0), bb
 
 
-def rows_of(name: str, t: pd.DataFrame, rng) -> list[dict]:
+def rows_of(name: str, t: pd.DataFrame, rng, bands=BANDS, dec: int = 0) -> list[dict]:
     """Two report rows (ΔD and far D) of a sample."""
-    v, bv, f, bf = ddd(t, rng)
+    v, bv, f, bf = ddd(t, rng, bands)
     head = {"sample": name, "near": int(t["near"].sum()), "far": int(t["far"].sum())}
-    return [{**head, "what": w, **{str(b): text(x[k], y[:, k]) for k, b in enumerate(BANDS)}}
+    return [{**head, "what": w, **{str(b): text(x[k], y[:, k], dec) for k, b in enumerate(bands)}}
             for w, x, y in (("dD", v, bv), ("D far", f, bf))]
 
 
@@ -126,13 +126,13 @@ def cubic(pixel) -> np.ndarray:
     return np.stack([np.ones_like(x), x, x ** 2, x ** 3], -1)
 
 
-def scan_fit(m: pd.DataFrame) -> np.ndarray:
+def scan_fit(m: pd.DataFrame, bands=BANDS) -> np.ndarray:
     """Cubic coefficients of D against the pixel, (4, bands), by median regression."""
-    v = dvals(m)
+    v = dvals(m, bands)
     return np.stack([mc.median_fit(cubic(m["pixel"]), v[:, k]) for k in range(v.shape[1])], 1)
 
 
-def corrected(t: pd.DataFrame, rng) -> tuple[pd.DataFrame, np.ndarray]:
+def corrected(t: pd.DataFrame, rng, bands=BANDS, dec: int = 0) -> tuple[pd.DataFrame, np.ndarray]:
     """ΔD and far D after the correction for the MODIS scan.
 
     The correction is zero on average over the matchups it is fitted to, so
@@ -145,21 +145,21 @@ def corrected(t: pd.DataFrame, rng) -> tuple[pd.DataFrame, np.ndarray]:
     near, far = t[t["near"]], t[t["far"]]
 
     def one(m, a, b):
-        c = scan_fit(m)
+        c = scan_fit(m, bands)
         base = (cubic(m["pixel"]) @ c).mean(0)
-        f = lambda x: np.median(dvals(x) - (cubic(x["pixel"]) @ c - base), 0)
+        f = lambda x: np.median(dvals(x, bands) - (cubic(x["pixel"]) @ c - base), 0)
         return f(a), f(b), c
 
     a, b, c = one(mid, near, far)
     take = lambda x: x.iloc[rng.integers(0, len(x), len(x))]
     boot = [one(take(mid), take(near), take(far))[:2] for _ in range(N_BOOT_FIT)]
     ba, bb = (np.stack([x[i] for x in boot]) for i in (0, 1))
-    rows = [{"what": w, **{str(x): text(v[k], bv[:, k]) for k, x in enumerate(BANDS)}}
+    rows = [{"what": w, **{str(x): text(v[k], bv[:, k], dec) for k, x in enumerate(bands)}}
             for w, v, bv in (("dD", a - b, ba - bb), ("D near", a, ba), ("D far", b, bb))]
     return pd.DataFrame(rows), c
 
 
-def joint(t: pd.DataFrame, rng) -> pd.DataFrame:
+def joint(t: pd.DataFrame, rng, bands=BANDS, dec: int = 0) -> pd.DataFrame:
     """ΔD from one median fit of D over all matchups, with other terms beside it.
 
     The terms are near and between (against far), and in turn the cubic of the
@@ -168,15 +168,15 @@ def joint(t: pd.DataFrame, rng) -> pd.DataFrame:
     group = np.column_stack([t["near"], ~t["near"] & ~t["far"]]).astype(float)
     quarter = pd.get_dummies(t["quarter"].astype(str)).to_numpy(float)
     scan = cubic(t["pixel"])
-    v = dvals(t)
+    v = dvals(t, bands)
     rows = []
     for name, x in (("scan", [scan]), ("quarter", [quarter]), ("both", [quarter, scan[:, 1:]])):
         x = np.column_stack([group, *x])
         row = {"what": f"dD, fit with {name}"}
-        for k, b in enumerate(BANDS):
+        for k, b in enumerate(bands):
             i = rng.integers(0, len(t), (N_BOOT_JOINT, len(t)))
             row[str(b)] = text(mc.median_fit(x, v[:, k])[0],
-                               np.array([mc.median_fit(x[m], v[m, k])[0] for m in i]))
+                               np.array([mc.median_fit(x[m], v[m, k])[0] for m in i]), dec)
         rows.append(row)
     return pd.DataFrame(rows)
 
