@@ -1423,7 +1423,7 @@ pairs. So a stricter limit on the days would not reduce the noise.
   (b) no, go on to prompt 8 and list it there as an open point. I
   recommend (a), because it bears on whether to call the error "Rayleigh"
   at all.
->A.
+>A. Yes, let us do this.   Please add it, and I will then ask you to run it.
 
 ## Logs
 
