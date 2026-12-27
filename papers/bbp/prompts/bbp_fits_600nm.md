@@ -1529,6 +1529,100 @@ are in "all" only.
 
 **No question is open.** Next is prompt 7, the test.
 
+#### 9. The test: both terms are present (prompt 7) (2026-12-27)
+
+Run on `profx`. Model: Opus 5.6. I found no new answers from you, and no
+question was open. Code: `blue_test.py`.
+
+**Outcome: both terms are present.** Without the red bands the near excess
+shrinks, but a good half of it stays.
+
+The two numbers, in the oligotrophic subset. 343 near matchups (178 floats) and
+330 far ones (186 floats), the same for both fits, with the rule of prompt 6.
+Intervals are 95 % bootstrap ranges, resampling floats.
+
+| | standard | blue | change | "red bands drive it" |
+|---|---|---|---|---|
+| median R near | 2.03 (1.87, 2.15) | **1.44** (1.37, 1.52) | −0.59 (−0.67, −0.47) | below 1.3 |
+| median R far (> 50°) | 1.13 (1.05, 1.20) | 0.95 (0.89, 1.02) | −0.18 (−0.24, −0.12) | |
+| near / far | 1.79 (1.59, 2.03) | **1.51** (1.38, 1.67) | −0.28 (−0.41, −0.16) | below 1.2 |
+
+- **The first number** lies between 1.3 and 1.7: both terms.
+- **The second** stays well above 1.2: the red bands alone do not make the near
+  excess.
+- **It is not a close call.** All 10,000 resamples give the same outcome.
+- **The rule does not matter.** Without it the numbers are 1.44 and 1.51. With
+  the unconverged chains left out they are 1.44 and 1.47.
+
+**The table of the test, with the blue fits** (after the rule, so the counts are
+up to 3 lower than in Context)
+
+| subset | all: matchups | standard | blue | oligotrophic: matchups | standard | blue |
+|---|---|---|---|---|---|---|
+| near (`back` < 20°) | 587 | 1.67 | 1.23 | 343 | 2.03 | 1.44 |
+| far, `back` > 50° | 604 | 1.00 | 0.85 | 330 | 1.13 | 0.95 |
+| low edge | 696 | 1.01 | 0.88 | 408 | 1.14 | 0.97 |
+| mid-swath | 1,058 | 1.57 | 1.15 | 573 | 1.92 | 1.37 |
+| mid-swath and near | 562 | 1.69 | 1.25 | 326 | 2.08 | 1.46 |
+| mid-swath and not near | 496 | 1.43 | 1.07 | 247 | 1.79 | 1.27 |
+
+**How much of the excess goes**
+
+- **Near minus far** falls from 0.89 to 0.48, so 54 % of it stays.
+- **Every pattern survives, weaker** (`figs/fig_blue_R_trends.png`): R still
+  rises to mid-swath, still falls with `back`, and still falls with Argo
+  bbp(700).
+- **R falls everywhere, not only near.** The far group and the low edge end
+  slightly below 1. A blue R nearer to 1 is therefore not by itself a better
+  fit.
+- **The fall follows the size of R, not the geometry**
+  (`figs/fig_blue_R_vs_R.png`). At the same standard R, near and far fall by
+  nearly the same factor: 0.70 and 0.69 at R of 1.8–2.4, 0.75 and 0.74 at
+  1.4–1.8, 0.96 and 0.99 at 0.6–1.0. The near group falls more because its R is
+  higher.
+
+**Where the change comes from.** bbp(700) = B_nw (6/7)^β. In the near group
+bbp(700) falls by a factor 0.73 (median per matchup). B_nw gives 0.86 of it and
+the steeper β 0.84. In the far group it is 0.83, from 0.91 and 0.93.
+
+- So about half of the near change comes through β, which carries the blue fit
+  from 588 to 700 nm. The blue fits constrain β weakly (entry 8), so this half
+  depends on the power law and the prior more than on data.
+
+**Δbb near backscatter,** R = 1 + Δbb/bbp and its variants, as in
+`additive_offset_report.md` §2 (near group, 560 matchups, 4 or 3 degrees of
+freedom)
+
+| | standard | blue |
+|---|---|---|
+| additive: Δbb (10⁻⁴ m⁻¹), χ² | 5.0 ± 0.2, 20.5 | 1.8 ± 0.1, 115.5 |
+| median PACE − Argo (10⁻⁴ m⁻¹) | 5.2 (4.7, 5.4) | 1.7 (1.6, 1.8) |
+| additive with a scale g: Δbb (10⁻⁴ m⁻¹) | 7.3 ± 0.6 | 4.6 ± 0.3 |
+| its g, χ² | 0.81 ± 0.04, 2.8 | 0.75 ± 0.02, 6.0 |
+
+- **The purely additive model fails for the blue fits.** Their R falls below 1
+  at high bbp (0.93), which no positive Δbb can give. Its 1.8 × 10⁻⁴ is too low
+  to be read as the offset.
+- **With a scale it fits,** and Δbb falls from 7.3 to 4.6 × 10⁻⁴ m⁻¹: 63 %
+  stays. That agrees with the ratio of medians.
+
+**What this does and does not say**
+
+- The offset near backscatter also acts through the blue and green bands. That
+  fits the known near − far offset of Rrs(555).
+- It does not say that the red Rrs are wrong. The red bands could also raise
+  bbp because the model fails there. Prompt 8 looks at that.
+
+**Files for you to commit**
+
+- `papers/bbp/Analysis/py/blue_test.py` (new)
+- `papers/bbp/figs/fig_blue_R_vs_R.png`, `papers/bbp/figs/fig_blue_R_trends.png`
+  (new)
+- `papers/bbp/prompts/bbp_fits_600nm.md`
+
+`blue_test_report.txt`, with all numbers, is in the store. **No question is
+open.** Next is prompt 8, the red difference.
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -1787,3 +1881,19 @@ Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 8.
   bbp(700). Leaving them out would have biased the test.
 - **Next:** prompt 7. No R of the blue fits has been looked at beyond the 16
   pilot cycles.
+
+### 2026-12-27 (The test of the blue fits, Blue fits prompt 7)
+
+Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 9.
+
+- **Outcome: both terms are present.** Oligotrophic subset, standard → blue:
+  median R near 2.03 → 1.44, near / far 1.79 → 1.51. The thresholds were 1.3
+  and 1.2. All bootstrap resamples agree.
+- **Done:** `blue_test.py`, the table with both fits, Δbb of both, and two
+  figures.
+- **Learned:** R falls everywhere, by a factor that depends on R and not on
+  the geometry. About half of the near change comes through β, which the blue
+  fits constrain weakly.
+- **Learned:** R = 1 + Δbb/bbp alone does not fit the blue fits. With a scale,
+  Δbb goes from 7.3 to 4.6 × 10⁻⁴ m⁻¹.
+- **Next:** prompt 8, the red difference.
