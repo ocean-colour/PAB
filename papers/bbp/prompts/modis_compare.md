@@ -1232,8 +1232,10 @@ reads nothing and leaves the file unchanged.
 
 - E1. **May I start the full run** (prompt 3): 1,954 matchups, about one
   hour, five processes in the background?
+>A. Yes, sgtart the full run
 - E2. **2903938 / 55:** leave it out of the sample, as it no longer meets
   dx < 3 km? I would. It changes nothing in the MODIS result.
+>A. Ok, leave it out
 
 ## Logs
 
