@@ -1237,6 +1237,119 @@ reads nothing and leaves the file unchanged.
   dx < 3 km? I would. It changes nothing in the MODIS result.
 >A. Ok, leave it out
 
+#### 3. Full extraction: 834 matchups with a MODIS pixel, 177 of them near (2026-12-26)
+
+Your answers are applied: the full run was started (E1), and 2903938 / 55
+is left out (E2), so the sample is 2,174 matchups.
+
+**177 near (PACE `back` < 20°) and 187 far (`back` > 50°) remain.** This
+is above the limit of 100 near, so the work can go on to prompt 4.
+
+**The run:** 1,953 matchups in 54 min with five processes, median 7.8 s
+each. No read failed. All files are R2022.0.3.
+
+**Files,** in `$PAB_DATA_DIR/scrutinize/modis_compare/`:
+
+- `modis_pixels_v2.1.csv`: one row per matchup read, keyed by
+  `matchup_id`. The column `stage` is `ok` where there is a pixel, and
+  otherwise the step that removed the matchup.
+- `modis_pixels_v2.1.status` (one line per matchup), `pixels.log`, and
+  `pixels_report.txt` (the full tables).
+- Code: `modis_match.py pixels` (a re-run skips what is done) and
+  `pixels-report`.
+
+**Matchups left after each step:**
+
+| year | sample | a granule found | scan line within 4 h | unflagged pixel within 3 km of the float | and within 3 km of PACE's pixel | kept |
+|---|---|---|---|---|---|---|
+| 2024 | 790 | 717 | 708 | 362 | 354 | 45 % |
+| 2025 | 1,201 | 1,074 | 1,044 | 442 | 433 | 36 % |
+| 2026 Jan–Feb | 183 | 162 | 148 | 47 | 47 | 26 % |
+| all | 2,174 | 1,953 | 1,900 | 851 | 834 | 38 % |
+
+| PACE `back` | sample | a granule found | scan line within 4 h | unflagged pixel within 3 km of the float | and within 3 km of PACE's pixel | kept |
+|---|---|---|---|---|---|---|
+| < 20° | 472 | 418 | 407 | 179 | 177 | 38 % |
+| 20–50° | 1,205 | 1,095 | 1,063 | 482 | 470 | 39 % |
+| > 50° | 497 | 440 | 430 | 190 | 187 | 38 % |
+
+**Kept, by year and `back`:**
+
+| year | < 20° | 20–50° | > 50° | all |
+|---|---|---|---|---|
+| 2024 | 72 | 204 | 78 | 354 |
+| 2025 | 93 | 241 | 99 | 433 |
+| 2026 | 12 | 25 | 10 | 47 |
+
+- **The fraction kept is the same in the three `back` groups** (38, 39,
+  38 %), so the selection does not favour near or far.
+- **Early 2026 is very thin:** 12 near and 10 far. The split by year of
+  prompt 7 will say little for 2026.
+- **Per float is thin too:** 293 floats have a pixel, but only 8 have at
+  least 3 near and 3 far (11 with far at `back` > 40°). The per-float
+  numbers of prompt 6 will rest on these.
+- **Flags remove 1,045 matchups.** The pixel nearest to the float has
+  CLDICE in 77 % of them, HILT in 42 %, HIGLINT in 32 %, STRAYLIGHT in
+  20 %, HISATZEN in 18 % and HISOLZEN in 9 %. HIGLINT is more common
+  among the near matchups (45 %) than the far ones (22 %).
+
+**Flags on the pixels kept (%):**
+
+| PACE `back` | n | MODGLINT | PRODWARN | PRODFAIL | HIPOL |
+|---|---|---|---|---|---|
+| < 20° | 177 | 21 | 1.1 | 17 | 15 |
+| 20–50° | 470 | 23 | 3.2 | 25 | 29 |
+| > 50° | 187 | 25 | 3.2 | 29 | 31 |
+| all | 834 | 23 | 2.8 | 24 | 26 |
+
+- MODGLINT and PRODWARN together will cost prompt 7 about a quarter of
+  the sample.
+- **HIPOL (high polarization) is twice as common for the far matchups
+  as for the near ones.** It is not in the standard mask, and prompt 7
+  does not test it. I would add it to the test of the flags there.
+- In the pilot, PRODFAIL meant only a missing `pic`. No product we store
+  is missing in any of the 834.
+
+**The pixels kept** (median, with the 16–84 % range):
+
+| | median | 16–84 % |
+|---|---|---|
+| distance to the float (km) | 0.53 | 0.29–1.10 |
+| distance to PACE's pixel (km) | 0.93 | 0.43–1.77 |
+| Aqua − float (h) | 1.91 | 0.17–3.17 |
+| Aqua − PACE (h) | 1.61 | 0.87–2.31 |
+| unflagged pixels of the 3 × 3 | 9 | 6–9 |
+
+**Rrs of the 834 pixels:**
+
+| band (nm) | 412 | 443 | 488 | 531 | 547 | 667 | 678 | 645 (land) |
+|---|---|---|---|---|---|---|---|---|
+| median 3 × 3 scatter (10⁻⁵ sr⁻¹) | 17.0 | 12.5 | 8.8 | 6.5 | 5.9 | 2.3 | 2.2 | 4.0 |
+| negative values | 20 | 6 | 0 | 0 | 0 | 19 | 10 | 124 |
+
+- **37 matchups have a negative Rrs in at least one of the seven ocean
+  bands.** The 20 that are negative at 412 or 443 nm are chlorophyll-rich
+  water (median 5.4 mg m⁻³, against 0.16 for all). The difference
+  PACE − MODIS uses them as they are; for the ratio I would give medians
+  only, which such values hardly move.
+- 645 nm is negative in 15 % of the pixels, one more reason not to use
+  it.
+
+**Checks made:**
+
+- 1,953 rows, no duplicate, and exactly the matchups expected.
+- Every pixel kept meets the limits (largest: 2.98 km to the float,
+  2.99 km to PACE, 3.99 h), and none carries a flag of the standard mask.
+- The 40 pilot matchups were read again: outcome, line, pixel, flags and
+  all Rrs are identical.
+- MODIS Rrs(443) and PACE Rrs(442) rank the matchups alike (Spearman
+  0.95), so the pixels are matched to the right matchups.
+
+**Question**
+
+- E3. **HIPOL in prompt 7:** may I add it to the flags tested there,
+  beside MODGLINT and PRODWARN?
+
 ## Logs
 
 ### 2026-12-26 (Context read, questions M1–M15 asked, Prep prompt 1)
@@ -1365,3 +1478,22 @@ Model: Opus 5.6. Run on `profx`. Details are in Q&A/Execution entry 2.
   - Six matchups of floats 2903938 and 4903828 have a float position in
     `profiles` that differs from the one they were matched with.
 - **Open:** E1 (start the full run) and E2 (2903938 / 55).
+
+### 2026-12-26 (Full MODIS extraction, Execution prompt 3)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Execution entry 3.
+
+- **Read:** the answers to E1 (start) and E2 (leave out 2903938 / 55).
+- **Changed:** `modis_match.py` has `pixels` and `pixels-report`, and a
+  status file beside each cache. No write to `pab.db`.
+- **Run:** 1,953 matchups in 54 min, five processes, no failed read.
+  Written: `modis_pixels_v2.1.csv`.
+- **Learned:**
+  - 834 matchups have a MODIS pixel: 177 near, 470 between, 187 far.
+    The fraction kept (38 %) does not depend on PACE's `back`.
+  - By year: 354 in 2024, 433 in 2025, 47 in early 2026.
+  - Only 8 floats have at least 3 near and 3 far.
+  - MODGLINT is set on 23 % and PRODWARN on 3 % of the pixels kept.
+    HIPOL is on 31 % of the far and 15 % of the near.
+  - 37 matchups have a negative Rrs in at least one ocean band.
+- **Open:** E3 (HIPOL in prompt 7).

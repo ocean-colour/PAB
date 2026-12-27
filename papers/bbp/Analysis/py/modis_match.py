@@ -1,6 +1,6 @@
 """
 Aqua MODIS granules and pixels over the PACE–Argo matchups
-(``papers/bbp/prompts/modis_compare.md``, Execution prompts 1 and 2).
+(``papers/bbp/prompts/modis_compare.md``, Execution prompts 1 to 3).
 
 **Sample.** The table of :func:`fig_offset.load_table` (dt ≤ 3 h, dx < 3 km,
 no flagged pixels, float 5907147 left out), cut to PACE ``time_start``
@@ -37,6 +37,8 @@ only the 256-line chunks that hold them are fetched.
 
 Usage:
     python modis_match.py pilot [--workers N]  # read the 40 pilot matchups, report
+    python modis_match.py pixels [--workers N] # read every matchup (prompt 3; ~1 h)
+    python modis_match.py pixels-report        # the tables of prompt 3
     python modis_match.py search [--limit N]   # CMR searches, then the CSV
     python modis_match.py report               # the tables of prompt 1
 """
@@ -120,6 +122,14 @@ N_MOVED = 6
 #: The pilot of prompt 2: matchups drawn per year.
 PILOT_N = {2024: 14, 2025: 13, 2026: 13}
 PILOT_CSV = OUT_DIR / "modis_pixels_pilot.csv"
+#: The full extraction of prompt 3, keyed by ``matchup_id``. A status file with
+#: one line per matchup is kept beside each cache (``.status``).
+PIXELS_CSV = OUT_DIR / f"modis_pixels_v{fa.PAB_VERSION}.csv"
+#: Left out by JXP (Q&A/Execution E2): the float position was revised after the
+#: matchup was made, and is now 24 km from PACE's pixel.
+LEFT_OUT = ("2903938_55_PACE_OCI.20250504T202109.L2.OC_AOP.V3_2.nc",)
+#: Fewest near matchups to go on with (prompt 3, C4).
+N_NEAR_MIN = 100
 #: Parallel reading processes (h5py holds one lock per process, so threads do not help).
 N_WORKERS = 5
 
@@ -578,15 +588,24 @@ def extract(c: pd.DataFrame, cache, n_workers: int = N_WORKERS) -> pd.DataFrame:
     t0 = time.time()
     # Only this process writes. Spawn: forking an fsspec session deadlocks.
     with ProcessPoolExecutor(n_workers, mp_context=mp.get_context("spawn")) as ex, \
-            open(cache, "a", newline="", encoding="utf-8") as fh:
+            open(cache, "a", newline="", encoding="utf-8") as fh, \
+            open(cache.with_suffix(".status"), "a", encoding="utf-8") as st:
         w = csv.DictWriter(fh, fieldnames=PIXEL_COLS)
         jobs = [ex.submit(read_matchup, x) for x in todo]
         for k, job in enumerate(as_completed(jobs), 1):
-            row = job.result()
+            try:
+                row = job.result()
+            except BaseException:        # flag order, dead worker, or Ctrl-C: stop now
+                ex.shutdown(wait=False, cancel_futures=True)
+                raise
             w.writerow(row)
             fh.flush()
-            print(f"  {k}/{len(jobs)} {(time.time() - t0) / 60:.1f} min  {row['matchup_id']}  "
-                  f"{row.get('stage')}  {row['read_s']} s  {row['error']}", flush=True)
+            st.write(f"{pd.Timestamp.now():%Y-%m-%dT%H:%M:%S} {row['matchup_id']} "
+                     f"{row.get('stage', 'FAILED')} {row['read_s']} s {row['error']}\n")
+            st.flush()
+            if k % 25 == 0 or k == len(jobs) or row["error"]:
+                print(f"  {k}/{len(jobs)}  {(time.time() - t0) / 60:.1f} min  {row['error']}",
+                      flush=True)
     return pd.read_csv(cache)
 
 
@@ -640,6 +659,74 @@ def pilot_report(px: pd.DataFrame, c: pd.DataFrame) -> str:
     return "\n".join(L)
 
 
+def _funnel(d: pd.DataFrame, by: str) -> pd.DataFrame:
+    """Matchups left after each step, by one column of ``d``."""
+    parts = {str(k): g for k, g in d.groupby(by, sort=True)} | {"all": d}
+    rank = lambda g: g["stage"].map({v: i for i, v in enumerate(STAGES)})  # NaN where nothing was read
+    return pd.DataFrame([{by: k, "sample": len(g), "granule": int(g["has_granule"].sum()),
+                          "within 4 h": int((rank(g) >= STAGES.index("off_swath")).sum()),
+                          "pixel 3 km": int((rank(g) >= STAGES.index("flagged")).sum()),
+                          "unflagged": int((rank(g) >= STAGES.index("pace_dist")).sum()),
+                          "near PACE px": int((g["stage"] == "ok").sum()),
+                          "kept %": round(100 * (g["stage"] == "ok").mean(), 1)}
+                         for k, g in parts.items()])
+
+
+def _flag_table(d: pd.DataFrame, col: str, names) -> pd.DataFrame:
+    """Percent of the rows of ``d`` with each flag set in ``col``, by back group."""
+    parts = {k: g for k, g in d.groupby("bgroup")} | {"all": d}
+    return pd.DataFrame([{"back": k, "n": len(g), **{
+        n: round(100 * l2f.is_set(g[col].astype("int64"), n).mean(), 1) for n in names}}
+        for k, g in parts.items()])
+
+
+def pixels_report(df: pd.DataFrame) -> str:
+    """The tables of prompt 3, for the sample ``df`` (:func:`load_sample`)."""
+    px = pd.read_csv(PIXELS_CSV)
+    if px["matchup_id"].duplicated().any():
+        raise RuntimeError("a matchup is in the table twice")
+    df = df[~df["matchup_id"].isin(LEFT_OUT)]
+    c = pd.read_csv(GRANULES_CSV)
+    d = df[["matchup_id", "wmo", "cycle", "back", "bgroup", "year"]].merge(
+        px, on="matchup_id", how="left", validate="1:1")
+    d["has_granule"] = d["matchup_id"].isin(c["matchup_id"])
+    n_unread = int((d["has_granule"] & ~d["matchup_id"].isin(px["matchup_id"])).sum())
+    ok, fl = d[d["stage"] == "ok"], d[d["stage"] == "flagged"]
+    near, far = int((ok["back"] < 20).sum()), int((ok["back"] > 50).sum())
+    cols = list(RRS_VARS)
+    L = [f"left out: {len(LEFT_OUT)}; not read yet: {n_unread}; "
+         f"failed reads: {int(d['error'].notna().sum())}",
+         f"candidates tried: {d['n_tried'].value_counts().sort_index().to_dict()}; "
+         f"rank used: {ok['rank'].value_counts().sort_index().to_dict()}",
+         f"versions: {d['processing_version'].value_counts().to_dict()}",
+         "", "By year", _funnel(d, "year").to_string(index=False),
+         "", "By PACE back", _funnel(d, "bgroup").to_string(index=False),
+         "", "Kept, year x back", pd.crosstab(ok["year"], ok["bgroup"], margins=True).to_string(),
+         "", "Flags of the pixels kept (%)",
+         _flag_table(ok, "l2_flags", ("MODGLINT", "PRODWARN", "PRODFAIL", "HIPOL", "ABSAER",
+                                      "TURBIDW", "COASTZ", "CHLWARN", "ATMWARN")
+                     ).to_string(index=False),
+         "", "Matchups lost to flags: flags of the pixel nearest to the float (%)",
+         _flag_table(fl, "flags_nearest", ("CLDICE", "HILT", "HIGLINT", "STRAYLIGHT", "HISATZEN",
+                                           "HISOLZEN", "ATMFAIL", "LOWLW", "MAXAERITER",
+                                           "COCCOLITH", "LAND", "CHLFAIL")
+                     ).to_string(index=False),
+         "", "Distances (km), times (h) and good pixels of 3 x 3 of the pixels kept",
+         ok[["d_float_km", "d_pace_km", "dt_float_h", "dt_pace_h", "n_box"]]
+         .quantile([0, .16, .5, .84, 1]).round(2).to_string(),
+         "", "Rrs of the pixels kept: fill, negative, and median 3 x 3 scatter (1e-5 sr-1)",
+         pd.DataFrame({"fill": ok[cols].isna().sum(), "negative": (ok[cols] < 0).sum(),
+                       "scatter": [ok[f"{v}_std"].median() * 1e5 for v in cols]})
+         .round(1).to_string(),
+         "", f"fill in the other products: {ok[list(OTHER_VARS)].isna().sum().to_dict()}",
+         f"floats: {ok['wmo'].nunique()}; read time: median {px['read_s'].median():.1f} s, "
+         f"max {px['read_s'].max():.0f} s",
+         f"near (back < 20): {near}; far (back > 50): {far}"]
+    if near < N_NEAR_MIN:
+        L.append(f"STOP: fewer than {N_NEAR_MIN} near matchups")
+    return "\n".join(L)
+
+
 # ── main ──────────────────────────────────────────────────────────────────────
 
 def main():
@@ -651,8 +738,19 @@ def main():
     sub.add_parser("report", help="print the tables of prompt 1")
     p = sub.add_parser("pilot", help="read the 40 pilot matchups and report (prompt 2)")
     p.add_argument("--workers", type=int, default=N_WORKERS)
+    p = sub.add_parser("pixels", help="read every matchup with a granule (prompt 3)")
+    p.add_argument("--workers", type=int, default=N_WORKERS)
+    sub.add_parser("pixels-report", help="print the tables of prompt 3")
     args = ap.parse_args()
 
+    if args.step == "pixels":
+        c = load_candidates()
+        px = extract(c[~c["matchup_id"].isin(LEFT_OUT)], PIXELS_CSV, args.workers)
+        n_fail = int(px["error"].notna().sum())
+        print(f"done: {len(px)} rows, {n_fail} failed")
+        if n_fail:
+            raise SystemExit("run again to repeat the failed reads")
+        return
     if args.step == "pilot":
         c = draw_pilot(load_candidates())
         t0 = time.time()
@@ -669,6 +767,8 @@ def main():
             raise SystemExit(f"{n_fail} searches failed; run again to repeat them")
     elif args.step == "report":
         print(report(df))
+    elif args.step == "pixels-report":
+        print(pixels_report(df))
 
 
 if __name__ == "__main__":
