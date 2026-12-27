@@ -1610,7 +1610,7 @@ in the blue: −3.0 from 400 to 500 nm.
   (b) no, write the report now with this as its first open point. I
   recommend (a): it could turn a likeness of shapes into a mechanism, or
   rule it out.
->A.
+>A. Yes, (a)
 
 ## Logs
 
