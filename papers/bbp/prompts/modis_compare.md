@@ -1349,6 +1349,7 @@ each. No read failed. All files are R2022.0.3.
 
 - E3. **HIPOL in prompt 7:** may I add it to the flags tested there,
   beside MODGLINT and PRODWARN?
+>A. Yes, add HIPOL to the flags tested in prompt 7
 
 ## Logs
 
