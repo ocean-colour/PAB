@@ -1628,7 +1628,7 @@ lead. It is not corrected for the number of looks.
 - K27. **The region in prompt 7.** I would run each of its four tests on
   all pairs, as written, and next to it for the Mediterranean and for
   elsewhere. Agreed?
->A.
+>A. Yes, do that.
 
 ## Logs
 
