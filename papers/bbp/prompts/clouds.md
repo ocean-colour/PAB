@@ -1384,17 +1384,17 @@ sun side for 50 %.
 
 - K24. **P2 and the 99 matchups with no cloud in the box.** They have no
   distance. I would keep them and rank them all as the farthest. Agreed?
->A.
+>A.  Ok
 - K25. **Cut discs and changes of tilt.** I would run P1 and P2 on every
   matchup, as written, and repeat both without the 47 cut discs and the
   60 changes of tilt as a check. Or should those be left out from the
   start?
->A.
+>A. Do not leave them out
 - K26. **P2 and the pixel size.** The distance to cloud follows the pixel
   size within two of the three groups. I would run P2 as named, and give
   next to it the partial correlation with the pixel size held fixed,
   labelled exploratory. Agreed?
->A.
+>A. Yes, that's fine
 
 ## Logs
 
