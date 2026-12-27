@@ -989,6 +989,8 @@ thirteen prompts under Prompts/Execution. Nothing was run.
 - C6. **Each prompt writes an entry in a new Q&A/Execution section,**
   as the other prompt docs do.
 
+>A. I am fine with these 6 choices
+
 **One thing I could not check from the laptop:** whether OCSSW on
 `profx` has the Aqua MODIS tables. Prompt 5 needs only the response
 functions and names a second source. Prompt 12 needs the full MODIS
