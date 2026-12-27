@@ -1788,13 +1788,14 @@ Rrs(667) down, `aot` up, `angstrom` down).
 **Questions.**
 
 - K27 is still open (the split by region in prompt 7).
+>A. See above (answered)
 - K28. **Runs for the thin cloud?** Its column is extrapolated by a factor
   of about 4. A few `l2gen` runs with white light added at every band (Δρ
   = 0.0005, 0.001 and 0.002, the 16 cycles: 48 runs on `profx`) would
   replace the extrapolation and test the adjacency column too. K7 excluded
   `l2gen` runs from the first prompts, so I ask. If yes, they should come
   before prompt 7. Prompts 5 and 6 do not wait for them.
->A.
+>A. Yes, run them before prompt 7.
 
 ## Logs
 
