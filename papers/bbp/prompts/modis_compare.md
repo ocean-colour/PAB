@@ -1446,6 +1446,293 @@ tables are missing: `share/` holds `common`, `oci` and `ocrvc`, and no
   three numbers and not replace them.
 >A. Yes, that is fine
 
+#### 5. PACE at the MODIS bands, and the comparison table (2026-12-26)
+
+Your answer to E4 is read: prompt 6 gets the fit on both angles beside
+its three numbers.
+
+**Files:**
+
+- `papers/bbp/Analysis/py/modis_compare.py`, with `rsr`, `build` and
+  `report`.
+- `$PAB_DATA_DIR/scrutinize/modis_compare/modis_compare_v2.1.csv`: 834
+  matchups, 293 floats, 114 columns. The columns are described at the
+  top of the module: for band 443, `P_443` and `Pe_443` are PACE and its
+  error, `M_443` is MODIS, `D_443` is PACE − MODIS and `Q_443` is
+  PACE / MODIS. Everything for the comparisons is there, with no missing
+  value.
+
+**The response functions** are `share/modisa/cal/HMODISA_RSRs.hdf` of
+OCSSW, the first source of the prompt.
+
+- The MODIS tables are not in the OCSSW of `profx`, so I took this one
+  file from NASA's OCSSW server into `modis_compare/rsr/`. Its checksum
+  is that of NASA's manifest. The OCSSW install is unchanged.
+- **In-band** is the stretch about the peak where the response is at
+  least 1 % of the peak. This choice is mine.
+- **It is the right part to use:** the MODIS files are made with
+  `outband_opt = 2`, so their Rrs is already corrected for the response
+  outside the band.
+
+| band | in-band range (nm) | centre (nm) |
+|---|---|---|
+| 412 | 402–423 | 412.5 |
+| 443 | 431–451 | 442.2 |
+| 469 (land) | 452–481 | 466.1 |
+| 488 | 476–495 | 487.4 |
+| 531 | 520–540 | 530.1 |
+| 547 | 536–556 | 547.2 |
+| 555 (land) | 539–569 | 553.9 |
+| 645 (land) | 614–681 | 645.8 |
+| 667 | 656–675 | 666.0 |
+| 678 | 666–689 | 677.6 |
+
+- **No band falls on the gap at 588–613 nm or outside 400–699 nm.** The
+  land band at 645 nm comes closest, starting at 614 nm.
+- **At 412 nm nothing had to be done:** the in-band part starts at
+  402 nm. Only the out-of-band response reaches below 400 nm. Using the
+  whole response from 400 nm up would lower PACE at 412 nm by 1.8 %, and
+  the other ocean bands by at most 0.2 %.
+
+**The PACE error** of a band is the response-weighted mean of the Rrs
+uncertainty, as the prompt says.
+
+**Band average against the nearest PACE channel:**
+
+| band | channel (nm) | median difference (10⁻⁵ sr⁻¹) | median (%) |
+|---|---|---|---|
+| 412 | 413 | 3.3 | 0.4 |
+| 443 | 442 | 2.5 | 0.4 |
+| 469 (land) | 470 | 5.8 | 1.1 |
+| 488 | 487 | −7.0 | −1.3 |
+| 531 | 530 | −1.6 | −0.7 |
+| 547 | 547 | 1.5 | 0.8 |
+| 555 (land) | 555 | 5.3 | 3.0 |
+| 645 (land) | 645 | −1.2 | −3.6 |
+| 667 | 667 | 0.3 | 0.9 |
+| 678 | 678 | −0.5 | −1.7 |
+
+The average matters most at 488 nm, where the difference is more than
+half of the median D below.
+
+**PACE − MODIS over all 834 matchups** (10⁻⁵ sr⁻¹; in brackets the
+bootstrap 16–84 % range of the median). The last column is the 16–84 %
+spread of the single matchups:
+
+| band | PACE | MODIS | D = PACE − MODIS | PACE / MODIS | spread of D |
+|---|---|---|---|---|---|
+| 412 | 731 | 709 | 8.5 (4.1, 12.3) | 1.010 (1.003, 1.014) | −102 to 136 |
+| 443 | 644 | 636 | −1.9 (−3.8, 2.2) | 0.996 (0.991, 1.001) | −74 to 93 |
+| 488 | 530 | 519 | 10.9 (7.7, 12.9) | 1.021 (1.017, 1.029) | −38 to 75 |
+| 531 | 245 | 233 | 11.2 (9.9, 13.0) | 1.050 (1.040, 1.057) | −28 to 60 |
+| 547 | 190 | 181 | 7.5 (5.8, 9.8) | 1.041 (1.030, 1.052) | −21 to 44 |
+| 667 | 25.7 | 22.2 | 2.6 (2.2, 2.9) | 1.091 (1.071, 1.107) | −6.4 to 14.1 |
+| 678 | 24.9 | 24.6 | −0.6 (−0.9, −0.2) | 0.970 (0.958, 0.987) | −8.8 to 9.0 |
+
+The land bands, stored and not used:
+
+| band | PACE | MODIS | D | PACE / MODIS |
+|---|---|---|---|---|
+| 469 | 588 | 579 | 5.2 (2.3, 8.4) | 1.009 |
+| 555 | 174 | 151 | 20.7 (19.1, 22.5) | 1.128 |
+| 645 | 29.4 | 17.6 | 13.6 (13.0, 14.3) | 1.277 |
+
+As the prompt asks, no interpretation. Two notes on reading the table:
+
+- D is the median of the differences, not the difference of the two
+  medians, so the columns do not subtract exactly.
+- All geometries are pooled here, so an offset near backscatter is mixed
+  in. Prompt 6 separates it.
+
+**Checks made:**
+
+- The seven ocean bands were averaged again with separate code and
+  NASA's text version of the response (`Aqua_RSRs.txt`). The results
+  agree to better than 0.001 × 10⁻⁵ sr⁻¹ for every matchup.
+- **PACE's wavelengths are whole numbers in our spectra** (413 stands
+  for 412.51 nm). With the true centres of an L1B file, the median of no
+  band moves by more than 0.5 × 10⁻⁵ sr⁻¹, and near minus far by no more
+  than 0.2 × 10⁻⁵. I kept the whole numbers.
+
+No new question.
+
+#### 6. PACE − MODIS rises near PACE's backscatter (2026-12-26)
+
+**In short:**
+
+- **PACE − MODIS is higher near PACE's backscatter at all five bands,**
+  by ΔD = 81, 55, 36, 24 and 18 × 10⁻⁵ sr⁻¹ at 412, 443, 488, 531 and
+  547 nm. So MODIS does not see the full offset of PACE, and at least
+  part of it belongs to PACE.
+- **Away from backscatter the two sensors agree** within 4 % at 412 and
+  443 nm and within 0.5 % at 488–547 nm.
+- **How much of the offset MODIS shares is not settled.** The best
+  estimate is 25–40 %, but zero is not excluded, nor is about two thirds.
+- **One check weakens the result:** with MODIS itself far from
+  backscatter, ΔD falls to about half or less. The cause seems to lie in the
+  MODIS scan and is not explained yet.
+
+**Code and output:** `modis_compare.py back`; the figure
+`figs/fig_modis_back.png`; the full tables in `back_report.txt` beside
+the cached table.
+
+![PACE − MODIS against back](../figs/fig_modis_back.png)
+
+All values are in 10⁻⁵ sr⁻¹, with bootstrap 16–84 % ranges. Near is
+PACE `back` < 20° (177 matchups), far is > 50° (187).
+
+**Pooled:**
+
+| band | D near | D far | ΔD | PACE's offset | case by the rule |
+|---|---|---|---|---|---|
+| 412 | 65 (60, 79) | −16 (−27, −3) | **81 (67, 98)** | 171 (116, 211) | 1: PACE only |
+| 443 | 34 (30, 38) | −22 (−27, −12) | **55 (44, 63)** | 139 (84, 184) | 1: PACE only |
+| 488 | 33 (29, 38) | −3 (−6, −1) | **36 (31, 41)** | 94 (63, 108) | 3: in part |
+| 531 | 24 (21, 28) | 0 (−5, 6) | **24 (18, 30)** | 37 (32, 42) | 3: in part |
+| 547 | 19 (17, 22) | 0 (−1, 3) | **18 (15, 22)** | 28 (23, 34) | 1: PACE only |
+
+**Per float** (at least 3 near and 3 far): only 8 floats.
+
+| band | D near | D far | ΔD | PACE's offset | case by the rule |
+|---|---|---|---|---|---|
+| 412 | 112 (78, 184) | −1 (−16, 22) | 143 (72, 162) | 98 (74, 160) | 1: PACE only |
+| 443 | 65 (34, 116) | 2 (−19, 7) | 82 (70, 105) | 100 (72, 171) | 1: PACE only |
+| 488 | 52 (42, 88) | 2 (−9, 12) | 61 (46, 79) | 65 (57, 99) | 1: PACE only |
+| 531 | 42 (26, 69) | 11 (−1, 13) | 45 (37, 63) | 32 (26, 40) | 1: PACE only |
+| 547 | 28 (19, 51) | 4 (−5, 11) | 31 (19, 48) | 29 (24, 33) | 1: PACE only |
+
+**Reading the cases.** I took "consistent" to mean that the 95 % range
+holds the value.
+
+- **Case 2 (MODIS sees the same offset) is excluded at every band** in
+  both tables, and also when floats are resampled in place of matchups.
+- **Case 1 against case 3 is a weak test here.** PACE's own offset has
+  such a wide range that "equal to PACE's offset" is easily met, even
+  where the central values differ by a factor of two. I would not read
+  "PACE only" as established.
+
+**PACE's pooled offset holds real differences of the water.** The Argo
+chlorophyll is 0.06 mg m⁻³ in the near group and 0.10 in the far one.
+ΔD does not suffer from this, because the water cancels in it. The
+fraction seen by MODIS does. So I added a fit within floats (676
+matchups, 135 floats), at equal Argo chlorophyll and bbp, in which
+PACE's offset is exactly the sum of a PACE − MODIS and a MODIS part:
+
+| band | PACE's offset | PACE − MODIS part | MODIS part | seen by MODIS | 95 % range |
+|---|---|---|---|---|---|
+| 412 | 101 (75, 124) | 72 (54, 92) | 29 (−1, 55) | 0.28 | −0.44 to 0.62 |
+| 443 | 80 (61, 95) | 49 (36, 64) | 31 (8, 49) | 0.39 | −0.19 to 0.69 |
+| 488 | 55 (45, 63) | 37 (28, 47) | 18 (4, 29) | 0.33 | −0.20 to 0.63 |
+| 531 | 35 (29, 39) | 26 (19, 34) | 9 (−1, 16) | 0.25 | −0.34 to 0.67 |
+| 547 | 29 (23, 33) | 19 (14, 26) | 9 (1, 16) | 0.33 | −0.22 to 0.75 |
+
+- The PACE − MODIS part agrees with the pooled ΔD at every band.
+- Without the chlorophyll and bbp terms the fraction rises to 0.35–0.60.
+  It depends on how the water is treated; ΔD does not.
+
+**The check on MODIS's own geometry** (MODIS `back` > 40°; 58 near, 114
+far):
+
+| band | ΔD, all | ΔD, MODIS `back` > 40° | ΔD, MODIS `back` 20–40° | ΔD, MODIS `back` < 20° |
+|---|---|---|---|---|
+| 412 | 81 (67, 98) | **48 (25, 71)** | 100 (83, 124) | 80 (54, 123) |
+| 443 | 55 (44, 63) | **28 (9, 43)** | 64 (51, 86) | 73 (43, 95) |
+| 488 | 36 (31, 41) | **18 (7, 26)** | 48 (40, 62) | 51 (38, 61) |
+| 531 | 24 (18, 30) | **14 (1, 19)** | 25 (14, 37) | 42 (25, 58) |
+| 547 | 18 (15, 22) | **4 (−4, 12)** | 26 (21, 32) | 26 (21, 34) |
+
+- **ΔD with MODIS far is about half the value for all matchups at
+  412–531 nm, and near zero at 547 nm.** On the 95 % range it differs
+  from zero only at 412 nm.
+- **I expected the opposite.** An offset of MODIS near its own
+  backscatter would make ΔD too small in the full sample, so the cut
+  should have raised it.
+- **It is not because these matchups are less close to PACE's
+  backscatter.** With PACE `back` held to 10–20°, ΔD(412) is still 85
+  with MODIS below 40° and 45 above.
+- **It follows the place in the MODIS scan.** ΔD(412) is 88 and 101 in
+  the first two thirds of the line and 14 (−18, 39) in the last third.
+  Over all matchups, D(412) itself falls from +51 at the start of the
+  line to about −20 at the end. That is a dependence of MODIS on its
+  scan angle, of the same size as ΔD.
+- Such a scan-dependent error would fit the degradation NASA describes,
+  but I have not tested that.
+
+**Both angles at once** (E4; median regression on all 834 matchups):
+
+| band | both far | PACE near its backscatter | MODIS near its backscatter |
+|---|---|---|---|
+| 412 | −37 (−45, −33) | **+75 (62, 84)** | −40 (−50, −32) |
+| 443 | −39 (−44, −23) | **+54 (39, 62)** | −19 (−26, −9) |
+| 488 | −12 (−17, −6) | **+36 (29, 41)** | −6 (−10, −1) |
+| 531 | −11 (−15, −9) | **+20 (15, 25)** | −25 (−29, −20) |
+| 547 | −10 (−14, −6) | **+20 (17, 23)** | −13 (−17, −9) |
+
+- The last two columns are the change of each sensor's own Rrs.
+- **PACE's part stays close to ΔD** when MODIS's geometry is included.
+- **MODIS is not high near its own backscatter; it is low there,** the
+  opposite of PACE. MODIS is near backscatter only in the first part of
+  its scan, so this may be the scan dependence again.
+- The fit assumes that the two parts add. The table above shows they do
+  not quite, so I trust the 75 less than its range suggests.
+
+**The absolute level** (D of the far matchups):
+
+| band | D far | in % of MODIS | D near, in % of MODIS |
+|---|---|---|---|
+| 412 | −16 (−27, −3) | −2.4 | 8.7 |
+| 443 | −22 (−27, −12) | −3.6 | 4.9 |
+| 488 | −3 (−6, −1) | −0.5 | 6.2 |
+| 531 | 0 (−5, 6) | 0.1 | 10.3 |
+| 547 | 0 (−1, 3) | 0.2 | 9.9 |
+
+- **PACE is not high everywhere.** Away from backscatter it is equal to
+  MODIS at 488–547 nm and slightly lower at 412 and 443 nm.
+- MODIS is degraded in this whole period, so this says the two agree,
+  not that either is right.
+
+**The spectrum** (power-law index over 412–547 nm):
+
+| | index | 16–84 % |
+|---|---|---|
+| ΔD, pooled | −5.1 | −5.6 to −4.6 |
+| PACE's offset, pooled | −6.6 | −7.5 to −4.7 |
+| ΔD, within floats (37 floats) | −5.0 | −7.4 to −4.1 |
+| PACE's offset, within floats (37 floats) | −5.3 | −6.3 to −4.1 |
+
+- ΔD has the same steep, blue shape as PACE's offset.
+- Five bands from 412 to 547 nm limit the index. It cannot tell −5 from
+  −6, nor say anything about the red.
+- D far has no useful index: it is near zero at three of the five bands.
+
+**Errors** (approximate, M26):
+
+| band | scatter of D, far matchups (1σ) | 3 × 3 scatter of MODIS | PACE error |
+|---|---|---|---|
+| 412 | 113 | 17 | 60 |
+| 443 | 84 | 13 | 42 |
+| 488 | 59 | 10 | 24 |
+| 531 | 41 | 7 | 16 |
+| 547 | 32 | 6 | 13 |
+
+- One matchup scatters by more than ΔD itself, so the result rests on
+  the medians of many.
+- The scatter is much larger than the pixel noise of MODIS. Most of it
+  comes from elsewhere: time between the satellites, distance, and the
+  corrections of each sensor.
+
+**What this means for goal 1.** MODIS does not show the same offset as
+PACE at the same matchups. That puts most of it on PACE's side, though
+the MODIS scan dependence is as large as ΔD and has to be understood
+before the size is quoted.
+
+**Question**
+
+- E5. **Prompt 7:** may I add the place in the MODIS scan (the pixel
+  number) to the quantities tested there, and repeat ΔD with D corrected
+  for it? It is the one dependence found here that could change the main
+  result.
+
 ## Logs
 
 ### 2026-12-26 (Context read, questions M1–M15 asked, Prep prompt 1)
@@ -1615,3 +1902,45 @@ Model: Opus 5.6. Run on `profx`. Details are in Q&A/Execution entry 4.
     programs but without the MODIS tables (`share/modis`, `modisa`).
 - **Open:** E4 (a fit on both angles in prompt 6); the MODIS tables of
   OCSSW before prompt 12.
+
+### 2026-12-26 (PACE at the MODIS bands, comparison table, Execution prompt 5)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Execution entry 5.
+
+- **Read:** the answer to E4 (the fit on both angles goes into prompt 6).
+- **Changed:** new `papers/bbp/Analysis/py/modis_compare.py`. Written:
+  `modis_compare_v2.1.csv` and `rsr/`. No write to `pab.db`, no change
+  to the OCSSW install.
+- **Learned:**
+  - The OCSSW server gives single files without a login, at
+    `manifest/tags/<tag>/<bundle>/<file>`. The tag of each file is in
+    the manifest of the bundle. This is a way to get the MODIS tables
+    for prompt 12.
+  - All ten bands lie inside our PACE spectra once the response is cut
+    at 1 % of its peak, 412 nm included.
+  - Over all matchups and geometries, PACE − MODIS is between −2 and
+    11 × 10⁻⁵ sr⁻¹ in the median at 412–547 nm, and 2.6 and −0.6 at 667
+    and 678 nm.
+  - The band average differs from the nearest channel by up to 1.7 % at
+    the ocean bands.
+- **Open:** nothing new.
+
+### 2026-12-26 (PACE − MODIS against PACE's back, Execution prompt 6)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Execution entry 6.
+
+- **Read:** no new answer was due; E4 (the fit on both angles) is done.
+- **Changed:** `modis_compare.py` has `back`. Written:
+  `figs/fig_modis_back.png`, and `back_report.txt` beside the cached
+  table. No write to `pab.db`.
+- **Learned:**
+  - ΔD = 81, 55, 36, 24 and 18 × 10⁻⁵ sr⁻¹ at 412, 443, 488, 531 and
+    547 nm: MODIS does not see the full offset of PACE.
+  - Far from backscatter PACE and MODIS agree within 4 %.
+  - The fraction MODIS shares is about 25–40 % at equal chlorophyll and
+    bbp, with a 95 % range that holds zero.
+  - PACE's pooled offset is inflated by the water: the near group has
+    less chlorophyll. ΔD is not.
+  - With MODIS `back` > 40°, ΔD falls to about half or less. D depends
+    on the pixel in the MODIS scan by as much as ΔD.
+- **Open:** E5 (the MODIS scan in prompt 7).
