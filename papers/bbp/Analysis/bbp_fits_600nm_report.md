@@ -20,9 +20,11 @@ against BGC-Argo. Report on `papers/bbp/prompts/bbp_fits_600nm.md`
 - **The red Rrs is higher than the blue fit predicts almost everywhere,** by
   7.5 × 10⁻⁵ sr⁻¹ (37 %) in the median and in 90 % of the matchups. A part of
   4–5 × 10⁻⁵ follows the position in the scan, not the angle to backscatter.
-- **The part common to all geometries need not be an error of PACE.** Far from
-  backscatter PACE and MODIS agree at 667 nm (`modis_compare_report.md` §5). A
-  forward model too dark in the red fits that better.
+- **PACE alone does not explain the red difference.** On the same matchups, far
+  from backscatter at 667 nm, Aqua MODIS sees 0.71 (0.58, 0.99) of it. By limits
+  fixed in advance this does not settle how much is PACE's own. The part that
+  follows the scan is seen by PACE and not by MODIS. The absorption of water
+  cannot make up the rest.
 - **The blue fit knows bbp(700) less well** (±12 % against ±8 %) and barely
   constrains the slope. Yet far from backscatter it scatters less against Argo
   than the standard fit, 0.20 against 0.25 dex.
@@ -236,22 +238,79 @@ parameters, 0.7 × 10⁻⁵ sr⁻¹. The noise of the observed continuum is 2.9 
 bands are independent and 10.2 if they share one error. The red difference is a
 result of the sample, not of one matchup.
 
-**Detector or model?** The red difference has two parts.
+**Detector or model? MODIS as the referee**
 
-- **The part that follows the scan** (4–5 × 10⁻⁵) is hard to explain with the
-  water model, which knows nothing of the scan. It points to the measurement or its atmospheric correction.
-- **The part common to all geometries** (5–6 × 10⁻⁵) could be either. MODIS
-  speaks for the model. At 667 nm, far from backscatter, PACE is 1.52 times the
-  blue fit's prediction, about 8 × 10⁻⁵ sr⁻¹ above it. But it is only 1.03 times
-  MODIS, 1.1 (0.3, 2.0) × 10⁻⁵ above it (`modis_compare_report.md` §5). The two
-  numbers are from different sets of matchups, and MODIS is degraded in this
-  period, so this is a strong hint and not a proof.
+![PACE, MODIS and the prediction](../figs/fig_blue_modis_red.png)
+
+*Figure 6 (`blue_modis.py`). Left: MODIS minus the prediction against PACE minus
+the prediction at 667 nm, far group. Look at the diamond: on the solid line MODIS
+would see all of the difference, on the dashed line none. Middle: the medians by
+PACE's scan zone. Look at the blue points, which stay level while the red ones
+rise. Right: median spectra of the far group. The MODIS points lie on PACE and on
+the blue fit below 550 nm. At 667 and 678 nm they lie well above the prediction.*
+
+The test uses the 831 matchups of `modis_compare_report.md` that pass our rule.
+P, M and F are PACE, MODIS and the prediction in the MODIS bands. The number is
+the share s = median(M − F) / median(P − F), far from backscatter at 667 nm. Set
+in advance: above 0.75 the difference is not PACE's own, below 0.25 it is, and it
+is not settled if the 95 % range crosses a limit.
+
+| 10⁻⁵ sr⁻¹ | matchups | P − F | M − F | s |
+|---|---|---|---|---|
+| **far, 667 nm (the test)** | 186 | 7.1 (6.0, 8.0) | 5.0 (4.2, 6.6) | **0.71 (0.58, 0.99)** |
+| far, 678 nm | 186 | 5.3 (4.3, 6.0) | 6.8 (5.6, 8.4) | 1.29 (1.03, 1.74) |
+| near, 667 nm | 177 | 8.1 (7.1, 9.0) | 3.1 (1.3, 5.2) | 0.38 (0.16, 0.65) |
+| low edge, 667 nm | 196 | 6.6 (5.6, 7.3) | 5.1 (4.2, 6.7) | 0.77 (0.60, 1.00) |
+| mid-swath, 667 nm | 327 | 8.4 (7.9, 9.4) | 4.7 (3.0, 6.0) | 0.56 (0.35, 0.72) |
+| high edge, 667 nm | 176 | 9.3 (7.9, 10.9) | 5.7 (4.3, 6.7) | 0.62 (0.46, 0.79) |
+
+- **The outcome is "not settled".** The range crosses 0.75. But it lies wholly
+  above 0.25, so PACE's own error alone is excluded.
+- **MODIS lies about 5 × 10⁻⁵ sr⁻¹ above the prediction in every zone.** That is
+  the part common to all geometries.
+- **The part that follows the scan is PACE's.** From the low edge to mid-swath
+  P − F rises by 1.8 (0.7, 3.1) and M − F does not, −0.4 (−2.3, 1.1). P − M rises
+  by 2.2 (0.5, 5.4).
+- **The prediction is not off through the blue.** In the far group MODIS, PACE and
+  the blue fit agree at 531 and 547 nm within the ranges (M / P is 1.00 at
+  547 nm). Rescaling the prediction by M / P at 547 nm gives s of 0.71–0.82.
+- **The land band at 645 nm disagrees:** MODIS is 5.3 below the prediction there.
+  It is not an ocean band, and `modis_compare_report.md` does not use it. We do
+  not either, but it is not explained.
+
+**What the model would need,** far group
+
+| λ (nm) | observed − predicted | factor on a_w that closes it | Raman term of the model | fluorescence term |
+|---|---|---|---|---|
+| 620 | 2.1 | 0.93 | 2.7 | 0.0 |
+| 640 | 3.7 | 0.86 | 2.1 | 0.0 |
+| 667 | 6.8 | 0.69 | 1.4 | 0.7 |
+| 683 | 4.2 | 0.78 | 1.2 | 2.8 |
+| 699 | 2.3 | 0.88 | 0.9 | 1.1 |
+
+- **Water absorption: excluded.** The published uncertainty is about 1 % in the
+  red (0.410 ± 0.004 m⁻¹ at 660 nm) and the change with temperature is of the
+  same order for 10 °C (IOCCG 2018, Table 1.1). The model would need 31 % less at
+  667 nm.
+- **Raman scattering: unlikely.** Its term would have to be about six times larger
+  at 667 nm, but only twice at 620 nm.
+- **Fluorescence: not by itself.** Its term peaks at 683 nm and is zero below
+  650 nm. The gap peaks near 660–667 nm.
+- **Still possible:**
+  - an additive error of about 5 × 10⁻⁵ sr⁻¹ that both sensors share, for
+    example from the common atmospheric correction;
+  - a backscatter in the red higher than the power law continues from the blue;
+  - an error of the forward model in strongly absorbing water.
+
+**The limit of this test.** PACE and MODIS share NASA's processing code and are
+both calibrated against a buoy, and MODIS is degraded in this period. So the
+part both see is not PACE's detector, but it need not be the model either.
 
 ## 5. What the blue fit loses
 
 ![Widths](../figs/fig_blue_widths.png)
 
-*Figure 6 (`blue_loss.py`). Widths (16–84 %) of the posteriors of both fits.
+*Figure 7 (`blue_loss.py`). Widths (16–84 %) of the posteriors of both fits.
 Look at β (third panel), whose width in many blue fits comes close to that of
 the flat prior alone, and at the last panel: bbp is best known near 560 nm, and
 the blue fit loses most at 700 nm.*
@@ -321,12 +380,12 @@ amplifies R near anti-solar, comes from the red bands.
 
 **Open**
 
-1. **Is the red difference common to all geometries an error of PACE or of the
-   model?** The cheapest test uses data we have: the MODIS Rrs(667) minus the blue
-   fit's prediction, far from backscatter, at the MODIS matchups. If MODIS is as
-   far above the prediction as PACE, the model is too dark in the red.
-2. **What makes the part that follows the scan?** The detector, or the
-   atmospheric correction in the red. This analysis does not tell them apart.
+1. **What makes the 5 × 10⁻⁵ sr⁻¹ that both PACE and MODIS show?** Not PACE's
+   detector and not the absorption of water (§4). An error shared by the two
+   processings, or the model. In-situ red Rrs in clear water, from a radiometer
+   that needs no atmospheric correction, would tell them apart. We have none here.
+2. **What makes the part that follows the scan?** It is PACE's, since MODIS does
+   not show it. The detector or the atmospheric correction: not told apart.
 3. **What causes the half of the excess that needs no red band?** It is the
    additive offset near backscatter. `modis_compare_report.md` and
    `f_estimates_report.md` treat its cause.
@@ -351,12 +410,17 @@ amplifies R near anti-solar, comes from the red bands.
   - half of the near excess stays, so the cut does not solve the problem;
   - R falls to 0.85 far from backscatter over all bbp, below Argo;
   - the level of bbp(700) would rest on a prior;
-  - if the model is what fails in the red, the remedy is the model, and good data
-    would be thrown away.
-- **What would change this:** the answer to point 1. If the red Rrs is at fault,
-  a cut or a larger red uncertainty is right. It then needs a tighter prior on β.
-  With β held at 1 the width of bbp(700) falls from 0.096 to 0.048 dex. The
-  existing chains can show the effect of such a prior before any new fit.
+  - PACE's red detector is not the only cause of the misfit, so the cut would hide
+    a mismatch that MODIS shows too (§4).
+- **The MODIS test does not change this recommendation,** but it changes the next
+  step. Whatever its cause, the red Rrs and the model disagree by about
+  5 × 10⁻⁵ sr⁻¹ at every geometry, and the standard fit turns that into bbp. A
+  better candidate for v2.2 than a cut is a fit that keeps the red bands and
+  allows for the mismatch: a free additive term beyond 600 nm, or a larger red
+  uncertainty. It could be tried on the 16 pilot cycles, then on this sample.
+- **Any fit with a weak red** needs a tighter prior on β. With β held at 1 the
+  width of bbp(700) falls from 0.096 to 0.048 dex. The existing chains can show
+  the effect of such a prior before any new fit.
 - **Until then** the blue fits serve as a check beside v2.1.
 
 ## Files
@@ -366,7 +430,8 @@ amplifies R near anti-solar, comes from the red bands.
 | table and quality; pilot and figure 1 | `papers/bbp/Analysis/py/blue_table.py` |
 | the test; figures 2 and 3 | `papers/bbp/Analysis/py/blue_test.py` |
 | the red difference; figures 4 and 5 | `papers/bbp/Analysis/py/blue_red.py` |
-| what is lost; figure 6 | `papers/bbp/Analysis/py/blue_loss.py` |
+| what is lost; figure 7 | `papers/bbp/Analysis/py/blue_loss.py` |
+| MODIS as the referee; figure 6 | `papers/bbp/Analysis/py/blue_modis.py` |
 | checks of the copied store; correction of the 700 nm values | `papers/bbp/Analysis/py/blue_verify.py`, `blue_fix700.py` |
 | database, chains, tables and text reports | `$PAB_DATA_DIR/scrutinize/blue_fits/` |
 | discussion and logs | `papers/bbp/prompts/bbp_fits_600nm.md` (Q&A/Prep, Q&A/Blue fits) |

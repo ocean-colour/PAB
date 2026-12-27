@@ -560,6 +560,66 @@ advance" of Context. New analysis modules go in
 
     Use Opus 5.6. Log your work
 
+11. The MODIS test: is the red difference PACE's or the model's? (B15)
+
+    The red Rrs of PACE lie above the blue fit's prediction at every
+    geometry (entry 10). Here MODIS is the referee, on the same
+    matchups. No new fits and no download. Run on `profx`.
+
+    - **Sample:** the MODIS matchups of `modis_compare_v2.1.csv` (in
+      `$PAB_DATA_DIR/scrutinize/modis_compare/`), joined to
+      `blue_table.csv` by `matchup_id`, with the rule of
+      `blue_table.keep_in_test`. That is 831 matchups: 186 far
+      (`back` > 50°, 108 floats) and 177 near (< 20°).
+    - **The prediction in the MODIS bands:** average the blue fit's Rrs
+      (`blue_med` in `blue_table_spectra.npz`) with
+      `modis_compare.band_weights`, as was done for PACE. Check first
+      that the same averaging of the observed PACE Rrs gives the
+      stored `P_667`.
+    - **The number, at 667 nm, far group:** with P, M and F for PACE,
+      MODIS and the prediction, the share s = median(M − F) /
+      median(P − F). Give it with a 95 % range, resampling floats.
+      - s above 0.75: MODIS sees most of the difference, so it is not
+        PACE's own.
+      - s below 0.25: it is PACE's own.
+      - In between, or if the 95 % range crosses a limit: say that it is
+        not settled.
+      - These limits are fixed here, but not blindly: from entry 12 I
+        expect s near 0.9.
+    - **Beside it, not the test:** the same at 678 nm (fluorescence is in
+      it) and at 645 nm (a land band, noisy); the near group; the
+      oligotrophic subset; 2024 and 2025 apart, because MODIS is
+      degraded.
+    - **Is the prediction itself off?** It rests on PACE's blue bands.
+      Compare F with M at 488, 531 and 547 nm, far group. Then scale F
+      at 667 nm by M / P at 547 nm and give s again.
+    - **The part that follows the scan:** the medians of P − F and M − F
+      by PACE's zone. If that part is PACE's, only P − F changes with
+      PACE's `iy`. Give the difference mid-swath minus low edge of each,
+      with a 95 % range, and say whether the sample is large enough.
+    - **What would the model need?** Far group, over 613–699 nm: the
+      factor on the total absorption, and the additive Rrs, that would
+      close the gap. Compare the factor with the published uncertainty
+      of the absorption of pure water, and the additive Rrs with the
+      Raman and fluorescence terms of the model (switch each off with
+      `include_Raman` and `include_Chl_fl`). Say which remain possible.
+      Do not change any model.
+    - **State the limit of the test:** MODIS and PACE share NASA's
+      processing code (`l2gen`) and are both calibrated against a buoy.
+      An error common to both would also give s near 1. So a high s
+      clears PACE's red detector. It does not prove that the model is
+      wrong.
+    - **Figure:** `figs/fig_blue_modis_red.png`: M − F against P − F at
+      667 nm for the far group; the medians of P − F and M − F by zone;
+      the median spectra of P and F with the MODIS bands, far group.
+    - **Code:** `Analysis/py/blue_modis.py`. Reuse `modis_compare.py` and
+      `blue_red.py`.
+    - **Update the report,** `bbp_fits_600nm_report.md`: the paragraph
+      "Detector or model?" of §4, point 1 of "Open" in §7, and the
+      recommendation on v2.2. Say plainly if the recommendation changes.
+
+    Use Opus 5.6. Log your work
+
 ### Deferred
 
 - **Blue fits of all 15,971 matchups**, if the sample result warrants it.
@@ -1907,6 +1967,58 @@ before any decision on v2.2. If you agree, I will write it as prompt 11.
   `papers/bbp/Analysis/py/`; `fig_blue_red_difference.png`,
   `fig_blue_red_spectrum.png` and `fig_blue_widths.png` in `papers/bbp/figs/`
 
+#### 13. The MODIS test: not settled, but PACE alone is excluded (prompt 11) (2026-12-27)
+
+Run on `profx`. Model: Opus 5.6. Code: `blue_modis.py`. The tables are in §4 of
+the report. Units are 10⁻⁵ sr⁻¹, ranges 95 %, resampling floats.
+
+**Outcome:** s = 0.71 (0.58, 0.99), far from backscatter at 667 nm. By the limits
+of the prompt this is **not settled**, because the range crosses 0.75. It lies
+wholly above 0.25, so an error of PACE alone is excluded.
+
+- **I expected 0.9 and was wrong.** I had set the far PACE − prediction of the
+  whole sample against the PACE − MODIS of the smaller one, and medians do not
+  subtract. On the same matchups P − F is 7.1, M − F 5.0 and P − M 1.1.
+- **At 678 nm s is 1.29** (1.03, 1.74). In 2024 it is 0.88 (0.58, 1.25) and in
+  2025 0.68 (0.42, 1.03) at 667 nm.
+- **MODIS is about 5 above the prediction in every zone.**
+- **The part that follows the scan is PACE's.** Mid-swath minus low edge: P − F
+  +1.8 (0.7, 3.1), M − F −0.4 (−2.3, 1.1). The sample is just large enough: P − M
+  is +2.2 (0.5, 5.4).
+- **Near backscatter** MODIS sees less, s = 0.38 (0.16, 0.65).
+- **The prediction is not off through the blue:** M / P is 1.00 at 547 nm, and the
+  rescaled s is 0.71–0.82.
+- **645 nm disagrees** (MODIS 5.3 below the prediction). It is a land band, and I
+  have no explanation.
+- **What the model would need:** 31 % less water absorption at 667 nm. The
+  published uncertainty is about 1 % (IOCCG 2018 protocol, Table 1.1), so that is
+  excluded. Raman would need six times its size. Still possible: an error shared by
+  both sensors' processing, more backscatter in the red than the power law gives,
+  or the forward model in strongly absorbing water.
+
+**Changes to the report:** the summary, "Detector or model?" in §4 with a new
+figure 6 (the widths are now figure 7), and §7.
+
+**The recommendation on v2.2 does not change: not yet.** But the reason does, and
+so does the next step. A cut is not the best candidate. A fit that keeps the red
+bands and allows for the mismatch is better: a free additive term beyond 600 nm,
+or a larger red uncertainty.
+
+**Question**
+
+**B16. Shall I write a prompt for such a fit?** A pilot on the 16 cycles, with a
+free additive red term, then this sample if it works. It changes the fit code, so
+you would have commits to make, and the full sample needs Nautilus (about 5 h).
+
+**Your answer:**
+
+**Files for you to commit**
+
+- `papers/bbp/Analysis/py/blue_modis.py` (new)
+- `papers/bbp/figs/fig_blue_modis_red.png` (new)
+- `papers/bbp/Analysis/bbp_fits_600nm_report.md`
+- `papers/bbp/prompts/bbp_fits_600nm.md`
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -2228,3 +2340,31 @@ Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 12.
   difference common to all geometries may be the model's. Question B15 proposes
   a test.
 - **Next:** your answer to B15. All ten prompts are done.
+
+### 2026-12-27 (B15 answered, prompt 11 written)
+
+Model: Opus 5.6, on `profx`. Nothing was run beyond counting the sample.
+
+- **You agreed to B15,** so prompt 11 is written under "Prompts/Blue fits": the
+  MODIS Rrs(667) against the blue fit's prediction, far from backscatter.
+- **Checked:** all 834 MODIS matchups have a blue fit. 831 pass the rule, 186 of
+  them far and 177 near. The bands, the band weights and the predicted spectra
+  are on `profx`.
+- **The limits of the test are written in the prompt.** They were set knowing
+  that PACE and MODIS agree at 667 nm in the far group, so the result is partly
+  expected.
+- **Next:** prompt 11, when you ask for it.
+
+### 2026-12-27 (The MODIS test of the red difference, Blue fits prompt 11)
+
+Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 13.
+
+- **Outcome: not settled.** MODIS sees 0.71 (0.58, 0.99) of PACE's excess over the
+  blue fit's prediction at 667 nm. PACE alone is excluded.
+- **Found:** the part that follows the scan is PACE's. The part common to all
+  zones, about 5 × 10⁻⁵ sr⁻¹, is seen by MODIS too.
+- **Found:** water absorption cannot explain it.
+- **Done:** `blue_modis.py`, one figure, and the report updated (§4, §7, summary).
+- **Learned:** medians from different samples must not be subtracted. My
+  expectation of 0.9 came from that.
+- **Next:** your answer to B16.
