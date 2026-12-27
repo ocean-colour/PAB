@@ -20,15 +20,16 @@ retrieve-or-bust.
 
 Outputs for the analysis are in `$PAB_DATA_DIR/v2`
 
-Every prompt of "Prompts/f estimates" is run on the CA workstation,
-`profx` (Q&A/Prep F4 and Prep prompt 2).
+Every prompt of "Prompts/Execution" is run on the CA workstation,
+`profx` (Q&A/Prep M10).
 
 Reports, to read before starting. All are in `papers/bbp/Analysis/`:
 
 - `atmospheric_corrections_report.md`: the `l2gen` runs on eight pairs.
   §8 has the offsets, §9 the budget and the conversion to Rrs units, §11
   the visible-only Rayleigh check, §12 the table of `f`, §15 the open
-  points. This doc takes up open point 3 there.
+  points. This doc bears on open point 1 there (which cycle carries
+  the error) and on hypothesis §14 (what the two sensors share).
 - `additive_offset_report.md`: the measurement of the offset over the
   whole sample, and its dependence on `back`.
 - `red_scan_report.md`: the scan dependence of the bbp ratio.
@@ -92,6 +93,53 @@ I have heard that the ocean color product of MODIS has been degrading.
 We may need to restrict to first 1 or 2 years of PACE when making comparisons.
 But we wish to confirm this before making any decisions.
 
+### Decisions (Q&A/Prep entries 1–3)
+
+- **The main result (M20, M28):** PACE − MODIS Rrs at the same matchup,
+  in sr⁻¹, against PACE's `back`. The absolute level is reported and
+  interpreted, with the degradation of MODIS acknowledged. The ratio
+  PACE / MODIS is given beside it (M33).
+- **Secondary (M22, M38):** MODIS near minus far in its own `back`, and
+  a MODIS `f`. They come last, and only if at least 15 MODIS pairs
+  exist.
+- **Sample (M6, M19):** the PACE matchups of the Matchup Sample before
+  1 March 2026: 2,175 matchups, 472 near and 498 at `back` > 50°.
+  Results are also split by 2024, 2025 and early 2026.
+- **Sensor (M7):** Aqua MODIS only, NASA L2 OC (`MODISA_L2_OC`,
+  R2022.0.3). No `l2gen` on MODIS except the check of the shortcut
+  (M9, M23).
+- **The MODIS pixel (M6, M18, M24, M34, M36):** the nearest pixel to
+  the float that is unflagged under PAB's standard ocean mask, within
+  3 km of the float, within 4 h of the float, and within 3 km of
+  PACE's fitted pixel. The 3 × 3 median and scatter, and every flag
+  bit, are stored beside it.
+- **Time between the satellites (M35):** stored, not limited.
+- **Bands (M2, M25, M29):** 412, 443, 488, 531, 547, 667 and 678 nm.
+  The land bands 469, 555 and 645 nm are stored and not used.
+- **Band matching (M8):** PACE averaged over each MODIS band's spectral
+  response.
+- **The red (M16):** Rrs at 667 and 678 nm, MODIS against PACE. No
+  water model, no MODIS bbp (M17).
+- **How "similar" is judged (M30):** in sr⁻¹ against PACE's own near
+  minus far offset at the same band and on the same matchups. Percent
+  is given beside it.
+- **The degradation (M11, M12, M31):** not tested, and no third sensor.
+  PACE − MODIS of the far matchups is shown against date, as a
+  description.
+- **Comparisons (M32):** PACE's `back`, the year, Argo bbp(700), Argo
+  chlorophyll, the solar zenith, MODIS's own `back`, and the time
+  between the two satellites.
+- **MODIS angles (M21):** computed from position, time and the place in
+  the scan; checked against about ten geolocation files; all files
+  are downloaded only if `back` differs by more than 1°.
+- **Aerosol (M37):** `aot_869` and `angstrom` of MODIS are stored and
+  compared with PACE's.
+- **Errors (M26):** estimated from the data, and stated as approximate.
+- **Reading (M27):** lazy reads over https; one small cached table.
+- **Machine and models (M10, M15):** `profx`. Fable writes the prompts,
+  Opus runs them. The report is
+  `papers/bbp/Analysis/modis_compare_report.md`.
+
 ## Code
 
 - Use Python
@@ -133,7 +181,295 @@ Please review my answers and ask me another round.
 Do not generate any prompts yet.
 Use Fable.  Log your work.
 
+3. I have answered the second round of questions in Q&A/Prep.
+Please review my answers and ask me one more round. 
+Do not generate any prompts yet.
+Use Fable.  Log your work.
+
+4. I have answered the third round of questions in Q&A/Prep.
+Please review my answers and write a series of prompts to perform
+the work using Opus.  Write them in the `Prompts/Execution` section below.
+Use Fable.  Log your work.
+
 ### Execution
+
+Run on the CA workstation, `profx`. The prompts follow the Decisions
+section of Context. New modules go in `papers/bbp/Analysis/py/` and
+start with `modis_`. Caches go under
+`$PAB_DATA_DIR/scrutinize/modis_compare/`. Figures are named
+`figs/fig_modis_*.png`. Every prompt ends with a short entry in
+Q&A/Execution (what was found, with the numbers) and a log entry.
+
+**Main part**
+
+1. Check the setup, then find the Aqua granules. Read no data file.
+
+   - **Check the setup first** and say what is missing: the repository
+     is up to date, the `ocean14` environment, the Earthdata login,
+     `$PAB_DATA_DIR/v2/pab.db`, and the caches that
+     `fig_offset.load_table()`, `l2gen_humid.load()` and
+     `fig_atmcorr.load_aerosol()` need. If data are missing, stop and
+     ask me to copy them from the laptop.
+   - **The sample:** `fig_offset.load_table()`, cut to PACE
+     `time_start` before 1 March 2026. Parse `time_start` with
+     `format='mixed'`. Confirm 2,175 matchups, 472 near.
+   - **Write `modis_match.py`.** For each matchup, search CMR for
+     `MODISA_L2_OC` granules that cover the float position within 4 h
+     of the float profile. Leave out NRT granules. Keep every
+     candidate, ordered by the time from the float.
+   - **Write** `modis_granules.csv`: the matchup, the granule name and
+     URL, its start time, Aqua − float and Aqua − PACE in hours.
+   - **Report** the number of matchups with at least one granule, by
+     year and by PACE `back` group (< 20°, 20–50°, > 50°), at limits of
+     3 h and 4 h. Compare with the 120-matchup sample of Q&A/Prep
+     entry 2.
+
+   Use Opus. Log your work.
+
+2. A pilot read of 40 matchups.
+
+   - **Draw** 40 matchups with a granule, at random with a fixed seed,
+     spread over the three years.
+   - **Extend `modis_match.py`** with the read of one matchup, lazily
+     over https as `fig_atmcorr.read_pixel` does. Read only the lines
+     around the float, not the granule.
+   - **The pixel:** the rule of Decisions. Take the scan-line time for
+     the 4 h limit. Find PACE's fitted pixel position from `pab.db`
+     (read only) or the PACE L2 file, and say which. If the first
+     granule gives no pixel, try the next candidate.
+   - **Check the flag bits** of the MODIS file against
+     `pab.pace.flags`, as `fig_atmcorr.check_flag_bits` does for PACE.
+   - **Store** for each matchup: the granule, line and pixel, position,
+     scan-line time, distances to the float and to PACE's pixel, the
+     ten Rrs bands, their 3 × 3 median, scatter and number of
+     unflagged pixels, `aot_869`, `angstrom`, `chlor_a`, `l2_flags`,
+     `processing_version`, the read time, and why a matchup was
+     dropped.
+   - **Report** how many of the 40 give a pixel and what removed the
+     others, the read time per matchup, and the time the full run will
+     take. Show ten rows.
+   - **Stop** and ask me before the full run.
+
+   Use Opus. Log your work.
+
+3. The full extraction.
+
+   - **Run** the read of prompt 2 on every matchup with a granule, in
+     the background: `nohup`, a log file, and a status file with one
+     line per matchup. A re-run skips what is done. Retry a failed read
+     three times.
+   - **Write** `modis_pixels_v2.1.csv`, keyed by `matchup_id`.
+   - **Report,** by year and by PACE `back` group: the matchups left
+     after each step (a granule within 4 h, an unflagged pixel within
+     3 km of the float, within 3 km of PACE's pixel). Give the
+     fractions with MODGLINT and PRODWARN set, and the versions found.
+   - **Say** how many near and far matchups (PACE `back`) remain. If
+     fewer than 100 near remain, stop and tell me.
+
+   Use Opus. Log your work.
+
+4. The MODIS angles.
+
+   - **Write `modis_geom.py`.** The sun from the pixel position and
+     scan-line time. The sensor zenith and azimuth from the pixel's
+     place in the scan and the orbit, without a download. Then `back`
+     and `glint` with `fig_red_scan.view_angles`, and the air mass.
+   - **Check** on ten matchups spread over the scan and the latitudes:
+     download the MODIS geolocation file of each granule (find its
+     short name in CMR) and compare θ_s, θ_v, Δφ and `back` at the
+     pixel. Delete the files afterwards.
+   - **Pass** if `back` agrees within 1° on all ten. If not, say what
+     is wrong and stop; do not download every file without asking.
+   - **Add** the angles to the cached table.
+   - **Report** the distribution of MODIS `back`, MODIS `back` against
+     PACE `back` (`figs/fig_modis_geom.png`), and the number of
+     matchups that are near and far for MODIS.
+
+   Use Opus. Log your work.
+
+5. PACE at the MODIS bands, and the comparison table.
+
+   - **The response functions** of Aqua MODIS: from the OCSSW share
+     tree (`$OCSSWROOT/share/modisa/`) or NASA's ocean color site. Say
+     which file. Use the in-band part and normalise it.
+   - **Write `modis_compare.py`.** Average each PACE spectrum of
+     `load_table()` over each of the ten bands. Check that no band
+     falls on the 588–613 nm gap or outside 400–699 nm, and say what
+     you do at 412 nm, where the response reaches below 400 nm.
+   - **The PACE error** of a band: the response-weighted mean of the
+     Rrs uncertainty (bands taken as fully correlated).
+   - **Compare** with PACE at the nearest wavelength, per band: the
+     median difference in sr⁻¹ and in percent.
+   - **Build** `modis_compare_v2.1.csv`, one row per matchup: PACE and
+     MODIS Rrs at each band, D = PACE − MODIS and PACE / MODIS, and
+     the quantities of Decisions (Comparisons), with Argo chlorophyll
+     from `l2gen_humid.load()` and PACE's aerosol products from
+     `fig_atmcorr.load_aerosol()`.
+   - **Report** the median D and ratio per band over all matchups,
+     with bootstrap 16–84 % ranges. No interpretation yet.
+
+   Use Opus. Log your work.
+
+6. The main result: PACE − MODIS against PACE's `back`.
+
+   - **Figure** `figs/fig_modis_back.png`: D against PACE `back` for
+     the five bands from 412 to 547 nm. Binned medians with bootstrap
+     ranges (`fig_red_scan.binned_boot`), at least 20 matchups in a
+     bin.
+   - **Three numbers per band,** each with its range:
+     - D of the near matchups, and D of the far matchups
+       (`back` > 50°);
+     - ΔD = D(near) − D(far);
+     - PACE's own offset on the same matchups: band-averaged PACE Rrs,
+       near minus far.
+
+     Give them pooled and per float (floats with at least 3 near and
+     3 far), as in `additive_offset_report.md`.
+   - **Read them as follows,** and say which case holds at each band:
+     - ΔD is consistent with PACE's offset: MODIS does not see the
+       offset, so it belongs to PACE;
+     - ΔD is consistent with zero while PACE's offset is not: MODIS
+       sees the same offset;
+     - neither: say what fraction MODIS sees.
+   - **The absolute level:** D of the far matchups is the PACE − MODIS
+     level away from backscatter. Give it in sr⁻¹ and in percent of
+     the MODIS Rrs.
+   - **The spectrum:** ΔD and D(far) against wavelength, with a
+     power-law index from the five bands (`fig_offset.power_law`),
+     beside PACE's offset. Say that five bands limit the index.
+   - **A check on MODIS's own geometry:** repeat ΔD with only the
+     matchups where MODIS is itself far (MODIS `back` > 40°).
+   - **Errors (M26):** the bootstrap ranges; the scatter of D among far
+     matchups; the 3 × 3 scatter of MODIS. State them as approximate.
+
+   Use Opus. Log your work.
+
+7. What PACE − MODIS depends on.
+
+   - **Date (M31):** D of the far matchups against date, per band, in
+     quarters and by year (`figs/fig_modis_date.png`). Say whether the
+     level moves by as much as ΔD of prompt 6. This is a description,
+     not a test of the degradation.
+   - **By year:** the three numbers of prompt 6 for 2024, 2025 and
+     early 2026.
+   - **Argo bbp(700):** ΔD and D(far) in bins of bbp, with the flat
+     and the proportional models of `fig_offset.excess_bins`. Is the
+     difference additive?
+   - **The others:** D against Argo chlorophyll, the solar zenith,
+     MODIS `back`, Aqua − PACE in hours, and the distance between the
+     two pixels (`figs/fig_modis_depend.png`). For each, say whether
+     ΔD changes when the sample is cut in two at the median.
+   - **The MODIS flags:** repeat ΔD without the matchups that carry
+     MODGLINT or PRODWARN.
+   - **Report** which dependences are larger than the ranges, in one
+     table.
+
+   Use Opus. Log your work.
+
+8. The red: 667 and 678 nm (goal 2).
+
+   - **The noise first.** From the 3 × 3 scatter and the scatter of D
+     among far matchups, give the 1σ of one MODIS Rrs at 667 and
+     678 nm. Compare it with PACE's red-continuum offset (4–6 × 10⁻⁵
+     sr⁻¹, `additive_offset_report.md`) and say how many matchups a
+     detection needs.
+   - **Then** the three numbers and the three cases of prompt 6 at 667
+     and 678 nm, and D and the ratio against PACE `back`
+     (`figs/fig_modis_red.png`).
+   - **The level:** is PACE higher than MODIS in the red at every
+     geometry? Give D(far) and the ratio.
+   - **678 nm** sits on the fluorescence line: give `nflh` of MODIS
+     for the near and far groups, to show the two groups hold the same
+     water.
+   - **645 nm:** do not use it. Say only whether it is there for every
+     matchup, and its 3 × 3 scatter.
+
+   Use Opus. Log your work.
+
+9. The aerosol products.
+
+   - **Compare** `aot_869` of MODIS with `aot_865` of PACE, and the two
+     `angstrom`, per matchup. Check first that the two exponents are
+     defined over the same wavelengths, and say so if not.
+   - **Against PACE `back`:** the differences PACE − MODIS, binned, and
+     near minus far (`figs/fig_modis_aerosol.png`). The PACE exponent
+     is higher near backscatter by 0.34 within floats
+     (`atmospheric_corrections_report.md` §3). Does MODIS show that at
+     the same matchups?
+   - **Against D:** the partial Spearman ρ of D(443) with the
+     differences of `aot` and of `angstrom`, at fixed PACE `back`, as
+     in §5 of that report.
+   - **Say** what this means for M14: does a difference in Rrs go with
+     a difference in the retrieved aerosol?
+
+   Use Opus. Log your work.
+
+10. The report, and the count for the secondary part.
+
+    - **Write** `papers/bbp/Analysis/modis_compare_report.md`, in the
+      form of `atmospheric_corrections_report.md`: a summary that
+      answers the two goals, the sample and its losses, the method,
+      the results of prompts 6–9, what is not established, and a table
+      of files.
+    - **Acknowledge the degradation** in the summary and in its own
+      section: what NASA states (Q&A/Prep entry 2, with the sources),
+      that all of the PACE period is affected, what prompt 7 found
+      against date, and what it means for each conclusion.
+    - **State the limits:** seven bands with a gap from 547 to 667 nm;
+      no MODIS uncertainty; two satellites 1–2 h apart; pixels of
+      different size.
+    - **Count the MODIS pairs** for the secondary part: a near and a
+      far cycle in MODIS's own `back`, with the limits of Decisions
+      F11 of `f_estimates.md` (`f_pairs.py`). Give the number of pairs
+      and of floats with at least 3 near and 3 far.
+    - **Stop** and tell me the count. The secondary part runs only
+      with at least 15 pairs.
+
+    Use Opus. Log your work.
+
+**Secondary part** (only with at least 15 MODIS pairs)
+
+11. MODIS near minus far in its own `back`.
+
+    - **Per float:** the MODIS offset at the seven bands, near minus
+      far, for floats with at least 3 matchups in each group, and the
+      pooled offset in bins of Argo bbp(700), as in
+      `additive_offset_report.md` §2 and §4.
+    - **Beside it,** PACE's offset at the same bands for the floats in
+      common.
+    - **Figure** `figs/fig_modis_offset.png` and a table. Say whether
+      MODIS carries an offset near its own backscatter, its size and
+      its index.
+
+    Use Opus. Log your work.
+
+12. The shortcut `f` for MODIS, and its check.
+
+    - **Check first** whether OCSSW on `profx` can run `l2gen` on
+      Aqua MODIS (the `modisa` share tree, the L1A and geolocation
+      steps). If not, stop and tell me what an install needs.
+    - **Adapt `f_shortcut.py`** to the MODIS Rayleigh and aerosol
+      tables. Say which terms differ from OCI.
+    - **Check** on four cycles, two near and two far in MODIS `back`:
+      run `l2gen` with the options recorded in the NASA L2, confirm it
+      reproduces the NASA Rrs, write the budget, and compare Lr in Rrs
+      units at 443 nm. Keep inputs, par files and outputs under
+      `$PAB_DATA_DIR/scrutinize/modis_<wmo>_<cycle>/`.
+    - **Pass:** within 2 % on all four cycles, as F13. If it fails,
+      stop and say which factor is responsible.
+
+    Use Opus. Log your work.
+
+13. The MODIS `f`.
+
+    - **For each MODIS pair** of prompt 10: the offset at the seven
+      bands, `f_443`, and `f_fit` over 412–547 nm. Add control pairs
+      of two far cycles, one for every two real pairs.
+    - **Compare** with the PACE `f` of the same floats
+      (`f_table.csv`).
+    - **Add** a section to the report, and revise its summary.
+
+    Use Opus. Log your work.
 
 ## Q&A
 
@@ -285,6 +621,381 @@ cached matchup table. Answer under each question with `>A.`.
   prompts and Opus runs them, as in `f_estimates.md`?
 >A. Yes, a new report `papers/bbp/Analysis/modis_compare_report.md`? Fable writes the prompts and Opus runs them, as in `f_estimates.md`
 
+#### 2. Answers M1–M15 read; second round (2026-12-26)
+
+I read your answers, corrected the two Context lines (M10), looked up
+MODIS as M11 asked, and made two small checks on the laptop. No prompt
+is written. Answer under each question with `>A.`.
+
+**How I read your answers:**
+
+| | decision |
+|---|---|
+| M1 | both comparisons: PACE minus MODIS against PACE's `back`, and MODIS near minus far in its own `back` |
+| M2 | every usable MODIS band, with the power-law index |
+| M3 | offsets in sr⁻¹ and a MODIS `f` |
+| M4 | 645 nm dropped; the red is 667 and 678 nm. What they are compared with is still open (M16) |
+| M5 | unclear to me (M17) |
+| M6 | only the PACE matchups; 3 h and 3 km for the MODIS pixel against the float |
+| M7–M9 | Aqua only; PACE averaged over the MODIS response functions; L2 files only |
+| M10 | everything runs on `profx` |
+| M12 | no test of the degradation by us; no VIIRS |
+| M13 | the first two years of PACE; no cut decided beforehand |
+| M15 | report `modis_compare_report.md`; Fable writes, Opus runs |
+
+**What NASA says about MODIS (M11).** I could not open the NASA pages
+themselves (they refused the fetch), so this comes from search
+summaries of them. Treat the wording as second-hand, and the numbers
+as to be checked in a browser:
+
+- **The degradation is confirmed by NASA.** The OB.DAAC notice
+  "Degraded Quality of MODIS Ocean Color Products" says the products
+  are degraded from early 2023 and worsen with time, for example a
+  negative bias in chlorophyll. The cause given is the orbit drift:
+  the calibration can no longer be tracked well with the solar
+  diffuser and ground targets.
+- **So all of the PACE period lies inside the degraded period.**
+  Cutting to the first one or two years lowers the effect; it does not
+  avoid it.
+- **NASA has recalibrated three times since.** R2022.0.1 revised the
+  temporal calibration from July 2021. R2022.0.2 cross-calibrated Aqua
+  against NOAA-20 VIIRS from January 2022. R2022.0.3 (issued
+  25 September 2026) reassessed that and carried it into 2026.
+- **The orbit.** Aqua's crossing time drifts later, towards 15:50 by
+  August 2026. Science data were planned to end on 26 August 2026. I
+  did not confirm that they did.
+- Sources:
+  [degraded-quality notice](https://www.earthdata.nasa.gov/data/alerts-outages/degraded-quality-modis-ocean-color-products),
+  [R2022.0.1](https://oceancolor.gsfc.nasa.gov/data/reprocessing/r2022.0.1/aqua/),
+  [R2022.0.2](https://oceancolor.gsfc.nasa.gov/data/reprocessing/r2022.0.2/aqua/),
+  [R2022.0.3](https://www.earthdata.nasa.gov/data/alerts-outages/aqua-modis-mini-reprocessing-r2022.0.3),
+  [acquisition plan to August 2026](https://www.earthdata.nasa.gov/data/alerts-outages/aqua-modis-acquisition-plan-through-august-2026),
+  [MODIS calibration workshop talk, March 2026](https://modis.gsfc.nasa.gov/sci_team/meetings/202603/presentations/Session%201/Twedt%20-%20MDOIS%20RSB%20for%202026%20cal%20workshop.pdf).
+
+**Check 1: one MODIS L2 file** (`AQUA_MODIS.20240618T112001.L2.OC.nc`,
+17 MB, opened over https in 12 s):
+
+- **Version:** `processing_version` is R2022.0.3, so the files served
+  now carry the latest recalibration.
+- **Rrs bands:** 412, 443, 469, 488, 531, 547, 555, 645, 667, 678 nm.
+  There is no Rrs uncertainty.
+- **Other products:** `aot_869`, `angstrom`, `chlor_a`, `nflh`,
+  `l2_flags`.
+- **No viewing geometry.** The file has latitude, longitude, the time
+  of each scan line and the solar zenith at the line centre. It has no
+  sensor zenith and no azimuths. PACE's L2 has none either; we took
+  PACE's angles from the L1B.
+- **Processing options:** `aer_opt = −17` (PACE: −18), the same family
+  of 80 aerosol models, `brdf_opt = 7`, `pol_opt = 3`, `glint_opt = 1`
+  (PACE: 3), `absaer_opt = 0` (PACE: 2).
+
+**Check 2: is there an Aqua granule over the float?** A random 120 of
+the 2,175 matchups before March 2026, by a CMR search. This is before
+clouds and flags, so the true yield is lower:
+
+| year of matchup | Aqua within 3 h of the float | median Aqua − float (h) | median Aqua − PACE (h) |
+|---|---|---|---|
+| 2024 | 79 % | 1.3 | 0.9 |
+| 2025 | 67 % | 2.4 | 1.4 |
+| 2026 (Jan–Feb) | 43 % | 3.6 | 2.1 |
+| all 120 | 70 % (84) | 1.9 | 1.3 |
+
+- 117 of 120 have a granule within 6 h, and 107 within 4 h.
+- The drift of Aqua shows directly: it now passes two hours after
+  PACE.
+
+**Questions**
+
+- M16. **The red, against what?** (M4 again.) For Rrs at 667 and
+  678 nm, which comparison answers goal 2:
+  - (a) MODIS against PACE at the same matchup;
+  - (b) MODIS against a model of the water at the Argo bbp and
+    chlorophyll;
+  - (c) MODIS near minus far in its own `back`?
+
+  (a) and (c) come for free from M1. (b) needs a water model and is the
+  only one that says "high" in absolute terms. I would do (a) and (c)
+  and leave (b) out. Note that 678 nm sits on the chlorophyll
+  fluorescence line, for both sensors.
+>A. Yes, (a) and (c) 
+
+- M17. **M5: Rrs or R?** I had proposed to stay with Rrs, and you
+  answered "stick with R". If you meant Rrs, nothing more is needed.
+  If you meant the bbp ratio R for MODIS, which route: NASA's GIOP
+  `bbp_443` from the L2 IOP file carried to 700 nm, or a BING fit of
+  the MODIS bands?
+>A. Right, I meant Rrs
+- M18. **The 3 h limit and the drift.** With 3 h between Aqua and the
+  float, about 30 % of matchups are lost before clouds, and the loss
+  grows from 21 % in 2024 to 57 % in 2026. Options:
+  - (a) keep 3 h against the float, and report the yield by year;
+  - (b) allow 4 h against the float (89 % of the sample);
+  - (c) limit Aqua against PACE instead, since comparison (a) of M1
+    compares the two satellites, not the float.
+
+  I would keep (a), as you answered, and add the Aqua − PACE time as a
+  column. Do you agree?
+>A. Ok, use (b).  4 hours
+- M19. **The period.** I read "grab the first two years" as: PACE
+  matchups before 1 March 2026 (2,175, of which 472 near). Is that
+  right? And may the results be shown split by year (2024, 2025, early
+  2026)? That is not a test of the degradation, but it would show
+  whether the answer depends on the period.
+>A. Yes, PACE matchups before 1 March 2026 (2,175, of which 472 near). And, yes, split by year (2024, 2025, early 2026)
+
+- M20. **Given that NASA confirms the degradation, what do we lean
+  on?** A calibration bias changes slowly and is nearly the same for
+  two matchups of one float a few weeks apart. So I would make the
+  headline of comparison (a) a difference of differences: PACE − MODIS
+  near PACE's backscatter, minus PACE − MODIS far from it. The absolute
+  PACE − MODIS level would be reported but not interpreted. Do you
+  agree?
+>A. I actually care more about the absolute PACE-MODIS level. 
+But we will have to acknowledge the degradation 
+
+- M21. **The MODIS angles.** `back` for MODIS needs θ_v and the
+  azimuths, which the L2 file lacks. Options:
+  - (a) compute them: the sun from position and time, the sensor from
+    the pixel's place in the scan and the orbit height. No download. I
+    would check it against NASA's geolocation file for about ten
+    granules;
+  - (b) download the MODIS geolocation file of every granule.
+
+  I would take (a) and fall back on (b) if the check differs by more
+  than 1° in `back`. Agreed?
+>A. Agreed
+- M22. **Near and far for MODIS.** Aqua does not tilt, so its
+  backscatter direction falls in a different part of the swath than
+  PACE's. How many MODIS matchups are near is unknown until the angles
+  exist. Do the same limits apply (near < 20°, far > 50°, at least
+  3 matchups each per float)? And for the MODIS `f`, the pair limits
+  of `f_estimates.md` (bbp within 20 %, chlorophyll within 25 %, at
+  most 30 days)?
+>A. This is fine, but the back vs. near is secondary
+
+- M23. **The MODIS `f` without `l2gen`.** For PACE the shortcut `f` was
+  accepted because it matched `l2gen` on 16 cycles. With L2 only (M9)
+  there is nothing to check the MODIS shortcut against. Options:
+  - (a) accept it unchecked;
+  - (b) run `l2gen` on a few MODIS cycles, only to check the shortcut;
+  - (c) give the offset as a fraction of a Rayleigh radiance computed
+    from the tables, and not call it `f`.
+
+  I would take (b), with four cycles. `profx` has OCSSW.
+>A. Use (b)
+- M24. **Which MODIS pixel?** The nearest unflagged pixel to the float,
+  under PAB's standard ocean mask, as for PACE? Or a 3 × 3 median, to
+  beat down MODIS noise in the red? I would keep the single pixel for
+  the comparison and store the 3 × 3 median and scatter beside it.
+>A. Use the nearest unflagged pixel to the float and store the 3 × 3 median and scatter beside it.
+
+- M25. **The land bands.** 469 and 555 nm are land bands as well
+  (500 m), like 645 nm (250 m). Do you want them dropped with 645 nm,
+  which leaves 412, 443, 488, 531, 547, 667 and 678 nm? I would keep
+  469 and 555 and mark them, since you asked for as many bands as
+  possible.
+>A. Yes, drop all of the land bands
+- M26. **Errors.** MODIS has no Rrs uncertainty. I would take the noise
+  from the data: bootstrap ranges on medians, and control pairs of two
+  far cycles. Is that enough, or do you want a noise figure for MODIS
+  from the literature?
+>A. Make your own estimate, but we will acknowledge these are at best approxiamte
+- M27. **How the files are read on `profx`.** Lazy reads over https, as
+  for the PACE aerosol products, or downloads (17 MB each, about 37 GB
+  for 2,175 granules)? I would read lazily and cache one small table.
+>A. Read lazily and cache one small table.
+
+#### 3. Answers M16–M27 read; last round (2026-12-26)
+
+I read your answers. Nothing was run and no prompt is written. Answer
+under each question with `>A.`.
+
+**How I read your answers:**
+
+| | decision |
+|---|---|
+| M16 | the red: MODIS against PACE at the same matchup, and MODIS near minus far in its own `back`. No water model |
+| M17 | Rrs only; no MODIS bbp |
+| M18 | the MODIS pixel within 4 h of the float (PACE stays at 3 h) |
+| M19 | PACE matchups before 1 March 2026 (2,175; 472 near); results split by 2024, 2025 and early 2026 |
+| M20 | **the absolute PACE − MODIS level is the main result**, with the degradation acknowledged |
+| M21 | MODIS angles computed, checked on about ten geolocation files; download them all only if `back` differs by more than 1° |
+| M22 | the same near and far limits and pair limits, but **the MODIS near-against-far comparison is secondary** |
+| M23 | `l2gen` on four MODIS cycles, only to check the shortcut `f` |
+| M24 | the nearest unflagged MODIS pixel; the 3 × 3 median and scatter stored beside it |
+| M25 | land bands dropped: **412, 443, 488, 531, 547, 667, 678 nm** remain |
+| M26 | errors estimated from the data, stated as approximate |
+| M27 | lazy reads on `profx`, one small cached table |
+
+**Two consequences of these answers that you should see:**
+
+- **The seven bands leave a gap from 547 to 667 nm.** The PACE offset
+  was measured at 555 nm and in the red continuum (618–672 nm). MODIS
+  will test it at 412–547 nm and at 667 and 678 nm only. The power-law
+  index will rest on five bands from 412 to 547 nm.
+- **Goal 2 says "near 650 nm", and the only MODIS band there (645 nm)
+  is now dropped.** See M29.
+
+**The main result (M20)**
+
+- M28. **What should the absolute level tell us?** Until now every
+  offset in the reports was a difference between two geometries of
+  PACE. PACE − MODIS over the whole sample is a different measurement:
+  it would show a bias of PACE at every geometry, which the pairs
+  cannot see. Is that the hypothesis, that PACE Rrs is high everywhere
+  and not only near backscatter? Knowing this tells me which figure
+  comes first: PACE − MODIS per band over the whole sample, or
+  PACE − MODIS against PACE's `back`.
+>A. PACE - MODIS against PACE's `back` will lead
+- M29. **645 nm.** May I store Rrs(645) in the cached table without
+  using it in the results? It costs nothing, and it is the one band
+  inside PACE's red continuum. If the 667 and 678 nm results are
+  unclear, it would be there.
+>A. Yes, store it
+- M30. **How is "similar" decided?** With an absolute level as the
+  result, we need a size below which PACE and MODIS agree. Proposals:
+  - (a) in sr⁻¹ against the PACE offsets already measured: 129 and
+    6 × 10⁻⁵ sr⁻¹ at 442 and 672 nm (near minus far, 34 floats);
+  - (b) in percent against the usual accuracy goal of 5 % in the blue
+    for clear water.
+
+  I would report both and judge by (a). Which do you want, and is there
+  a number from the workshop for the size of the MODIS degradation in
+  Rrs? I found only "a negative bias in chlorophyll".
+>A. Report both and judge by (a).  I am not aware of a number
+- M31. **How to acknowledge the degradation in the results.** You chose
+  not to test it. I would still show PACE − MODIS for the far matchups
+  (PACE `back` > 50°) by year, in one table, stated as a description
+  and not a test. If that level moves with the year by as much as the
+  main result, the report says the result cannot be separated from the
+  degradation. Is that the acknowledgement you have in mind, or only a
+  sentence citing NASA's notice?
+>A. Yes, examine the level throughout the year and see if it moves
+- M32. **Against what is PACE − MODIS shown?** I would bin it against:
+  PACE's `back`, the year, Argo bbp(700) and Argo chlorophyll, the
+  solar zenith, MODIS's own `back`, and the time between the two
+  satellites. Anything to add or drop? Argo bbp matters because it
+  separates an additive difference from a multiplicative one, as in
+  `additive_offset_report.md`.
+>A. This is a fine liest
+- M33. **Difference or ratio?** I would give PACE − MODIS in sr⁻¹ as
+  the main quantity, since the PACE offset is additive, and the ratio
+  PACE / MODIS beside it. Agreed?
+>A. Agreed
+
+**The matchups**
+
+- M34. **Two pixels, two places.** The PACE pixel and the MODIS pixel
+  are each within 3 km of the float, so they can be up to 6 km apart.
+  Do you want a limit on the distance between them (I would say 3 km),
+  or only the distance stored as a column?
+>A. Yes, limit the distance to 3 km
+- M35. **Time between the satellites.** With MODIS within 4 h of the
+  float and PACE within 3 h, the two can be up to 7 h apart, though
+  the median is 1 to 2 h. A limit, or only a column? I would store it
+  and show that the result does not depend on it (M32).
+>A. Do your recommendation
+- M36. **MODIS flags.** PAB's standard ocean mask applied to the MODIS
+  `l2_flags`, as for PACE? The MODIS files also carry PRODWARN and
+  MODGLINT, which the mask does not use. Aqua does not tilt, so
+  moderate glint will be more common than for PACE. I would use the
+  standard mask and store the other bits, so that a stricter cut can
+  be tried without a new read.
+>A. Use your suggestion
+
+**The aerosol products**
+
+- M37. **Compare `aot` and `angstrom` too?** The MODIS file has
+  `aot_869` and `angstrom`, and we hold PACE's for every matchup
+  (`atmcorr_aerosol_v2.1.csv`). Storing them is free. Comparing them
+  bears on M14: the two sensors share the aerosol scheme, so a
+  PACE − MODIS difference in Rrs with equal aerosol would point away
+  from it. Store only, or store and compare?
+>A. Let us store and compare
+
+**The secondary part (M22, M23)**
+
+- M38. **When does the MODIS `f` come?** It needs MODIS near and far
+  pairs, which may be few, and the `l2gen` check needs MODIS support in
+  OCSSW on `profx` (L1A and geolocation files, the MODIS tables). I do
+  not know whether that is installed. I would put the MODIS near-far
+  comparison, the `f` and the `l2gen` check in a second section, run
+  after the main result and only if enough MODIS pairs exist. Do you
+  agree, and what is "enough"? I would say 10 pairs.
+>A. Yes, I agree.  And 15 pairs is enough
+
+**Deliverables**
+
+- M39. **Who is this for, and by when?** The untracked figures suggest
+  the AWOC 2026 talk. Is there a date, and do you want talk-ready
+  figures from this doc, or the report first and figures later?
+>A. It is for me, and we will work on it together the next day or so
+
+#### 4. Answers M28–M39 read; prompts written (2026-12-26)
+
+I read your answers, added a Decisions section to Context, and wrote
+thirteen prompts under Prompts/Execution. Nothing was run.
+
+**How I read your last answers:**
+
+| | decision |
+|---|---|
+| M28 | PACE − MODIS against PACE's `back` leads |
+| M29 | Rrs(645) stored, not used |
+| M30 | both sr⁻¹ and percent; judged in sr⁻¹ against PACE's offset |
+| M31 | PACE − MODIS of far matchups against date |
+| M32, M33 | the list of comparisons stands; difference first, ratio beside it |
+| M34 | the two pixels at most 3 km apart |
+| M35 | time between the satellites stored, not limited |
+| M36 | the standard mask; the other bits stored |
+| M37 | aerosol products stored and compared |
+| M38 | secondary part last, with at least 15 MODIS pairs |
+| M39 | for you; worked on together over the next day or so |
+
+**The prompts:**
+
+| prompt | what it does | stops for you |
+|---|---|---|
+| 1 | setup check; Aqua granules for 2,175 matchups (CMR only) | if data are missing |
+| 2 | pilot read of 40 matchups; timing | yes |
+| 3 | full extraction, in the background | if fewer than 100 near remain |
+| 4 | MODIS angles, checked on ten geolocation files | if the check fails |
+| 5 | PACE at the MODIS bands; the comparison table | |
+| 6 | main result: PACE − MODIS against PACE's `back`, 412–547 nm | |
+| 7 | dependence on date, year, bbp and the rest | |
+| 8 | the red, 667 and 678 nm (goal 2) | |
+| 9 | the aerosol products | |
+| 10 | the report; count of MODIS pairs | yes |
+| 11–13 | secondary: MODIS near minus far, the shortcut check, the MODIS `f` | 12, if `l2gen` cannot run MODIS |
+
+**Choices of mine you may want to change:**
+
+- C1. **How prompt 6 decides.** For each band it compares
+  ΔD = D(near) − D(far) with PACE's own near minus far offset on the
+  same matchups. The water cancels in D, since both sensors see the
+  same float cycle. ΔD equal to PACE's offset means MODIS does not see
+  it; ΔD of zero means MODIS sees it too. This is how I turned "judge
+  by (a)" of M30 into a rule.
+- C2. **The absolute level** is D of the far matchups (`back` > 50°),
+  where PACE and Argo agree. D over the whole sample is in prompt 5,
+  without interpretation.
+- C3. **"Opus" without a version.** Your prompt says Opus; the logs of
+  `f_estimates.md` say Opus 5.6. Add the version if it matters.
+- C4. **The stop in prompt 3** at fewer than 100 near matchups is my
+  number. With 472 near before any loss, and about 70–90 % having a
+  granule before clouds, I expect 150–300.
+- C5. **The secondary pairs** use the limits of `f_estimates.md` F11
+  unchanged, in MODIS's own `back`.
+- C6. **Each prompt writes an entry in a new Q&A/Execution section,**
+  as the other prompt docs do.
+
+**One thing I could not check from the laptop:** whether OCSSW on
+`profx` has the Aqua MODIS tables. Prompt 5 needs only the response
+functions and names a second source. Prompt 12 needs the full MODIS
+support and checks for it first.
+
+### Execution
+
 ## Logs
 
 ### 2026-12-26 (Context read, questions M1–M15 asked, Prep prompt 1)
@@ -308,3 +1019,62 @@ Model: Fable 5.2. Run on the laptop. Details are in Q&A/Prep entry 1.
   - PACE's `back` does not apply to the MODIS pixel; MODIS needs its
     own geometry.
 - **Open:** M1–M15.
+
+### 2026-12-26 (Answers M1–M15 read, MODIS status looked up, questions M16–M27 asked, Prep prompt 2)
+
+Model: Fable 5.2. Run on the laptop. Details are in Q&A/Prep entry 2.
+
+- **Changed in the doc:** the two carried-over Context lines (the
+  machine, and the open point this doc takes up). No prompt written.
+- **Looked up:** NASA's notices on MODIS ocean color. The pages
+  refused a direct fetch, so the content is from search summaries.
+- **Run:** one MODIS L2 file opened over https; a CMR search for
+  `MODISA_L2_OC` over a random 120 matchups before March 2026. Scratch
+  script only, nothing added to the repo, no write to `pab.db`.
+- **Learned:**
+  - NASA states the MODIS ocean color products are degraded from early
+    2023, so the whole PACE period is affected. Three recalibrations
+    followed; the files served now are R2022.0.3.
+  - The MODIS L2 file has ten Rrs bands, no Rrs uncertainty and no
+    viewing angles.
+  - MODIS is processed with `aer_opt = −17` and `glint_opt = 1`; PACE
+    with −18 and 3.
+  - 70 % of the sampled matchups have an Aqua granule within 3 h of the
+    float, before clouds: 79 % in 2024, 67 % in 2025, 43 % in early
+    2026. Aqua now passes about 2 h after PACE.
+- **Open:** M16–M27.
+
+### 2026-12-26 (Answers M16–M27 read, questions M28–M39 asked, Prep prompt 3)
+
+Model: Fable 5.2. Run on the laptop. Details are in Q&A/Prep entry 3.
+
+- **Read:** the answers to M16–M27; `talks/AWOC2026/fig_rrs_bbp.py` and
+  its prompt doc, to see what the 650 nm figure of the talk shows (a
+  Hydrolight figure, not a PACE comparison).
+- **Run:** nothing. No prompt written, no code change.
+- **Learned:**
+  - The main result is now the absolute PACE − MODIS level; the MODIS
+    near-against-far comparison and the MODIS `f` are secondary.
+  - With the land bands dropped, seven bands remain, with a gap from
+    547 to 667 nm and no band inside PACE's red continuum.
+  - The MODIS pixel may be 4 h from the float; PACE stays at 3 h.
+- **Open:** M28–M39.
+
+### 2026-12-26 (Answers M28–M39 read, Decisions and thirteen prompts written, Prep prompt 4)
+
+Model: Fable 5.2. Run on the laptop. Details are in Q&A/Prep entry 4.
+
+- **Changed in the doc:** a Decisions section in Context; prompts 1–13
+  under Prompts/Execution (1–10 the main part, 11–13 the secondary
+  part); an empty Q&A/Execution section.
+- **Read:** the answers to M28–M39; the prompts of `f_estimates.md`
+  for their form; the headers of `f_shortcut.py`, `f_pairs.py`,
+  `f_table.py` and `fig_atmcorr.py` for what can be reused.
+- **Run:** nothing. No code change.
+- **Learned:**
+  - The water cancels in PACE − MODIS at one matchup, so
+    D(near) − D(far) can be set directly against PACE's own offset.
+  - The lazy pixel read and the flag-bit check already exist for PACE
+    in `fig_atmcorr.py`; the pair limits are in `f_pairs.py`.
+- **Open:** C1–C6 of Q&A/Prep entry 4; whether `profx` has the MODIS
+  tables of OCSSW.
