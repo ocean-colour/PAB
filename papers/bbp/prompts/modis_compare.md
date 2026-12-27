@@ -2195,6 +2195,87 @@ fixed PACE `back`.
   prompt 10. Yes, and which?
 >A. Sure, let us try that on this limited set
 
+#### 10. The report is written; 8 MODIS pairs, so the secondary part stops (2026-12-26)
+
+Your answer to E6 is applied first, because it bears on the report.
+
+**In short:**
+
+- **Report:** `papers/bbp/Analysis/modis_compare_report.md`.
+- **E6: the offset of PACE stays** when PACE chooses its aerosol model as
+  MODIS does. The spectral matching is not the cause.
+- **8 MODIS pairs from 4 floats,** below the 15 agreed. Prompts 11–13 do
+  not run.
+- **One correction to the argument of M14** (below).
+
+**E6: PACE with `aer_opt = −17`.** `modis_aeropt.py`; both cycles of the
+six pairs, 12 runs of about half a minute. Two repeats with −18 return
+the stored baseline exactly. Near minus far, in 10⁻⁵ sr⁻¹:
+
+| pair | 442 nm, −18 → −17 | removed | 555 nm | 672 nm |
+|---|---|---|---|---|
+| 3902641/33–32 | 182 → 160 | 12 % | 72 → 61 | 28 → 22 |
+| 3902641/41–40 | 149 → 125 | 16 % | 64 → 49 | 23 → 15 |
+| 1902605/309–221 | 216 → 210 | 3 % | 76 → 74 | 18 → 17 |
+| 2902882/96–95 | 196 → 196 | 0 % | 47 → 47 | 4 → 4 |
+| 5905505/206–236 (no offset) | −50 → −61 | – | 26 → 20 | −10 → −13 |
+| 2902882/113–112 (no offset) | 17 → 31 | – | 3 → 12 | −7 → −2 |
+
+- It answers point 3 of entry 9: an offset in PACE alone does not come
+  from its way of choosing the model. The aerosol tables of OCI are the
+  same in both runs and are not tested.
+- `atmospheric_corrections_report.md` §11 does not have this switch. I
+  did not change that report.
+
+**The count** (`modis_pairs.py`, `modis_pairs.csv`), in MODIS's own
+`back`, limits F11:
+
+| limit, applied in order | combinations | near cycles |
+|---|---|---|
+| near < 20° and far > 40° | 742 | 110 |
+| far > 50° | 568 | 101 |
+| Argo bbp(700) within 20 % | 149 | 65 |
+| Argo chlorophyll within 25 % | 42 | 30 |
+| at most 30 days apart | 9 | **8** |
+
+- A separate brute-force count gives the same 9 and 8.
+- **8 floats have at least 3 near and 3 far;** 40 have at least one of
+  each.
+- Without the limit on days there are 30 pairs. Without any other single
+  limit there are 12 to 14.
+- These come only from the matchups of PACE. Aqua over the floats on
+  other days was never searched, and could give more.
+
+**The correction to M14.** We wrote: if MODIS shows no offset where PACE
+does, the cause is in OCI. That does not follow from ΔD alone. When PACE
+is near its backscatter, MODIS is near its own in only 53 of 177
+matchups. A fault that both share, and that follows each sensor's own
+angle, would then show in PACE and not in MODIS at the same matchup.
+
+- **What ΔD does show:** at least part of the offset is not in the water,
+  and follows PACE's view.
+- **What would separate the two:** MODIS near its own backscatter. The
+  fit on both angles of entry 6 finds MODIS low there (−40 at 412 nm)
+  and not high, which speaks against a shared fault. The MODIS scan may
+  imitate it.
+- The report says this in its summary and in §10.
+
+**NASA's statements on the degradation** in the report are second-hand
+(search summaries, Q&A/Prep entry 2). Please check the wording in a
+browser before it is quoted.
+
+**Question for JXP:**
+
+- E7. **Run the per-float part of prompt 11 all the same?** With 8 pairs
+  the `f` of prompts 12 and 13 is not worth its cost. But prompt 11
+  needs no pairs. It asks whether MODIS has an offset near its own
+  backscatter, which is the test that M14 needs, and 170 near and 349
+  far matchups are at hand. I would run it within floats (40 floats with
+  one of each), at equal Argo chlorophyll and bbp, and look at near and
+  far inside one part of the MODIS scan where that is possible. It
+  downloads nothing. The other way is to stop here. Which?
+>A.
+
 ## Logs
 
 ### 2026-12-26 (Context read, questions M1–M15 asked, Prep prompt 1)
@@ -2475,3 +2556,25 @@ Model: Opus 5.6. Run on `profx`. Details are in Q&A/Execution entry 9.
   - ΔD stays at equal aerosol, and with the aerosol in the fit. The
     aerosol does not explain the dependence on the MODIS geometry.
 - **Open:** E6, a run of PACE with `aer_opt = −17`.
+
+### 2026-12-26 (The report, the pair count, and PACE with `aer_opt = −17`, Execution prompt 10)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Execution entry 10.
+
+- **Read:** the answer to E6 (run PACE with MODIS's aerosol option on the
+  six pairs).
+- **Changed:** new `papers/bbp/Analysis/modis_compare_report.md`,
+  `py/modis_aeropt.py` and `py/modis_pairs.py`. Written beside the cached
+  table: `modis_pairs.csv`, `modis_pairs_report.txt`,
+  `aeropt_report.txt`, `aeropt.log`. 14 `l2gen` runs in
+  `scrutinize/<wmo>_<cycle>/runs/sw_aer17/` (12) and `sw_aer18/` (2). No
+  write to `pab.db`.
+- **Checks:** the −18 repeats equal the baseline to the last digit; the
+  pair count is the same by brute force.
+- **Learned:**
+  - With `aer_opt = −17` PACE keeps 84–100 % of the offset at 442 nm in
+    the four pairs that have one.
+  - 8 MODIS pairs from 4 floats, below 15: the secondary part stops.
+  - ΔD alone does not show that the fault is in OCI, because MODIS is
+    mostly not near its own backscatter when PACE is.
+- **Open:** E7, the per-float part of prompt 11 without the pairs.

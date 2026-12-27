@@ -127,6 +127,15 @@ uses most are repeated.
 - **Feng and Hu (2016)** is in `papers/bbp/context/feng2016.pdf` (K21).
 - **The order of the prompts** is that of K22.
 
+### Decisions (Q&A/Analysis entry 1)
+
+- **P2** (K24): the 99 matchups with no cloud in the box stay in, all
+  ranked as the farthest.
+- **Cut discs and changes of tilt** (K25): not left out. P1 and P2 run on
+  every matchup. The repeat without them is a check only.
+- **P2 and the pixel size** (K26): next to P2 as named, the partial
+  correlation with the pixel size held fixed, labelled exploratory.
+
 ### What is known about cloud near a clear pixel
 
 Written on 2026-12-26 (Q&A/Prep entry 3). What was read is stated for
@@ -1396,6 +1405,94 @@ sun side for 50 %.
   labelled exploratory. Agreed?
 >A. Yes, that's fine
 
+#### 2. The new pairs (2026-12-26)
+
+I read the answers to K24–K26 and recorded them in "Decisions
+(Q&A/Analysis entry 1)". Prompt 2 is done. Code:
+`papers/bbp/Analysis/py/cloud_pairs.py`. In
+`$PAB_DATA_DIR/scrutinize/clouds/`: `cloud_pairs.csv` (339 pairs),
+`cloud_pairs_spectra.npz` (the Rrs differences and their 1σ at every
+band) and `cloud_pairs_report.txt` (every number below). Figure:
+`figs/fig_cloud_pairs.png`. The Rrs differences are stored. They were not
+compared with cloud, and no summary of them was printed.
+
+**The count is the expected one:** 199 new pairs of 51 floats, with 27,
+141 and 31 pairs at a mean `back` of < 20°, 20–40° and > 40°. They hold
+322 distinct cycles, none of them in the 140 `f` pairs.
+
+**What each limit removes.**
+
+| limit, in sequence | combinations left | earlier cycles left | earlier cycles if only this limit is dropped |
+|---|---|---|---|
+| same float, no `f` cycle | 16,191 | 1,931 | – |
+| `back` within 10° | 5,839 | 1,399 | 392 |
+| bbp within 20 % | 2,285 | 885 | 264 |
+| chlorophyll within 25 % | 779 | 453 | 331 |
+| at most 30 days | 274 | 199 | 453 |
+
+**Check on the `f` pairs.** The 140 pairs are those of `f_table.csv`. Their
+offsets equal `f_spectra.npz` exactly, and σ(442) agrees.
+
+**The three sets.**
+
+| | new | real | control |
+|---|---|---|---|
+| pairs, floats | 199, 51 | 99, 33 | 41, 23 |
+| days apart, median | 10 | 10 | 17 |
+| pairs of the largest float | 21 | 11 | 4 |
+| share of the 5 largest floats | 39 % | 43 % | 41 % |
+| pairs that share a later cycle | 31 | 48 | 0 |
+| pairs in a chain (a cycle later in one pair, earlier in another) | 108 | 0 | 18 |
+
+- **Regions of the new pairs:** Mediterranean 125 (West 50, Ionian and
+  Levant 41, Adriatic 18, Tyrrhenian 16), Pacific 42 (14 of them
+  equatorial), Atlantic 15, Baltic 12, Indian Ocean 5. So 63 % are
+  Mediterranean, as in the `f` pairs.
+- **Days apart, new pairs:** 76 within 7 days, 40 at 7–14, 53 at 14–21
+  and 30 at 21–30.
+- **The largest floats** are 2903797 (21 pairs), 6990686 (19), 1902347
+  (14), 1902605 and 4903847 (12 each). 24 floats have one pair.
+
+**The spread of the cloud difference is not small.** The difference of the
+`CLDICE` fraction within 50 km, new pairs:
+
+- Median 0.000; 16–84 % from −0.19 to +0.19; standard deviation 0.23. The
+  real pairs have 0.20 and the control pairs 0.21.
+- 52 % of the pairs differ by more than 0.1 and 30 % by more than 0.2.
+- Two unrelated matchups would differ with 0.32. So the cloud of two
+  cycles of one float is only weakly alike.
+
+**Power of P1.** The lead of `f_estimates_report.md` §6 was ρ = +0.29. The
+smallest ρ found with 80 % power in a two-sided 5 % test:
+
+| assumption | effective number | smallest ρ |
+|---|---|---|
+| every pair independent | 199 | 0.20 |
+| pairs that share a cycle allowed for | 163 | 0.22 |
+| one independent value per float | 51 | 0.38 |
+
+- The cloud difference is almost uncorrelated between the pairs of one
+  float (intraclass correlation +0.05). So the second row is the
+  realistic one.
+- **P1 can find an effect as large as the old lead, but not one of half
+  that size.** Leads found after the fact tend to be too large. If P1
+  finds nothing, the statement is a limit on ρ and not "no effect".
+- Within one group of `back` only 20–40° (141 pairs) has much power.
+
+**Two things to know before prompt 3.**
+
+- **The same `back` is not the same view.** θ_v differs by −15° to +20°
+  (16–84 %) within a new pair, since a pair can lie on two sides of the
+  swath. The cloud difference has ρ = −0.10 with the difference of θ_v and
+  of the pixel size, and −0.01 with that of `back`. The risk for P1 is
+  small. I would give the partial ρ with the pixel size next to P1 too, as
+  in K26, labelled exploratory.
+- **28 new pairs have a side with no cloud in the box.** Their difference
+  of the distance to cloud is empty. P1 does not use it. For the
+  exploratory tests I would rank such a side as the farthest, as in K24.
+
+No new questions. Say so if you disagree with these two.
+
 ## Logs
 
 ### 2026-12-26 (Context read, ten questions on the goals, Prep prompt 1)
@@ -1536,3 +1633,23 @@ sun side for 50 %.
     25–50 km.
   - While OCI changes its tilt the scans lie 2–5 km apart: 60 matchups.
   - Some granules have 1,710 scans. `l2gen_run.box` stops at 1,709.
+
+### 2026-12-26 (The new pairs at the same `back`, Analysis prompt 2)
+
+- **Read:** the answers to K24–K26; `f_pairs.py`, `f_follow.py`
+  (`spectra`, `basin`), `l2gen_humid.py` (`load`).
+- **Changed in the doc:** "Decisions (Q&A/Analysis entry 1)" in Context;
+  Q&A/Analysis entry 2.
+- **Written:** `cloud_pairs.py`, `figs/fig_cloud_pairs.png`.
+- **Run:** on `profx`, 5 s. No download.
+- **Checked:** the count equals that of the laptop (199 pairs, 51 floats);
+  the 140 `f` pairs and their spectra equal the old files. The selection
+  sees no R, Rrs or cloud column.
+- **Learned:**
+  - The difference of the cloud fraction within 50 km has a standard
+    deviation of 0.23 in the new pairs, as wide as in the `f` pairs.
+  - P1 can find |ρ| of about 0.22 or more with 80 % power. The old lead
+    was 0.29.
+  - 108 of the 199 pairs are chained by a shared cycle. That costs little
+    power (199 pairs count as 163).
+  - Pairs at the same `back` still differ in θ_v, by up to 20° or so.
