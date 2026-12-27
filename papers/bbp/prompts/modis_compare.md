@@ -1115,6 +1115,126 @@ solar time 14.0–14.7 h). I recomputed the totals from the CSV myself
 the 267 matchups without a granule within 4 h have one within 50 km of
 the float, so a few may be real misses. They were not added.
 
+#### 2. Pilot read: 15 of 40 matchups give a MODIS pixel (2026-12-26)
+
+Your answer to C1–C6 of Q&A/Prep entry 4 is read: the six choices stand.
+**The full run has not been started. It waits for your answer below.**
+
+**The code.** `modis_match.py pilot` draws 14, 13 and 13 matchups from
+2024, 2025 and 2026 (fixed seed), reads them and reports. The rows are
+in `modis_pixels_pilot.csv`, beside `modis_granules.csv`.
+
+- **PACE's pixel position** comes from `matchup_pixels` in `pab.db`
+  (read only), not from the L2 file.
+- **Only the lines near the float are read.** The line is found from the
+  end points of each scan line; the file is stored in blocks of 256
+  lines, and only the block or two that hold the float are fetched.
+- **The flag bits** of all 40 files agree with `pab.pace.flags`.
+- **The version** is R2022.0.3 in all 40 files, which CMR could not say.
+- **Stored beyond the list of the prompt:** `nflh` (for prompt 8); the
+  ends and centre of the scan line and the orbit direction (for the
+  angles of prompt 4); the flags of the nearest pixel, also for the
+  matchups that are lost.
+
+**What the 40 give:**
+
+| year | drawn | a pixel | all pixels flagged | scan line beyond 4 h |
+|---|---|---|---|---|
+| 2024 | 14 | 8 | 6 | 0 |
+| 2025 | 13 | 3 | 9 | 1 |
+| 2026 | 13 | 4 | 9 | 0 |
+| all | 40 | 15 | 24 | 1 |
+
+By PACE `back`: 4 of 9 near, 5 of 19 between, 6 of 12 above 50°.
+
+- **Flags are nearly the whole loss.** Of the 24 flagged matchups, the
+  pixel nearest to the float has CLDICE in 21, HILT in 13, HIGLINT in
+  10, STRAYLIGHT in 4, HISATZEN in 4 and HISOLZEN in 1 (a pixel can
+  have several).
+- **No matchup was lost by the distance to PACE's pixel,** and no read
+  failed.
+- Two matchups got their pixel from the second candidate.
+
+**What to expect from the full run.** With the yield of each year
+applied to the 1,954 matchups that have a candidate: about 700
+matchups, of which about 155 near and 160 far. The pilot is small, so
+the near count is uncertain by about ±35 (1σ). It should pass the limit
+of 100 in prompt 3, but this is not certain.
+
+**Time:**
+
+- One matchup takes 8.5 s on average (10.4 s median with a pixel, 7.6 s
+  flagged), measured with five processes at once.
+- The 40 took 78 s with five processes. **The full run should take about
+  one hour with five processes.**
+
+**Ten rows:**
+
+| float / cycle | year | PACE `back` | line, pixel | to float (km) | to PACE (km) | Aqua − float (h) | Aqua − PACE (h) | good of 3 × 3 | `aot_869` | `angstrom` | `chlor_a` |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1902683 / 369 | 2025 | 35.9 | 748, 213 | 0.59 | 0.58 | 3.81 | 2.64 | 9 | 0.09 | 1.76 | 18.41 |
+| 2902273 / 246 | 2026 | 45.2 | 444, 405 | 0.32 | 1.68 | 2.31 | 2.64 | 6 | 0.09 | 1.08 | 0.33 |
+| 2903797 / 44 | 2024 | 6.5 | 1175, 516 | 0.65 | 0.78 | 2.19 | 1.09 | 9 | 0.06 | 0.77 | 0.08 |
+| 2903862 / 34 | 2024 | 64.6 | 1253, 1184 | 0.23 | 1.62 | 2.31 | 1.33 | 5 | 0.09 | 0.70 | 0.10 |
+| 2903902 / 48 | 2024 | 48.2 | 1464, 818 | 0.33 | 0.94 | 2.05 | 1.57 | 9 | 0.09 | 0.78 | 4.20 |
+| 2904029 / 6 | 2026 | 16.5 | 1533, 118 | 0.25 | 0.66 | 3.26 | 2.49 | 9 | 0.05 | 1.31 | 2.23 |
+| 4903760 / 55 | 2024 | 101.5 | 1784, 1302 | 1.52 | 2.43 | 2.08 | 1.28 | 3 | 0.01 | 2.07 | 0.38 |
+| 4903847 / 7 | 2025 | 6.4 | 477, 747 | 0.42 | 0.99 | 2.68 | 1.60 | 9 | 0.06 | 1.43 | 0.07 |
+| 5905519 / 180 | 2026 | 61.3 | 109, 745 | 0.56 | 1.91 | 3.62 | 2.77 | 9 | 0.13 | 0.61 | 0.07 |
+| 5907088 / 167 | 2026 | 51.7 | 1276, 107 | 0.28 | 0.64 | 2.82 | 3.22 | 9 | 0.01 | 1.88 | 0.23 |
+
+Their Rrs, in 10⁻⁵ sr⁻¹ (same order; 469, 555 and 645 are land bands):
+
+| float / cycle | 412 | 443 | 469 | 488 | 531 | 547 | 555 | 645 | 667 | 678 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1902683 / 369 | −129 | −42 | 15 | 83 | 170 | 184 | 172 | 51 | 64 | 71 |
+| 2902273 / 246 | 388 | 347 | 320 | 308 | 203 | 163 | 134 | 15 | 25 | 36 |
+| 2903797 / 44 | 944 | 910 | 777 | 661 | 259 | 190 | 163 | 23 | 22 | 24 |
+| 2903862 / 34 | 922 | 740 | 639 | 527 | 195 | 150 | 115 | −4 | 15 | 17 |
+| 2903902 / 48 | 51 | 112 | 150 | 177 | 248 | 239 | 217 | 72 | 66 | 75 |
+| 2904029 / 6 | 296 | 219 | 204 | 260 | 266 | 279 | 253 | 48 | 62 | 117 |
+| 4903760 / 55 | 351 | 155 | 107 | 176 | 105 | 86 | 62 | −32 | 30 | 37 |
+| 4903847 / 7 | 1073 | 964 | 827 | 670 | 262 | 191 | 158 | 22 | 18 | 19 |
+| 5905519 / 180 | 1230 | 914 | 770 | 630 | 248 | 181 | 144 | 30 | 21 | 23 |
+| 5907088 / 167 | 504 | 467 | 429 | 414 | 205 | 179 | 176 | −7 | 27 | 33 |
+
+The median 3 × 3 scatter of the 15 pixels, in 10⁻⁵ sr⁻¹, is 11.6, 10.4,
+8.7, 5.9, 5.0, 1.9 and 1.7 at the seven ocean bands (412 to 678 nm), and
+3.7 at 645 nm.
+
+**Things to know:**
+
+- **Negative Rrs passes the standard mask.** One kept pixel (1902683 /
+  369, chlorophyll 18 mg m⁻³) has Rrs below zero at 412 and 443 nm. A
+  few such pixels will be in the full table. Differences are not hurt
+  by them, but the ratio PACE / MODIS is.
+- **PRODFAIL is set on 5 of the 15 kept pixels and is harmless.** The
+  only stored product missing at all five is `pic` (one also lacks
+  `poc`). Neither is used, and all ten Rrs are there.
+- **MODGLINT is set on 5 of the 15,** against 14 % of the PACE
+  matchups. Prompt 7 tests it.
+- **Six matchups have a float position that no longer fits.** For
+  2903938 (cycles 19, 27, 44, 55) and 4903828 (cycles 20, 42), the
+  distance from the float position in `profiles` to PACE's pixel is not
+  the `distance_km` stored with the matchup. The position was probably
+  revised after the matchup was made. Five are still within 3 km; 2903938 / 55 is now
+  24 km from its PACE pixel. MODIS uses the present position, so that
+  one cannot give a pixel. This affects other rows of these floats in
+  `pab.db` outside this sample, and is not a matter for this doc.
+
+**Checks made:** for six granules (four with a pixel, two flagged) I read
+the whole granule and applied the rule by brute force, with separate
+code. The number of pixels within 3 km, the number unflagged, the line
+and pixel chosen and Rrs(443) are the same in all six. A second run
+reads nothing and leaves the file unchanged.
+
+**Questions**
+
+- E1. **May I start the full run** (prompt 3): 1,954 matchups, about one
+  hour, five processes in the background?
+- E2. **2903938 / 55:** leave it out of the sample, as it no longer meets
+  dx < 3 km? I would. It changes nothing in the MODIS result.
+
 ## Logs
 
 ### 2026-12-26 (Context read, questions M1–M15 asked, Prep prompt 1)
@@ -1222,3 +1342,24 @@ and ran the code. Run on `profx`. Details are in Q&A/Execution entry 1.
   - Aqua passes 1.1 h after PACE in 2024 and 2.0 h after in early 2026.
 - **Open:** C1–C6 of Q&A/Prep entry 4, unanswered; the yield after
   clouds and flags (prompt 2).
+
+### 2026-12-26 (Pilot read of 40 MODIS matchups, Execution prompt 2)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Execution entry 2.
+
+- **Read:** the answer to C1–C6 of Q&A/Prep entry 4 (all six stand).
+- **Changed:** `modis_match.py` now reads the MODIS pixel of a matchup
+  (`pilot`; cache `modis_pixels_pilot.csv`, log `pilot.log`). No write
+  to `pab.db`.
+- **Run:** 40 matchups, five processes, 78 s, no failed read.
+- **Learned:**
+  - 15 of 40 give a pixel; 24 are lost to flags (clouds first, then
+    HILT and glint) and one to the 4 h limit on the scan line.
+  - Expected from the full run: about 700 matchups, about 155 ± 35 near,
+    in about one hour.
+  - The files are R2022.0.3; their flag bits agree with `pab.pace.flags`.
+  - PRODFAIL on MODIS means a missing `pic` here, not a bad Rrs.
+    Negative blue Rrs can pass the standard mask.
+  - Six matchups of floats 2903938 and 4903828 have a float position in
+    `profiles` that differs from the one they were matched with.
+- **Open:** E1 (start the full run) and E2 (2903938 / 55).

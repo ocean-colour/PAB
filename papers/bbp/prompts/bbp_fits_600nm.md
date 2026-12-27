@@ -1540,3 +1540,16 @@ Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 6.
 - **Time per fit:** 116–189 s on two AMD nodes with 25 workers. The full run
   should take 2–3 h there, and up to 7 h on a slow node.
 - **Not done:** the full run. It waits for the user's go-ahead.
+
+### 2026-12-26 (The full blue-fit job is running, Blue fits prompt 4, last part)
+
+Model: Opus 5.6, on `profx`. You gave the go-ahead.
+
+- **Started:** `pab-blue-fit`, image `pab:2.1.0-blue3`, 2,730 matchups, 50
+  workers. The fits began at 17:48 on 26 December (PST).
+- **At 17:56:** all startup checks passed. 50 fits written, none failed, 48
+  of them saved on the PVC with their chain files. Writes take 0.3 s or less.
+- **Time:** the first fits took 319–409 s, compilation included, on an AMD
+  EPYC 7713. With 25 workers the same processor took about 200 s, so 50 on
+  one node are slower. The run may need 3–5 h, not the 2–3 h of entry 6.
+- **Next:** prompt 5, when the log ends with `BLUE_FIT_DONE rc=0 gates=0`.

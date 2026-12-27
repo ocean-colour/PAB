@@ -1,6 +1,6 @@
 """
-Aqua MODIS granules over the PACE–Argo matchups
-(``papers/bbp/prompts/modis_compare.md``, Execution prompt 1).
+Aqua MODIS granules and pixels over the PACE–Argo matchups
+(``papers/bbp/prompts/modis_compare.md``, Execution prompts 1 and 2).
 
 **Sample.** The table of :func:`fig_offset.load_table` (dt ≤ 3 h, dx < 3 km,
 no flagged pixels, float 5907147 left out), cut to PACE ``time_start``
@@ -26,7 +26,17 @@ before the scan line over the float. The PACE time is ``time_start`` of the
 table, which is the middle of the PACE granule. ``dt_float_h`` is
 Aqua − float and ``dt_pace_h`` is Aqua − PACE, both signed, in hours.
 
+**The pixel** (:func:`read_granule`). The nearest pixel to the float that is
+unflagged under :data:`pab.pace.flags.STANDARD_OCEAN_MASK`, within
+:data:`MAX_KM` of the float, with a scan-line time within :data:`LIMIT_H` of the
+float, and within :data:`MAX_KM` of PACE's fitted pixel (position from
+``matchup_pixels`` of ``pab.db``). The candidates are tried in order of time
+from the float until one gives a pixel. The files are read lazily over https:
+the lines near the float are found from the end points of each scan line, and
+only the 256-line chunks that hold them are fetched.
+
 Usage:
+    python modis_match.py pilot [--workers N]  # read the 40 pilot matchups, report
     python modis_match.py search [--limit N]   # CMR searches, then the CSV
     python modis_match.py report               # the tables of prompt 1
 """
@@ -34,17 +44,23 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import csv
 import json
+import multiprocessing as mp
 import sqlite3
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 
+import h5py
 import numpy as np
 import pandas as pd
 import requests
 
 import fig_atmcorr as fa          # sibling module: the back groups, the cache folder
 import fig_offset as fo           # sibling module: the matchup table
+import l2gen_humid as lh          # sibling module: position of PACE's fitted pixel
+from pab.pace import flags as l2f
+from pab.pace.extract import haversine_km
 
 # ── constants ─────────────────────────────────────────────────────────────────
 
@@ -72,6 +88,40 @@ TIMEOUT = 60
 OUT_DIR = fa.frs.CACHE_DIR / "modis_compare"
 CACHE_CMR = OUT_DIR / "modis_cmr_cache.jsonl"
 GRANULES_CSV = OUT_DIR / "modis_granules.csv"
+
+#: Largest distance (km) of the MODIS pixel from the float and from PACE's pixel.
+MAX_KM = 3.0
+#: Lines searched on each side of the line nearest to the float. Scans of
+#: 10 lines overlap away from nadir, so the margin is several scans.
+LINE_PAD = 30
+#: The ten Rrs bands (nm); 469, 555 and 645 are land bands, stored and not used.
+BANDS = (412, 443, 469, 488, 531, 547, 555, 645, 667, 678)
+RRS_VARS = tuple(f"Rrs_{b}" for b in BANDS)
+#: Other products at the pixel (``nflh`` is for prompt 8).
+OTHER_VARS = ("aot_869", "angstrom", "chlor_a", "nflh")
+#: Kept of the pixel's scan line, for the angles of prompt 4: its two ends and
+#: centre, the solar zenith at the centre, and the detector.
+LINE_VARS = ("slat", "slon", "clat", "clon", "elat", "elon", "csol_z", "detnum")
+
+#: Outcomes of one granule, from the first test failed to success. A matchup
+#: gets the furthest outcome of its candidates.
+STAGES = ("time", "off_swath", "flagged", "pace_dist", "ok")
+PIXEL_COLS = ("matchup_id", "stage", "n_tried", "granule", "rank", "line", "pixel",
+              "lat", "lon", "scan_time", "dt_float_h", "dt_pace_h", "d_float_km",
+              "d_pace_km", "n_3km", "n_3km_good", "l2_flags", "flags_nearest",
+              "flags_all", *RRS_VARS, *(f"{v}_med" for v in RRS_VARS),
+              *(f"{v}_std" for v in RRS_VARS), "n_box", *OTHER_VARS, *LINE_VARS,
+              "direction", "processing_version", "read_s", "error")
+
+#: Matchups known to have a float position that changed after the matchup was
+#: made (floats 2903938 and 4903828).
+N_MOVED = 6
+
+#: The pilot of prompt 2: matchups drawn per year.
+PILOT_N = {2024: 14, 2025: 13, 2026: 13}
+PILOT_CSV = OUT_DIR / "modis_pixels_pilot.csv"
+#: Parallel reading processes (h5py holds one lock per process, so threads do not help).
+N_WORKERS = 5
 
 #: Display names of the back groups of :data:`fig_atmcorr.BACK_GROUPS`.
 BACK_LABELS = {"lt20": "<20", "20-50": "20-50", "gt50": ">50"}
@@ -328,6 +378,268 @@ def report(df: pd.DataFrame) -> str:
     return "\n".join(L)
 
 
+# ── the MODIS pixel ───────────────────────────────────────────────────────────
+
+def _unit(lat, lon) -> np.ndarray:
+    """Unit vectors (n, 3) of positions in degrees."""
+    la, lo = np.radians(np.asarray(lat, float)), np.radians(np.asarray(lon, float))
+    return np.stack([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)], -1)
+
+
+def nearest_line(att, lat: float, lon: float) -> int:
+    """The scan line whose great circle passes nearest to a position.
+
+    Uses only the end points of each line (``scan_line_attributes``), so the
+    line is right to a few km; :func:`read_granule` searches around it.
+    """
+    n = np.cross(_unit(att["slat"][:], att["slon"][:]), _unit(att["elat"][:], att["elon"][:]))
+    n /= np.linalg.norm(n, axis=1, keepdims=True)
+    off = np.abs(n @ _unit(lat, lon))
+    return int(np.nanargmin(off))
+
+
+def _read(var, sel) -> np.ndarray:
+    """``var[sel]`` as float, fills as NaN, scale and offset applied."""
+    raw = var[sel]
+    get = lambda k, d: np.asarray(var.attrs.get(k, d)).ravel()[0]
+    out = raw.astype(float) * float(get("scale_factor", 1.0)) + float(get("add_offset", 0.0))
+    if "_FillValue" in var.attrs:
+        out[raw == get("_FillValue", 0)] = np.nan
+    return out
+
+
+def read_granule(fs, c: dict) -> dict:
+    """The MODIS pixel of one candidate granule, by the rule of the module doc.
+
+    Args:
+        fs: An https fsspec session (:func:`fig_atmcorr._session`).
+        c: The candidate: ``url``, ``granule``, ``rank``, ``float_lat``,
+            ``float_lon``, ``float_time``, ``pace_lat``, ``pace_lon``,
+            ``pace_time``.
+
+    Returns:
+        A row with ``stage`` (:data:`STAGES`), the counts of pixels within
+        :data:`MAX_KM`, ``flags_nearest`` (flags of the pixel nearest to the
+        float) and ``flags_all`` (bits set in every pixel within the limit).
+        The products are there only when ``stage`` is ``ok``.
+    """
+    out = {"granule": c["granule"], "rank": c["rank"]}
+    # Close both files explicitly: leaving them open at exit segfaults.
+    with fs.open(c["url"], block_size=fa.BLOCK_SIZE, cache_type=fa.CACHE_TYPE) as f, \
+            h5py.File(f, "r") as h:
+        fa.check_flag_bits(h)
+        text = lambda k: np.bytes_(h.attrs[k]).decode()
+        out["processing_version"] = text("processing_version")
+        out["direction"] = text("startDirection")
+        geo, nav, att = h["geophysical_data"], h["navigation_data"], h["scan_line_attributes"]
+
+        # lines around the float
+        n_line = nav["latitude"].shape[0]
+        i0 = nearest_line(att, c["float_lat"], c["float_lon"])
+        lo, hi = max(0, i0 - LINE_PAD), min(n_line, i0 + LINE_PAD + 1)
+        lines = slice(lo, hi)
+        t_line = att["time"][lines]
+        hours = lambda ref: (t_line - ref.timestamp()) / 3600
+        dt = hours(c["float_time"])
+        if np.abs(dt).min() > LIMIT_H:
+            return {**out, "stage": "time", "dt_float_h": dt[np.abs(dt).argmin()]}
+
+        # pixels within the limits
+        lat, lon = _read(nav["latitude"], lines), _read(nav["longitude"], lines)
+        d_float = haversine_km(lat, lon, c["float_lat"], c["float_lon"])
+        d_pace = haversine_km(lat, lon, c["pace_lat"], c["pace_lon"])
+        near = (d_float <= MAX_KM) & (np.abs(dt) <= LIMIT_H)[:, None]
+        out["n_3km"] = int(near.sum())
+        if not near.any():
+            return {**out, "stage": "off_swath", "d_float_km": float(np.nanmin(d_float))}
+        flags = geo["l2_flags"][lines].astype(np.int64) & 0xFFFFFFFF
+        good = l2f.good_mask(flags)
+        out["n_3km_good"] = int((near & good).sum())
+        out["flags_nearest"] = int(flags[np.unravel_index(np.nanargmin(d_float), flags.shape)])
+        out["flags_all"] = int(np.bitwise_and.reduce(flags[near]))
+        if not (near & good).any():
+            return {**out, "stage": "flagged"}
+        ok = near & good & (d_pace <= MAX_KM)
+        if not ok.any():
+            return {**out, "stage": "pace_dist",
+                    "d_pace_km": float(d_pace[near & good].min())}
+
+        # the pixel, and the 3 x 3 box about it (cut at the edge of the granule)
+        i, j = np.unravel_index(np.where(ok, d_float, np.inf).argmin(), ok.shape)
+        line = lo + int(i)
+        rows = slice(max(0, line - 1), min(n_line, line + 2))
+        cols = slice(max(0, int(j) - 1), int(j) + 2)
+        box_good = l2f.good_mask(geo["l2_flags"][rows, cols].astype(np.int64))
+        out.update(stage="ok", line=line, pixel=int(j), lat=lat[i, j], lon=lon[i, j],
+                   scan_time=pd.Timestamp(t_line[i], unit="s", tz="UTC").isoformat(),
+                   dt_float_h=dt[i], dt_pace_h=hours(c["pace_time"])[i],
+                   d_float_km=d_float[i, j], d_pace_km=d_pace[i, j],
+                   l2_flags=int(flags[i, j]), n_box=int(box_good.sum()))
+        at = (line - rows.start, int(j) - cols.start)
+        for v in RRS_VARS:
+            box = _read(geo[v], (rows, cols))
+            use = box[box_good & np.isfinite(box)]
+            out[v] = box[at]
+            out[f"{v}_med"] = np.median(use) if len(use) else np.nan
+            out[f"{v}_std"] = np.std(use, ddof=1) if len(use) > 1 else np.nan
+        for v in OTHER_VARS:
+            out[v] = _read(geo[v], (slice(line, line + 1), slice(int(j), int(j) + 1)))[0, 0]
+        for v in LINE_VARS:
+            out[v] = att[v][line]
+    return out
+
+
+_FS = None        # the https session of one worker process
+
+
+def read_matchup(cands: list[dict]) -> dict:
+    """The row of one matchup: its candidates in turn until one gives a pixel.
+
+    A read that fails is repeated up to :data:`fig_atmcorr.N_TRY` times with a
+    new session. If it still fails, the row carries ``error``, whatever the
+    other candidates gave, unless one of them gave a pixel.
+    """
+    global _FS
+    t0 = time.time()
+    best, error, n_tried = {}, "", 0
+    for c in cands:
+        n_tried += 1
+        for attempt in range(fa.N_TRY):
+            try:
+                _FS = _FS or fa._session()
+                row = read_granule(_FS, c)
+                break
+            except RuntimeError as e:
+                if "l2_flags bit" in str(e):
+                    raise                    # another flag order: stop the run
+                err = e
+            except Exception as e:           # network or token: renew and retry
+                err = e
+            _FS, row = None, None
+            time.sleep(5 * (attempt + 1))
+        if row is None:
+            error = f"{c['granule']}: {type(err).__name__}: {err}"[:200].replace("\n", " ")
+            continue
+        if not best or STAGES.index(row["stage"]) > STAGES.index(best["stage"]):
+            best = row
+        if row["stage"] == "ok":
+            error = ""
+            break
+    return {"matchup_id": cands[0]["matchup_id"], **best, "n_tried": n_tried,
+            "read_s": round(time.time() - t0, 2), "error": error}
+
+
+def load_candidates() -> pd.DataFrame:
+    """:data:`GRANULES_CSV` with the position of PACE's fitted pixel (``pab.db``).
+
+    Matchups whose distance from the float does not reproduce the
+    ``distance_km`` of the matchup table are printed: the float position in
+    ``profiles`` is then not the one the matchup was made with.
+
+    Raises:
+        RuntimeError: If there are more than :data:`N_MOVED` of them.
+    """
+    c = pd.read_csv(GRANULES_CSV)
+    for k in ("float_time", "pace_time"):
+        c[k] = pd.to_datetime(c[k], format="mixed", utc=True)
+    df, _ = fo.load_table()
+    p = df[["matchup_id", "ix", "iy", "distance_km"]].merge(
+        lh.pixel_latlon(), on=["matchup_id", "ix", "iy"], how="left")
+    p = p.rename(columns={"lat": "pace_lat", "lon": "pace_lon"})
+    c = c.merge(p[["matchup_id", "pace_lat", "pace_lon", "distance_km"]],
+                on="matchup_id", how="left", validate="many_to_one")
+    d = haversine_km(c["float_lat"], c["float_lon"], c["pace_lat"], c["pace_lon"])
+    off = c.loc[np.abs(d - c["distance_km"]) > 0.05, "matchup_id"].unique()
+    if len(off) > N_MOVED:
+        raise RuntimeError(f"{len(off)} PACE pixel positions do not reproduce distance_km")
+    print("float position differs from the one of the matchup:", *off, sep="\n  ")
+    return c.sort_values(["matchup_id", "rank"])
+
+
+def extract(c: pd.DataFrame, cache, n_workers: int = N_WORKERS) -> pd.DataFrame:
+    """Read the matchups of ``c`` that are not yet in ``cache``; append each row.
+
+    Rows with an error are read again on a re-run and replaced.
+    """
+    if cache.exists():
+        old = pd.read_csv(cache)
+        good = old["error"].isna()
+        if not good.all():               # drop the failed rows, to read them again
+            tmp = cache.with_suffix(".tmp")
+            old[good].to_csv(tmp, index=False)
+            tmp.replace(cache)           # atomic: a stop here cannot lose the cache
+        done = set(old.loc[good, "matchup_id"])
+    else:
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame(columns=PIXEL_COLS).to_csv(cache, index=False)
+        done = set()
+    todo = [g.to_dict("records") for m, g in c.groupby("matchup_id") if m not in done]
+    print(f"{len(done)} cached, {len(todo)} to read, {n_workers} processes", flush=True)
+    t0 = time.time()
+    # Only this process writes. Spawn: forking an fsspec session deadlocks.
+    with ProcessPoolExecutor(n_workers, mp_context=mp.get_context("spawn")) as ex, \
+            open(cache, "a", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=PIXEL_COLS)
+        jobs = [ex.submit(read_matchup, x) for x in todo]
+        for k, job in enumerate(as_completed(jobs), 1):
+            row = job.result()
+            w.writerow(row)
+            fh.flush()
+            print(f"  {k}/{len(jobs)} {(time.time() - t0) / 60:.1f} min  {row['matchup_id']}  "
+                  f"{row.get('stage')}  {row['read_s']} s  {row['error']}", flush=True)
+    return pd.read_csv(cache)
+
+
+def draw_pilot(c: pd.DataFrame) -> pd.DataFrame:
+    """The candidates of :data:`PILOT_N` matchups per year, drawn with a fixed seed."""
+    m = c.drop_duplicates("matchup_id").sort_values("matchup_id")
+    rng = np.random.default_rng(fa.SEED)
+    ids = np.concatenate([rng.choice(m.loc[m["pace_time"].dt.year == y, "matchup_id"], n,
+                                     replace=False) for y, n in PILOT_N.items()])
+    return c[c["matchup_id"].isin(ids)]
+
+
+def pilot_report(px: pd.DataFrame, c: pd.DataFrame) -> str:
+    """The tables of prompt 2."""
+    m = c.drop_duplicates("matchup_id")[["matchup_id", "wmo", "cycle", "back", "pace_time"]]
+    d = m.merge(px, on="matchup_id", validate="1:1")
+    d["year"] = d["pace_time"].dt.year
+    order = list(STAGES)
+    L = [f"{len(d)} matchups; errors: {int(d['error'].notna().sum())}",
+         pd.crosstab(d["year"], d["stage"], margins=True)
+         .reindex(columns=order + ["All"], fill_value=0).to_string(),
+         f"versions: {d['processing_version'].value_counts(dropna=False).to_dict()}",
+         f"candidates tried: {d['n_tried'].value_counts().to_dict()}",
+         f"rank of the granule used: {d.loc[d['stage'] == 'ok', 'rank'].value_counts().to_dict()}",
+         "", "mask bits of the nearest pixel, matchups that end 'flagged':"]
+    mask = l2f.flag_value(l2f.STANDARD_OCEAN_MASK)
+    fl = d[d["stage"] == "flagged"]
+    L.append(str(pd.Series([n for v in fl["flags_nearest"].astype("int64")
+                            for n in l2f.decode(v & mask)]).value_counts().to_dict()))
+    L.append("bits set in every pixel within the limit: " + str(pd.Series(
+        [n for v in fl["flags_all"].astype("int64") for n in l2f.decode(v & mask)],
+        dtype=object).value_counts().to_dict()))
+    ok = d[d["stage"] == "ok"]
+    bits = pd.Series([n for v in ok["l2_flags"].astype("int64") for n in l2f.decode(v)],
+                     dtype=object).value_counts().to_dict()
+    L += [f"other bits set on the {len(ok)} pixels kept: {bits}",
+          f"fill among the ten bands: {int(ok[list(RRS_VARS)].isna().sum().sum())}; "
+          f"negative: {(ok[list(RRS_VARS)] < 0).sum().loc[lambda s: s > 0].to_dict()}", "",
+          "read time (s) by outcome:",
+          d.groupby("stage")["read_s"].describe()[["count", "50%", "mean", "max"]]
+          .round(1).to_string()]
+    show = ok.head(10)
+    t = show[["wmo", "cycle", "year", "back", "line", "pixel", "d_float_km", "d_pace_km",
+              "dt_float_h", "dt_pace_h", "n_box", "aot_869", "angstrom", "chlor_a"]].round(2)
+    r = (show[list(RRS_VARS)] * 1e5).round(0).astype("Int64")
+    s = (show[[f"{v}_std" for v in RRS_VARS]] * 1e5).round(1)
+    L += ["", "ten rows", t.to_string(index=False), "", "Rrs (1e-5 sr-1)",
+          r.to_string(index=False), "", "3 x 3 scatter (1e-5 sr-1)", s.to_string(index=False),
+          "", "median 3 x 3 scatter of all kept pixels (1e-5 sr-1)",
+          (ok[[f"{v}_std" for v in RRS_VARS]].median() * 1e5).round(1).to_dict().__str__()]
+    return "\n".join(L)
+
+
 # ── main ──────────────────────────────────────────────────────────────────────
 
 def main():
@@ -337,7 +649,17 @@ def main():
     p = sub.add_parser("search", help="search CMR and write modis_granules.csv")
     p.add_argument("--limit", type=int, help="search at most this many new matchups")
     sub.add_parser("report", help="print the tables of prompt 1")
+    p = sub.add_parser("pilot", help="read the 40 pilot matchups and report (prompt 2)")
+    p.add_argument("--workers", type=int, default=N_WORKERS)
     args = ap.parse_args()
+
+    if args.step == "pilot":
+        c = draw_pilot(load_candidates())
+        t0 = time.time()
+        px = extract(c, PILOT_CSV, args.workers)
+        print(f"wall time {time.time() - t0:.0f} s")
+        print(pilot_report(px, c))
+        return
 
     df = load_sample()
     if args.step == "search":
