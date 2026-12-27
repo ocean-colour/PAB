@@ -21,7 +21,7 @@ by its matchup id. A re-run skips what is there.
 each array with that file.
 
 Usage:
-    python papers/bbp/Analysis/py/cloud_l1b.py test [n] | plain | status | report
+    python papers/bbp/Analysis/py/cloud_l1b.py test [n] | plain | pairs | status | report
 """
 
 from __future__ import annotations
@@ -67,6 +67,8 @@ SCAN = ("time", "HAM_side", "scan_quality_flags")
 BLOCK = 2 ** 18
 N_BLOCK = 128
 N_PROC = 6
+#: The same for the pairs of prompt 6 (as many as prompt 1 used).
+N_PAIRS = 10
 N_TRY = 3
 #: Cycles read one at a time, for the time of a single read.
 N_ALONE = 10
@@ -409,6 +411,21 @@ def plain(n: int = 3):
     pd.DataFrame(out).to_csv(PLAIN, index=False)
 
 
+def pair_ids() -> dict:
+    """Matchup ids of the cycles of the ``f`` pairs and of the ``new`` pairs."""
+    p = pd.read_csv(cf.OUT_DIR / "cloud_pairs.csv")
+    return {k: set(g["matchup_id_1"]) | set(g["matchup_id_2"])
+            for k, g in p.groupby(p["set"].eq("new").map({True: "new", False: "f"}))}
+
+
+def read_pairs():
+    """Read the cycles of the ``f`` pairs, then those of the ``new`` pairs (prompt 6)."""
+    df, ids = ls.load(), pair_ids()
+    for k in ("f", "new"):
+        print(f"{k} pairs: {len(ids[k])} cycles", flush=True)
+        run(df[df["matchup_id"].isin(ids[k])], N_PAIRS)
+
+
 def status():
     """How much is read."""
     s = pd.read_csv(STATUS).drop_duplicates("matchup_id", keep="last")
@@ -458,9 +475,11 @@ def report():
           "  shift (scan, pixel) at which rhot(865) follows the CLDICE flag best: "
           + str(t.dropna(subset="sh_rho").groupby(["sh_scan", "sh_pix"]).size().to_dict())
           + f"; rho {_d(t['sh_rho'], '.2f')}",
-          "  shift at which rhot(1250) follows rhot(865) best: "
-          + str(t.dropna(subset="sw_rho").groupby(["sw_scan", "sw_pix"]).size().to_dict())
-          + f"; rho {_d(t['sw_rho'], '.2f')}",
+          *("  shift at which rhot(1250) follows rhot(865) best, " + n + ": "
+            + str(g.dropna(subset="sw_rho").groupby(["sw_scan", "sw_pix"]).size().to_dict())
+            + f"; rho {_d(g['sw_rho'], '.2f')}"
+            for n, g in (("CLDICE above 2 % of the box", t[t["cloud_frac"] > .02]),
+                         ("CLDICE below 2 %", t[t["cloud_frac"] <= .02]))),
           "", "MISSING AND SATURATED, mean over the cycles (% of the pixels; full swath)"]
     for c in [c for c in t if c.startswith("fill_")]:
         w = c[5:]
@@ -483,9 +502,7 @@ def report():
           f"{MAX_S:.0f}): {'PASS' if passed else 'NOT PASSED, see above'}",
           "", "THE COST OF THE SETS (mean MB per cycle; hours at the measured rate, "
           f"{N_PROC} at a time)"]
-    p = pd.read_csv(cf.OUT_DIR / "cloud_pairs.csv")
-    ids = {k: set(g["matchup_id_near"]) | set(g["matchup_id_far"])
-           for k, g in p.groupby(p["set"].eq("new").map({True: "new", False: "f"}))}
+    ids = pair_ids()
     have = {f.stem for f in CACHE.glob("*.h5")}
     many = ok[ok["n_proc"] > 1]
     rate = (many["read_s"] + many["cmr_s"]).mean() / N_PROC
@@ -508,7 +525,7 @@ def main(step: str = "status", n: str | None = None):
     elif step == "test":
         test(int(n) if n else None)
     else:
-        {"plain": plain, "status": status, "report": report}[step]()
+        {"plain": plain, "pairs": read_pairs, "status": status, "report": report}[step]()
 
 
 if __name__ == "__main__":

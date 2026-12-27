@@ -1623,6 +1623,290 @@ freedom)
 `blue_test_report.txt`, with all numbers, is in the store. **No question is
 open.** Next is prompt 8, the red difference.
 
+#### 10. The red difference: positive everywhere, and it follows the scan pixel (prompt 8) (2026-12-27)
+
+Run on `profx`. Model: Opus 5.6. I found no new answers from you, and no
+question was open. Code: `blue_red.py`. The 2,718 matchups of the test, i.e.
+with the rule of prompt 6. Units are 10⁻⁵ sr⁻¹ and intervals 95 %, resampling
+floats, unless said otherwise.
+
+**Outcome**
+
+- **The red Rrs are higher than the blue fit predicts in 90 % of the
+  matchups,** by 7.5 in the median, or 37 %. This holds in every zone, and near
+  and far alike.
+- **On top of that level, the difference follows the scan pixel and not
+  `back`.** It is about 4–5 higher at `iy` > 500 than at the low edge.
+- **Most results support the first column** of "What the two readings predict",
+  an error of the red detector. The size of the level does not settle that: a
+  model that is too dark in the red would look the same.
+
+**Distribution** on the red continuum (618–672 nm)
+
+| | matchups | red difference, median (16, 84 %) | > 0 | observed / predicted | standard fit's own residual |
+|---|---|---|---|---|---|
+| all | 2,718 | 7.5 (1.7, 15.1) | 90 % | 1.37 | 5.3 |
+| low edge | 696 | 6.1 (0.5, 13.1) | 87 % | 1.32 | 4.8 |
+| mid-swath | 1,058 | 8.8 (3.0, 17.7) | 94 % | 1.41 | 5.9 |
+| high edge | 507 | 8.1 (2.1, 15.7) | 90 % | 1.41 | 6.3 |
+| near | 587 | 8.4 (2.7, 18.2) | 94 % | 1.39 | 5.6 |
+| far, `back` > 50° | 604 | 6.8 (0.5, 14.2) | 87 % | 1.34 | 5.2 |
+| oligotrophic | 1,522 | 8.0 (2.1, 14.8) | 92 % | 1.45 | 6.2 |
+
+- **Against the standard fits:** over all 60 red bands the mean residual is
+  +0.42σ in the standard fits, as in `beta_bbp.md`, and +0.63σ in the blue
+  ones. So the standard fit removes only about a third of the red difference by
+  raising bbp. The rest stays as its known red residual.
+
+**Against `iy`, `back`, the date and the red level**
+(`figs/fig_blue_red_difference.png`)
+
+- **Date:** no trend (ρ = −0.05).
+- **Red level:** a strong rise with the observed red Rrs (ρ = +0.74). Part of
+  it is built in, since the observed Rrs is in both. Against the predicted level
+  ρ is +0.35.
+- **R:** the difference correlates with the standard R (ρ = +0.67) and less with
+  the blue R (+0.54).
+
+**`back` or the scan pixel?**
+
+| comparison | all matchups | within floats | supports |
+|---|---|---|---|
+| mid-swath: near − not near | −0.5 (−1.4, +0.6) | −0.1 (−2.6, +3.6) | scan pixel |
+| not near: mid-swath − low edge | – | +2.7 (+0.5, +5.5) | scan pixel |
+| `back` > 40°: mid-swath − low edge | +6.3 (+4.5, +8.8) | – | scan pixel |
+| `back` > 40°: high edge − low edge | +4.4 (+1.6, +9.6) | – | scan pixel |
+
+- **A joint fit in `back` and `iy`, with a constant per float,** gives
+  +4.4 (2.7, 6.1), +5.0 (3.3, 6.7) and +3.8 (2.2, 5.3) for `iy` 500–750,
+  750–1000 and above 1000, relative to the low edge. For `back` < 20° it gives
+  −1.4 (−3.7, +0.6), relative to `back` > 50°.
+- **In the oligotrophic subset** the third and fourth rows have the same sign
+  but are not significant: +3.4 (−0.8, +8.0) and +1.9 (−0.2, +5.7), with 28 and
+  16 matchups.
+- **The effect is small against the scatter.** `iy` and `back` together explain
+  5 % of the variance within floats.
+
+**The rows of "What the two readings predict"**
+
+| row | result | column it supports |
+|---|---|---|
+| R of the blue fit near backscatter | 2.03 → 1.44, neither 1 nor unchanged (entry 9) | both |
+| observed minus predicted red Rrs | positive in every zone, follows `iy`, not `back`; no trend with the date | red detector |
+| R at the low edge | 1.14 → 0.97: it falls | red detector, "if the red error is everywhere" |
+
+**Its spectrum** (`figs/fig_blue_red_spectrum.png`)
+
+| λ (nm) | near | far | near − far, observed Rrs | of that, not predicted |
+|---|---|---|---|---|
+| 620 | 7.7 | 3.5 | 15.5 | 7.9 |
+| 640 | 8.5 | 5.3 | 12.5 | 6.6 |
+| 660 | 10.6 | 8.6 | 9.0 | 4.8 |
+| 672 | 7.7 | 7.4 | 6.0 | 2.2 |
+| 699 | 5.5 | 4.0 | 5.2 | 3.2 |
+
+The last two columns are paired within the 34 floats of
+`additive_offset_report.md` §4. The first two compare groups of different
+floats.
+
+- **The near group's difference looks like a constant,** 8.3 over the 14
+  gas-free bands at 613–672 nm, with 9 % left over. A scale of the prediction
+  leaves 35 %, the near − far offset 42 %. Beyond 673 nm it drops to 5–7.
+- **The far group fits no shape well.** It rises from 3.5 at 620 nm to 8.6 at
+  660 nm. A constant is again the best of the three, with 34 % left.
+- **Near − far within floats looks like the offset of §4,** scaled by 0.52,
+  with 8 % left. So the blue fit predicts about half of the red offset near
+  backscatter, and half is extra. On the continuum the extra half is 4.9
+  (1.5, 6.4).
+- **Near is always mid-swath and far mostly the low edge,** so by the joint fit
+  above that extra half belongs to the scan pixel.
+- **The O₂ bands at 630 and 688 nm** stand out with opposite signs near and far:
+  the gas-band residuals of `red_scan_report.md` §5.
+
+**The interval of the prediction**
+
+- **The observed continuum lies inside the 16–84 % interval in 4 % of the
+  matchups** (68 % expected), and above it in 88 %.
+- **That interval holds only the uncertainty of the fit's parameters,** 0.7 in
+  the median. Adding the noise of the observed Rrs gives 18 % within 1σ if the
+  12 bands are independent (noise 2.9) and 67 % if their errors are the same
+  (noise 10.2).
+- One matchup alone therefore does not show a difference if the errors are
+  shared between bands. The sample does, because it is one-sided.
+
+**What this does not separate**
+
+- **Detector or model.** A forward model too dark in the red (water absorption,
+  Raman scattering) could give a positive level everywhere. It would not follow
+  the scan pixel. So the scan-dependent part, about 4–5, points to the
+  measurement or its atmospheric correction. The common level, about 5–6, could
+  be either.
+- **View angle.** The low and the high edge have similar view angles and differ
+  by 3.8, so view angle alone does not explain it.
+
+**Files for you to commit**
+
+- `papers/bbp/Analysis/py/blue_red.py` (new)
+- `papers/bbp/figs/fig_blue_red_difference.png`,
+  `papers/bbp/figs/fig_blue_red_spectrum.png` (new)
+- `papers/bbp/prompts/bbp_fits_600nm.md`
+
+`blue_red_report.txt`, with all numbers, is in the store. **No question is
+open.** Next is prompt 9, what the blue fit loses.
+
+#### 11. What the blue fit loses: precision and the level at 700 nm (prompt 9) (2026-12-27)
+
+Run on `profx`. Model: Opus 5.6. I found no new answers from you, and no
+question was open. Code: `blue_loss.py`. The 2,718 matchups with the rule of
+prompt 6. Intervals are 95 %, resampling floats.
+
+**Outcome**
+
+- **The blue fit loses precision, mostly in β.** bbp(700) is known to ±12 %
+  instead of ±8 %.
+- **It does not lose agreement with Argo.** In the far group its scatter is
+  smaller than that of the standard fit.
+- **The absolute level at 700 nm depends on β, and so partly on the prior.**
+- **The near / far ratio of the test does not depend on β.** It is 1.51 to 1.53
+  whichever way β is treated.
+
+**Widths** (16–84 % interval, medians, standard → blue;
+`figs/fig_blue_widths.png`)
+
+| | log₁₀ bbp(700) (dex) | log₁₀ B_nw (dex) | β |
+|---|---|---|---|
+| all | 0.067 → 0.096 | 0.046 → 0.056 | 0.56 → 0.92 |
+| near | 0.047 → 0.086 | 0.035 → 0.049 | 0.36 → 0.83 |
+| far, `back` > 50° | 0.084 → 0.099 | 0.057 → 0.063 | 0.70 → 0.91 |
+| oligotrophic, near | 0.050 → 0.089 | 0.037 → 0.050 | 0.33 → 0.79 |
+| oligotrophic, far | 0.093 → 0.099 | 0.060 → 0.065 | 0.69 → 0.82 |
+
+- **bbp(700) is wider in 76 % of the matchups,** by 1.4 times in the median.
+- **The flat prior of β alone has a width of 1.36.** Many blue fits come close
+  to it.
+- **bbp is best known near 560 nm in both fits:** 0.044 and 0.051 dex. At
+  700 nm the blue fit is twice as uncertain as there.
+- **Near, the standard fit is narrow because β sits at its floor,** which is
+  not a gain in knowledge.
+
+**Amplitude or slope?** Change of log₁₀ bbp(700), blue minus standard, medians
+
+| | total | from B_nw | from β | share of β |
+|---|---|---|---|---|
+| oligotrophic, near | −0.138 (−0.144, −0.131) | −0.063 (−0.068, −0.060) | −0.076 (−0.079, −0.069) | 55 % |
+| oligotrophic, far | −0.083 (−0.103, −0.064) | −0.042 (−0.051, −0.032) | −0.033 (−0.042, −0.024) | 44 % |
+| near minus far | −0.055 (−0.079, −0.031) | −0.021 (−0.034, −0.012) | −0.042 (−0.053, −0.031) | |
+
+- Both parts lower bbp(700) in both groups. The near group's extra fall comes
+  mostly from β, which leaves its floor.
+
+**Scatter against Argo** (half of the 16–84 % range of log₁₀ R)
+
+| | matchups | standard | blue | blue − standard |
+|---|---|---|---|---|
+| far, all bbp | 604 | 0.250 (0.227, 0.278) | 0.196 (0.170, 0.220) | −0.054 (−0.071, −0.040) |
+| far, oligotrophic | 330 | 0.276 (0.247, 0.310) | 0.204 (0.180, 0.245) | −0.072 (−0.089, −0.049) |
+
+- **It is not only a compressed range.** The rank correlation with Argo, which
+  is blind to that, also rises: 0.49 → 0.56, by +0.07 (0.06, 0.09).
+- **So the red bands add scatter to bbp(700)** beyond what the fit's
+  uncertainty covers.
+- **The posterior is not the limit.** Its half-width is 0.05 dex against a
+  scatter of 0.20. The rest is Argo, the match in space and time, and errors of
+  Rrs and model.
+
+**600 nm (B2 b) and a fixed β (B2 c), from the chains we have**
+
+- **600 nm:** B_nw over Argo bbp(700). A fixed slope for Argo moves all values
+  by one factor, so spread and near / far need no slope.
+- **Fixed β:** only the posterior samples with β within 0.1 of 1. That is the
+  posterior of a fit with β held there. 96 % of the blue fits have enough
+  samples.
+
+| blue fits, oligotrophic | median R near | median R far | near / far | scatter, far |
+|---|---|---|---|---|
+| bbp(700), own β (the test) | 1.44 | 0.95 | 1.51 (1.39, 1.67) | 0.204 |
+| bbp(700), β = 1 | 1.62 | 1.06 | 1.53 (1.39, 1.69) | 0.213 |
+| B_nw / Argo bbp(700), at 600 nm | 1.83 | 1.22 | 1.51 (1.37, 1.66) | 0.208 |
+
+- **The second number of the test stands without the extrapolation.** This
+  answers the caution of entry 9: the *level* of the blue R depends on β, the
+  near excess relative to far does not.
+- **The first number does move with β,** from 1.44 to 1.62 at β = 1. Both lie
+  between 1.3 and 1.7, so the outcome is the same.
+- For the standard fits the ratio is 1.79 at 700 nm and 1.64 at 600 nm. Fixing
+  β from their chains does not work: only half of the near fits have samples
+  near β = 1.
+
+**Is the blue bbp(700) usable on its own?**
+
+- **Yes, for relative differences:** between places, dates and geometries. It
+  follows Argo better than the standard fit does.
+- **Not for the absolute level at 700 nm** to better than about 10–15 %. Holding
+  β at 1 instead raises it by that much, and nothing in the blue bands decides.
+- **It still carries the near-backscatter excess,** about 1.5.
+
+**Later prompts?**
+
+- **600 nm (B2 b): not needed.** The table above answers it.
+- **Fixed β (B2 c): no new fits for this question.** It would matter if the cut
+  were adopted for a release, where a tighter prior on β would halve the width
+  of bbp(700) (0.096 → 0.048 dex) and fix its level by choice. The chains can
+  show the effect of any such prior first. This belongs with the v2.2
+  recommendation of prompt 10.
+
+**Files for you to commit**
+
+- `papers/bbp/Analysis/py/blue_loss.py` (new)
+- `papers/bbp/figs/fig_blue_widths.png` (new)
+- `papers/bbp/prompts/bbp_fits_600nm.md`
+- from prompt 8, still uncommitted: `blue_red.py`,
+  `fig_blue_red_difference.png`, `fig_blue_red_spectrum.png`
+
+`blue_loss.csv` and `blue_loss_report.txt` are in the store. **No question is
+open.** Next is prompt 10, the report.
+
+#### 12. The report is written (prompt 10) (2026-12-27)
+
+Run on `profx`. Model: Opus 5.6. I found no new answers from you, and no
+question was open.
+
+- **The report:** `papers/bbp/Analysis/bbp_fits_600nm_report.md`, with the six
+  figures of prompts 2 and 7–9.
+- **The changes to earlier statements** are in its §6: the five statements of
+  "What we know so far", and the sentence "R is set mostly by the red end of the
+  fit" of `atmospheric_corrections_report.md` §12, with a suggested text. I
+  edited neither that report nor "What we know so far".
+- **One thing is new against entry 10.** The red difference common to all
+  geometries looks more like a model too dark in the red than like an error of
+  PACE. At 667 nm, far from backscatter, PACE is 1.52 times the blue fit's
+  prediction but only 1.03 times MODIS (`modis_compare_report.md` §5).
+
+**Recommendations** (reasons in §7 of the report)
+
+- **All 15,971 matchups: not now.** The sample has answered the question. The
+  rest would take about 24 h on one node.
+- **The cut as v2.2: not yet.** Half of the near excess stays, the level of
+  bbp(700) would rest on the prior of β, and the red bands may not be at fault.
+
+**Question**
+
+**B15. Shall I run the MODIS test next?** It compares MODIS Rrs(667) with the
+blue fit's prediction, far from backscatter, at the MODIS matchups. If MODIS is
+as far above the prediction as PACE, the model is too dark in the red, and the
+cut is not the remedy. It needs no new fits and no download. I recommend it
+before any decision on v2.2. If you agree, I will write it as prompt 11.
+
+**Your answer:**
+
+**Files for you to commit**
+
+- `papers/bbp/Analysis/bbp_fits_600nm_report.md` (new)
+- `papers/bbp/prompts/bbp_fits_600nm.md`
+- from prompts 8 and 9, still uncommitted: `blue_red.py` and `blue_loss.py` in
+  `papers/bbp/Analysis/py/`; `fig_blue_red_difference.png`,
+  `fig_blue_red_spectrum.png` and `fig_blue_widths.png` in `papers/bbp/figs/`
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -1897,3 +2181,50 @@ Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 9.
 - **Learned:** R = 1 + Δbb/bbp alone does not fit the blue fits. With a scale,
   Δbb goes from 7.3 to 4.6 × 10⁻⁴ m⁻¹.
 - **Next:** prompt 8, the red difference.
+
+### 2026-12-27 (The red difference, Blue fits prompt 8)
+
+Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 10.
+
+- **Done:** `blue_red.py`, the distribution, the drivers and the spectrum of
+  observed minus predicted red Rrs, and two figures.
+- **Found:** the red Rrs are above the prediction in 90 % of the matchups, by
+  7.5 × 10⁻⁵ sr⁻¹ (37 %) in the median, in every zone.
+- **Found:** the difference follows the scan pixel (+4 to +5 × 10⁻⁵ at
+  `iy` > 500 against the low edge) and not `back`.
+- **Found:** the blue fit predicts about half of the red near − far offset.
+- **Learned:** near and far groups hold different floats. Pairing within floats
+  changed near − far from 1.6 to 5.3 × 10⁻⁵ sr⁻¹.
+- **Not separated:** a detector error and a model too dark in the red, for the
+  part common to all zones.
+- **Next:** prompt 9, what the blue fit loses.
+
+### 2026-12-27 (What the blue fit loses, Blue fits prompt 9)
+
+Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 11.
+
+- **Done:** `blue_loss.py`: widths, the split between B_nw and β, the scatter
+  against Argo, and `fig_blue_widths.png`.
+- **Found:** bbp(700) is known to ±12 % instead of ±8 %. β is barely
+  constrained.
+- **Found:** the blue fits scatter less against Argo in the far group, 0.196
+  against 0.250 dex, and correlate better.
+- **Found:** near / far is 1.51–1.53 with the fit's own β, with β = 1 and at
+  600 nm. The test does not hang on the extrapolation.
+- **Learned:** a fixed β can be read from the chains by keeping the samples near
+  it. No new fits are needed.
+- **Next:** prompt 10, the report.
+
+### 2026-12-27 (The report on the blue fits, Blue fits prompt 10)
+
+Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 12.
+
+- **Done:** `papers/bbp/Analysis/bbp_fits_600nm_report.md`.
+- **Conclusion:** the red bands cause part of the near-backscatter excess in
+  bbp(700). About half stays without them.
+- **Recommended:** no blue fits of all 15,971 matchups now, and no v2.2 with the
+  cut yet.
+- **Learned:** PACE and MODIS agree at 667 nm far from backscatter, so the red
+  difference common to all geometries may be the model's. Question B15 proposes
+  a test.
+- **Next:** your answer to B15. All ten prompts are done.

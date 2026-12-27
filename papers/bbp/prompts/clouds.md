@@ -136,6 +136,14 @@ uses most are repeated.
 - **P2 and the pixel size** (K26): next to P2 as named, the partial
   correlation with the pixel size held fixed, labelled exploratory.
 
+### Decisions (Q&A/Analysis entries 3 and 4)
+
+- **Region** (K27): each test of prompt 7 is run on all pairs, and next to
+  it for the Mediterranean and for elsewhere.
+- **`l2gen` runs with white light** (K28): 48 runs (Δρ = 0.0005, 0.001 and
+  0.002 at every band, 16 cycles), done before prompt 7. This is the one
+  exception to K7.
+
 ### What is known about cloud near a clear pixel
 
 Written on 2026-12-26 (Q&A/Prep entry 3). What was read is stated for
@@ -335,6 +343,23 @@ the means, with a 95 % range (cycles resampled).
   by a factor of about 4, and a small rest of two large terms. Trust its
   signs for the aerosol and "small at 442 nm". Do not trust its ratios.
 - The adjacency column is inside the runs up to Δρ(442) ≈ 0.002.
+
+**Added on 2026-12-27, before prompt 7: the `l2gen` runs with white light**
+(K28, `cloud_white.py`). They replace the extrapolation. The table above is
+left as it was written. For thin cloud use these numbers:
+
+| thin cloud, per Δρ = 0.001 | extrapolated | `l2gen` |
+|---|---|---|
+| change of Rrs(442), 10⁻⁵ sr⁻¹ | +7 (−4 to +33) | **+9** (−3 to +34) |
+| the same, near / far cycles | +14 / 0 | +16 / +3 |
+| change of Rrs(351), Rrs(555), Rrs(672) | +25, +1.9, +1.2 | +28, +2.3, +0.7 |
+| change of `angstrom` | −0.11 (−0.27 to +0.02) | **−0.10** (−0.28 to 0.00) |
+| change of `aot_865` | +0.008 (+0.004 to +0.013) | **+0.008** (+0.004 to +0.013) |
+| 555 / 442, 672 / 442 | 0.27, 0.17 | 0.26 (0.14 to 0.30), 0.08 (0.03 to 0.10) |
+| log-log slope, 400–500 nm | −5.6 | −4.9 |
+| per +100 × 10⁻⁵ sr⁻¹ at 442 nm: `angstrom`, `aot_865` | −1.5, +0.11 | −1.1 (−2.0 to −0.7), +0.09 (+0.05 to +0.20) |
+
+The change is linear in Δρ up to 0.002. No sign changed.
 
 ### Code and data already in place
 
@@ -1797,6 +1822,205 @@ Rrs(667) down, `aot` up, `angstrom` down).
   before prompt 7. Prompts 5 and 6 do not wait for them.
 >A. Yes, run them before prompt 7.
 
+#### 5. The remote L1B read (2026-12-27)
+
+I read your answers to K27 (yes) and K28 (yes, before prompt 7). They are
+in a new Decisions section of Context. Prompt 5 is done. Code:
+`papers/bbp/Analysis/py/cloud_l1b.py`. In
+`$PAB_DATA_DIR/scrutinize/clouds/`: `cloud_l1b_report.txt` (every number
+below), `cloud_l1b_test.csv`, `cloud_l1b_status.csv`, and `l1b/` with one
+file per cycle.
+
+**The answer: it passes.** The remote read gives exactly the arrays of the
+files on disk, for 82 MB and 20 s per cycle.
+
+**The sample.** 150 matchups have their L1B file (113 granules) on disk on
+`profx`, in 30 different months from March 2024 to August 2026. I tested
+all of them, so no file was downloaded.
+
+| | found | limit |
+|---|---|---|
+| cycles read | 150 of 150 | |
+| cycles with every array identical, byte for byte | **150 of 150** | all |
+| MB per cycle, median (largest) | **82** (96) | 200 |
+| seconds per cycle, median (largest, with the search) | **20** (27) | 120 |
+
+**The layout** is the one of the laptop file, in all 150.
+
+**The bands taken.** 442.3, 555.0, 669.5, 864.6, 1250.4, 1378.2 and
+1619.6 nm. The nine SWIR channels share one piece, so I keep all of them.
+1249 and 1618 nm are the high-gain copies of 1250 and 1620 nm.
+
+**The grid.**
+
+- Latitude and longitude equal those of the L2 file at the same scan and
+  pixel numbers, in all 1.5 million pixels of the boxes. θ_s and θ_v at
+  the fitted pixel equal those of the matchup table.
+- **The reflectance lies on that grid too.** `rhot`(865) follows the
+  `CLDICE` flag best at zero shift in all 114 boxes with enough cloud to
+  tell (2 to 98 % of the box).
+- `rhot`(1250) follows `rhot`(865) best at zero shift in 113 of those 114.
+  In boxes with less cloud the scene is too smooth to say.
+
+**How it is read.** A plain `h5py` read gets one block after the other: 121
+to 138 MB and 67 to 80 s in three cycles. I look up the addresses of the
+stored pieces and fetch them together. `h5py` still decodes them.
+
+**The cost of the sets,** six cycles at a time:
+
+| set | cycles | GB | hours | already read |
+|---|---|---|---|---|
+| the `f` pairs | 222 | 18 | 0.2 | 24 |
+| the `new` pairs | 322 | 27 | 0.3 | 12 |
+| all matchups | 2,730 | 227 | 2.5 | 150 |
+
+- **The `new` pairs are below the 50 GB of prompt 6,** so they are read
+  there. The 150 test cycles are in the cache in the form prompt 6 needs.
+- My estimate in Q&A/Prep entry 3 (60 MB per cycle) was too low. The four
+  bands fall in four pieces, plus the SWIR piece, the geolocation and 9 MB
+  of metadata.
+- All matchups would take an afternoon and 15 GB of disk. That is the
+  Deferred item, and I have not started it.
+
+**For prompt 6.**
+
+- **669 nm saturates over bright cloud:** 7 % of the pixels on average, and
+  up to 66 % of a swath. 442, 555 and 865 nm never do. So the cloud
+  brightness must use 865 nm, as planned, and pixels flagged at 669 nm must
+  be left out of the clear-sky profile.
+- **The high-gain copies saturate too.** I will use 1250.4 and 1619.6 nm.
+- The SWIR channels miss 1 to 13 of the 1,272 pixels of a scan.
+- 6 of the 150 boxes have fewer than 101 scans (the end of the granule).
+
+**The `l2gen` runs of K28.** Not started, since they are not part of this
+prompt. I will run them in the background together with prompt 6, unless you
+say otherwise here.
+>A.
+
+#### 6. The L1B measures, the clear-sky profile, and the white-light runs (2026-12-27)
+
+My last question (when to run K28) has no answer, so I did as I had
+proposed. Prompt 6 is done. Code: `cloud_l1b_measures.py`, `cloud_white.py`
+and the step `pairs` of `cloud_l1b.py`. In
+`$PAB_DATA_DIR/scrutinize/clouds/`: `cloud_l1b_measures_report.txt` and
+`cloud_white_report.txt` (every number below), `cloud_l1b_measures.csv`,
+`cloud_l1b_profiles.npz`, and the new columns of `cloud_pairs.csv`. Figure:
+`figs/fig_cloud_l1b.png`.
+
+**The answer.**
+
+- **All 544 cycles were read** (222 of the `f` pairs, 322 of the `new`
+  pairs), 45 GB, no failure.
+- **Clear pixels are brighter near cloud, out to about 15 km, and nearly
+  equally at every band.** That is almost white light, not Rayleigh light.
+- **The two families of measures overlap, but not fully.** Prompt 7 can
+  compare them. It must use both together, not only one at a time.
+
+**The clear level.**
+
+- It exists for 453 of 544 cycles, from 1,756 pixels in the median.
+- **It is missing where cloud is common:** the median cloud fraction within
+  50 km is 0.03 with a level and 0.42 without.
+- So 144 of the 199 `new` pairs have it in both cycles, 80 of the 99 `real`
+  and 30 of the 41 `control`. The Atlantic (5 of 15) and the Equatorial
+  Pacific (3 of 14) lose most.
+- I therefore added a **relaxed level** (`*_any` columns): more than 15 km
+  from cloud where possible, else 10, 5 or 0 km. It keeps 195 of the 199.
+
+**The measures** (over the cycles):
+
+| | 5 % | median | 95 % |
+|---|---|---|---|
+| `rhot`(1378) | 0.0005 | 0.0008 | 0.0027 |
+| excess at 865 nm | −0.0011 | +0.0003 | +0.0058 |
+| excess at 1250 nm | −0.0009 | +0.0002 | +0.0046 |
+| excess at 1620 nm | −0.0008 | +0.0001 | +0.0046 |
+| sd of `rhot`(865), 5 × 5 | 0.0001 | 0.0004 | 0.012 |
+| cloud brightness around, 5 km scale | 0 | 0 | 0.014 |
+
+- **The excess needs care.** A typical fitted pixel has almost none. The
+  difference in a pair has a sd of 0.0034 at 865 nm.
+- **`rhot`(1378) is partly water vapour.** It follows the MERRA-2 column
+  (ρ = −0.33) and the ratio of 940 to 865 nm (+0.46). MERRA-2 is on disk for
+  270 of the 544 cycles. The ratio is there for all, so prompt 7 can use it.
+- **The 5 × 5 scatter partly measures cloud next to the pixel.** In 94
+  cycles that box holds `CLDICE` pixels. I added `sd865_good`, without the
+  flagged pixels.
+- None of the measures depends much on `back` (|ρ| ≤ 0.10).
+
+**Do the two families separate?** Spearman's ρ of the differences of the
+`new` pairs:
+
+| pixel measure | cloud brightness around (2, 5, 10 km) | fraction within 50 km |
+|---|---|---|
+| `rhot`(1378) | +0.05, +0.04, +0.05 | +0.16 |
+| excess at 865 nm | +0.49, +0.51, +0.48 | +0.43 |
+| excess at 1250 nm | +0.46, +0.46, +0.44 | +0.38 |
+| excess at 1620 nm | +0.45, +0.46, +0.43 | +0.36 |
+| sd, 5 × 5 | +0.63, +0.49, +0.44 | +0.51 |
+| sd, unmasked pixels only | +0.46, +0.37, +0.32 | +0.32 |
+
+- About a quarter of the variation in rank is shared. That is moderate.
+- **The three excesses are one measure** (ρ = 0.92 to 0.97).
+- **The brightness adds nothing to the flag:** `bright5` and the `adj5` of
+  prompt 1 have ρ = 0.99.
+- **But the excess at 865 nm is not a pure sign of thin cloud.** The
+  profile below shows that it rises toward cloud in clear pixels as well.
+
+**The clear-sky profile.** Median excess of `rhot`, 10⁻³. The range at
+3–5 km is about ± 0.3.
+
+| km from cloud | 442 | 555 | 670 | 865 nm | cycles |
+|---|---|---|---|---|---|
+| 0–3 | 3.3 | 2.9 | 2.6 | 2.6 | 348 |
+| 3–5 | 2.2 | 2.1 | 1.8 | 1.8 | 396 |
+| 5–10 | 1.2 | 1.1 | 0.9 | 0.9 | 407 |
+| 10–15 | 0.5 | 0.5 | 0.4 | 0.4 | 407 |
+| 15–25 | 0.1 | 0.1 | 0.0 | 0.0 | 408 |
+
+- **These are relative to a plane** through the clear pixels. The angles
+  change over a box, and this alone moves `rhot`(442) by 0.001 to 0.002. The
+  form the prompt asks for (a constant clear level) is stored too. It gives
+  3.5, 3.3, 3.1 and 3.0 at 0–3 km, so the same picture.
+- **The spectrum is nearly flat:** it falls as λ to the power −0.35 or so.
+  Rayleigh light would have 0.06 of the 442 nm value at 865 nm. Found: 0.8.
+- The 15–25 km bin is near zero by construction, since the clear level is
+  taken there.
+- **What it cannot say:** thin or sub-pixel cloud below the limit of
+  `CLDICE`, and aerosol swollen by the humid air near cloud, would both look
+  like this. A small Rayleigh part may be mixed in.
+- **I have not compared this with Rrs, R or Δbb.** That is prompt 7.
+
+**The white-light runs (K28).** 48 of 48 done.
+
+- **They confirm the extrapolation of prompt 4.** 0.001 of white light gives
+  +9 ± 11 × 10⁻⁵ sr⁻¹ at 442 nm (extrapolated: +7 ± 11), `angstrom` −0.10
+  (−0.11) and `aot_865` +0.008 (+0.008).
+- The change is linear up to 0.002.
+- The numbers are in Context, below the table of predictions. I added them
+  before prompt 7 and left the first table as it was.
+
+**Limits.**
+
+- Cloud outside the box of 101 × 101 pixels is not seen. So "15 km from
+  cloud" can be wrong near the edge of the box.
+- The profile rests on cycles that have a clear level, so on the less
+  cloudy ones.
+
+**Questions.**
+
+- K29. **Which clear level for prompt 7?** I would keep the strict level as
+  the main one, as written, and give each result with the relaxed level next
+  to it. The strict one loses 55 of the 199 `new` pairs, mostly the cloudy
+  ones outside the Mediterranean. Agreed?
+>A.
+- K30. **Nearly white light in the profile.** Prompt 7 fits the Rayleigh and
+  the white shape. The profile has a third one: exponent −0.35. I would add
+  one `l2gen` series with that spectrum (16 runs, Δρ(442) = 0.002, a few
+  minutes), and give its prediction next to the two others, marked as
+  written after the profile was seen. Agreed?
+>A.
+
 ## Logs
 
 ### 2026-12-26 (Context read, ten questions on the goals, Prep prompt 1)
@@ -2013,3 +2237,46 @@ Rrs(667) down, `aot` up, `angstrom` down).
     the change there passes through zero. Ratios of the means were used.
   - The shell had the base conda environment active and `bing` was not
     found. The `ocean14` python was called by its path.
+
+### 2026-12-27 (Test of the remote L1B read, Analysis prompt 5)
+
+- **Read:** the answers to K27 and K28; `pab/pace/l1b.py`, `f_table.py`,
+  `cloud_flags.py`, `l2gen_run.py`.
+- **Changed in the doc:** the section "Decisions (Q&A/Analysis entries 3
+  and 4)" in Context; Q&A/Analysis entry 5.
+- **Written:** `cloud_l1b.py`.
+- **Run:** on `profx`, 12 minutes for 150 cycles, about 12 GB read. No
+  `l2gen` run.
+- **Checked:** every array against the file on disk; the grid against the
+  L2 boxes of prompt 1; the shift between `rhot`(865) and `CLDICE`, and
+  between 1250 and 865 nm.
+- **Learned:**
+  - The remote read is exact and costs 82 MB and 20 s per cycle.
+  - Fetching the stored pieces together is 3 to 4 times faster than a plain
+    `h5py` read.
+  - 669 nm saturates over bright cloud. 442, 555 and 865 nm do not.
+  - The first report step stopped on a wrong column name of
+    `cloud_pairs.csv`. It was fixed; the reads were not affected.
+
+### 2026-12-27 (The L1B measures and the white-light runs, Analysis prompt 6)
+
+- **Read:** Q&A/Analysis entry 5 (no answer yet); `f_nir.py`, `f_blue.py`,
+  `l2gen_humid.py`, `l2gen_switches.py`, `cloud_flags.py`.
+- **Changed in the doc:** the `l2gen` numbers for thin cloud in Context;
+  Q&A/Analysis entry 6 with questions K29 and K30.
+- **Written:** `cloud_l1b_measures.py`, `cloud_white.py`,
+  `figs/fig_cloud_l1b.png`; the step `pairs` in `cloud_l1b.py`.
+- **Run:** on `profx`. 508 new L1B reads (6, then 10 at a time) and 48
+  `l2gen` runs, both in the background. The measures take 20 s.
+- **Checked:** a self-test on a made-up box; the L1B and L2 grids are equal
+  in every cycle; the old columns of `cloud_pairs.csv` are unchanged (to
+  10⁻¹²).
+- **Learned:**
+  - Clear pixels are brighter near cloud by 0.002 at 3–5 km, almost equally
+    from 442 to 865 nm. It is gone by 15–25 km.
+  - The clear level is missing in the cloudiest sixth of the cycles.
+  - The change of the angles over a box is as large as the signal at
+    442 nm. A plane through the clear pixels takes it out.
+  - White light in `l2gen` does what the extrapolation of prompt 4 said.
+  - `cloud_pairs.py` rewrites `cloud_pairs.csv`. After a re-run of it, run
+    `cloud_l1b_measures.py measure` again to add the L1B columns.
