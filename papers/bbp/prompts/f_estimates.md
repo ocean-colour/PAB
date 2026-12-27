@@ -1277,6 +1277,154 @@ for the 30 real pairs, −0.83 (−1.83, +0.48) for the 10 control pairs. The
   only an average can beat the noise of single pairs.
 >A.  Yes, do (a)
 
+#### 10. Prompt 7: what `f` looks like and what it follows (2026-12-26)
+
+**`f` is above zero, but its spread is no larger than that of the control
+pairs, and nothing we tested explains it firmly.** The mean offset follows
+Lr from 442 to 672 nm, but not below 442 nm. The code is
+`papers/bbp/Analysis/py/f_follow.py`.
+
+**Your answer to F22** is (a), so the shape of Lr is tested on all 99
+real pairs, below. `f` means `f_442` (F21). Every range in this entry is
+a 95 % range from resampling whole floats, since 11 of the 33 floats hold
+72 of the 99 pairs.
+
+**Distribution** (`figs/fig_f_distribution.png`), in %:
+
+| | real (99) | control (41) | real − control |
+|---|---|---|---|
+| median `f_442` | +1.39 (1.01 to 1.73) | −0.13 (−0.81 to +0.48) | +1.52 (0.76 to 2.37) |
+| median `f_fit` | +1.76 (1.10 to 1.97) | −0.02 (−0.90 to +0.24) | +1.78 (1.12 to 2.73) |
+
+- **Two thirds of the real pairs (63) are in the Mediterranean.** Their
+  median is +1.56, and +1.12 (0.44 to 1.51) elsewhere. The difference is
+  not significant (p = 0.12).
+
+**Noise.** The spread is half the 16–84 % width. For this comparison the
+control offsets are divided by the Lr of the real pairs. The Lr of a
+control pair is larger, which would hide some of its noise.
+
+| | real | control |
+|---|---|---|
+| spread of `f` | 1.99 (1.67 to 2.32) | 2.30 (1.46 to 2.81) |
+| expected from the Rrs uncertainties | 1.11 | 1.25 |
+| what is left | 1.65 (1.25 to 2.03) | 1.93 (0.76 to 2.52) |
+
+- **The Rrs uncertainties explain about a third** of the variance of the
+  real pairs (1.11² / 1.99²).
+- **The control pairs have the same excess.** So it is not special to
+  near-backscatter. It can be a change of the water between the cycles,
+  or an Rrs uncertainty that is too small.
+- **The intrinsic spread of the near-backscatter `f` is consistent with
+  zero.** Real minus control, in quadrature, is below zero (−1.2; range
+  −2.0 to +1.5). With the control `f` as defined it is +1.0 (−1.2 to
+  +1.8). So at most about 1.8 % can be intrinsic.
+- **One `f` for all pairs is therefore allowed.** The values from 0.9 to
+  3.9 % within float 3902641 need no explanation of their own.
+
+**The mean of the control pairs is zero within its error:** −0.32 (−0.93
+to +0.27), Wilcoxon p = 0.41.
+
+- It says that the far cycles do not drift with time by more than about
+  1 % between two cycles.
+- **It does not say that the far cycles are right.** An error shared by
+  all far cycles cancels in a control pair. So we still cannot tell which
+  cycle of a real pair carries the offset.
+
+**The shape of Lr (F22).** Means over the 99 real pairs, in 10⁻⁵ sr⁻¹.
+`f` is set at 442 nm, so nothing is left there by construction.
+
+| band (nm) | offset | `f` · Lr | left (95 %) | σ |
+|---|---|---|---|---|
+| 400 | 99 | 131 | −32 (−39 to −24) | −8.6 |
+| 413 | 95 | 113 | −18 (−22 to −12) | −6.8 |
+| 490 | 56 | 48 | +7 (+3 to +12) | +3.1 |
+| 555 | 30 | 27 | +3 (−4 to +10) | +0.8 |
+| 620 | 18 | 16 | +2 (−3 to +7) | +0.7 |
+| 672 | 9.5 | 11.5 | −2 (−6 to +3) | −0.9 |
+
+- **At 555, 620 and 672 nm the average offset has the shape of Lr,** to
+  about 25, 30 and 50 % of the offset.
+- **In the blue it does not.** The offset flattens below 442 nm, where Lr
+  keeps rising. Its log-log slope from 400 to 500 nm is −3.0, and that of
+  `f` · Lr is −5.0; the difference is 2.0 (1.2 to 3.7).
+- **So one percentage of Lr is not the whole story.** At 400 nm it removes
+  a third too much. From 413 to 672 nm the slopes agree (−4.65 for both),
+  which hides this.
+- F22 asked for the three red and green bands only. I added 400, 413 and
+  490 nm after I saw the mean spectrum. The control pairs also leave
+  −8 × 10⁻⁵ sr⁻¹ at 413 nm (2.1σ).
+
+**What `f` follows.** 30 comparisons: 15 quantities, near and far. The
+first six, by p-value (all 30 are in `f_dependence.csv`):
+
+| quantity | ρ | p | p, floats resampled | p after Holm, pairs / floats |
+|---|---|---|---|---|
+| surface pressure, near | −0.27 | 0.006 | 0.008 | 0.19 / 0.24 |
+| **`back`, near** | **−0.26** | 0.010 | 0.003 | 0.29 / 0.085 |
+| latitude, near | +0.20 | 0.05 | 0.03 | 1 / 0.89 |
+| latitude, far | +0.18 | 0.07 | 0.06 | 1 / 1 |
+| ozone, far | +0.17 | 0.09 | 0.13 | 1 / 1 |
+| ozone, near | +0.12 | 0.23 | 0.30 | 1 / 1 |
+
+- **None survives the correction for 30 tests.** Every other |ρ| is below
+  0.13. With 99 noisy pairs, a |ρ| of 0.2 is about the smallest we could
+  see at all.
+- **`back` is the most credible.** We expected it before this test, from
+  `additive_offset_report.md`, and `f_fit` agrees (−0.25). The median `f`
+  is +2.4 at `back` < 10° (32 pairs) and +1.2 from 10° to 20° (67). The
+  difference is 1.2 (0.4 to 2.7).
+- **No sign of** the aerosol amount, `angstrom`, ABSAER, humidity, wind,
+  the date, the view angle or the scan pixel.
+- **θ_s within a float:** `f` falls with θ_s (ρ = −0.38, p = 0.09 after
+  the correction with floats resampled). It is absent over all pairs
+  (−0.12), so I would not build on it.
+- **Region:** no difference between the 7 regions with 5 or more pairs
+  (p = 0.14).
+- Figures: `fig_f_vs_geometry.png`, `fig_f_vs_atmosphere.png`,
+  `fig_f_vs_scene.png`.
+
+**A lead outside the list of F8: the difference in cloud fraction.** The
+cycle with more cloud in its box has the higher Rrs(442).
+
+- It is in the real pairs (ρ = +0.21) and in the control pairs (+0.46),
+  and in both together (+0.29, p = 0.0005 with floats resampled). It is
+  one of 20 extra tests, so it needs a check on other data.
+- **It is a source of scatter, not the cause of `f`.** Real pairs have the
+  same cloud on both sides on average. Adjusted for it, the median `f` is
+  +1.46 instead of +1.39, and the spread 1.92 instead of 1.99.
+
+**Days apart** (`figs/fig_f_days_floats.png`): neither `f` (ρ = −0.10) nor
+its spread (+0.11) changes with it, and the same holds for the control
+pairs. So a stricter limit on the days would not reduce the noise.
+
+**Floats:** 11 floats have 3 or more pairs.
+
+- The spread is 2.2 within a float and 0.9 between floats (p = 0.04;
+  `f_fit`: 0.12).
+- Pairs of one float often share a far cycle, which makes them alike. With
+  each far cycle used once, nothing is left between floats (43 pairs,
+  p = 0.93). So `f` is not shown to belong to a float or a place.
+
+**The three goals**
+
+| goal | answer | how firm |
+|---|---|---|
+| 1. distribution | median +1.4 %, half width 2.0 | firm that it is above zero; the sample is mostly Mediterranean |
+| 2. what it follows | perhaps `back`; nothing else | weak: none of 30 passes the correction |
+| 3. noise | the control pairs scatter as much | firm that most of the spread is not special to near-backscatter; an intrinsic part up to 1.8 % is not excluded |
+
+**Questions**
+
+- F23. **Follow up the mismatch in the blue before the report?**
+  (a) Yes, a short prompt before prompt 8: fit the mean offset with the
+  other terms of the `l2gen` budgets already on disk (Lt, La, the water
+  signal), to see which one flattens below 442 nm. It needs no download; or
+  (b) no, go on to prompt 8 and list it there as an open point. I
+  recommend (a), because it bears on whether to call the error "Rayleigh"
+  at all.
+>A.
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -1476,3 +1624,28 @@ Model: Opus 5.6. Run on `profx`. Details are in Q&A/Prep entry 9.
   - The Lr check in `l2gen` equals the arithmetic to 0.5 × 10⁻⁵ sr⁻¹.
   - The three 3902641 pairs that close were not typical.
 - **Open:** F22.
+
+### 2026-12-26 (The distribution of f and what it follows, prompt 7)
+
+Model: Opus 5.6. Run on `profx`. Details are in Q&A/Prep entry 10.
+
+- **Code:** new `papers/bbp/Analysis/py/f_follow.py` (under a minute).
+- **Distribution:** median `f_442` +1.39 % (1.01 to 1.73) for the real and
+  −0.13 % (−0.81 to +0.48) for the control pairs.
+- **Noise:** the spread of the real pairs (2.0 %) is no larger than that of
+  the control pairs. The intrinsic spread is consistent with zero, and at
+  most about 1.8 %.
+- **Dependences:** none of 30 survives the correction. `back` of the near
+  cycle is the best candidate (ρ = −0.26).
+- **Shape of Lr (F22):** the mean offset agrees with `f` · Lr at 555, 620
+  and 672 nm, but is 16 % below it at 413 nm and 24 % at 400 nm.
+- **Files:** `f_follow_report.txt`, `f_dependence.csv` and `f_spectra.npz`
+  in `$PAB_DATA_DIR/scrutinize/f_estimates/`; figures
+  `fig_f_distribution.png`, `fig_f_vs_geometry.png`,
+  `fig_f_vs_atmosphere.png`, `fig_f_vs_scene.png`, `fig_f_days_floats.png`.
+- **Learned:**
+  - The Rrs uncertainties explain only a third of the variance, also where
+    no offset is expected.
+  - Pairs that share a far cycle look like a difference between floats.
+  - A slope over the whole visible hid the mismatch in the blue.
+- **Open:** F23.

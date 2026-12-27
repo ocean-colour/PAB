@@ -20,7 +20,7 @@ from pab.tests.test_fit import _fake_result, _seed_matchup
 
 
 def _persist(store, fit_id):
-    mid, pid = store.query("SELECT matchup_id, pixel_id FROM matchup_pixels")[0]
+    mid, pid = store.query("SELECT matchup_id, pixel_id FROM matchup_pixels")[0].values()
     artifacts.persist_fit(store, fit_id=fit_id, matchup_id=mid, pixel_id=pid,
                           result=_fake_result(), config=FitConfig())
 

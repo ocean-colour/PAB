@@ -17,11 +17,11 @@
 #
 # Usage (after JXP confirms):
 #   kubectl apply -f nautilus/blue_check_job.yaml
-#   kubectl -n sea-meets-the-stars logs -f job/pab-blue-check
+#   kubectl -n sea-meets-the-stars logs -f job/pab-blue-check2
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: pab-blue-check
+  name: pab-blue-check2
   namespace: sea-meets-the-stars
 spec:
   backoffLimit: 3

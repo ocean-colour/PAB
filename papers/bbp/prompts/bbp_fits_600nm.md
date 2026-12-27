@@ -1243,6 +1243,74 @@ was pushed and nothing was started on Nautilus.
 - `nautilus/Dockerfile.blue2`, `nautilus/build_blue2.sh` (new)
 - `papers/bbp/prompts/bbp_fits_600nm.md`
 
+#### 5. The check on Nautilus found incomplete fits; fixed (prompt 4) (2026-12-26)
+
+Run on `profx`. Model: Opus 5.6. The image `pab:2.1.0-blue2` was built and
+pushed, and `pab-blue-check` ran on the 50 matchups of the slice. **The full
+job was not started. The fix waits for your commit.**
+
+**What worked**
+
+- **The resume.** I deleted the pod after 23 logged fits. The second pod
+  started from the checkpoint and ended with 50 fits and 50 chain files.
+- **The order of the copies.** No fit was without its chain file.
+- `/data/v2/` and the staged database did not change.
+
+**What failed: 12 of the 50 fits have no results**
+
+- They have a row in `fits` and none in `fit_results`. The job reported
+  success, because my closing gates did not look for this. A resume skips
+  every fit with a `fits` row, so they would never have been repaired.
+- **The cause, in two steps.** The 300 MB snapshots overloaded the local disk
+  of the node: a write took about 10 s, not 0.1 s. During a snapshot the
+  database was locked for more than the 5 s that SQLite waits, and the save
+  of a fit failed (21 times over both pods). The failed `fits` row stayed
+  pending, and the save of the next fit wrote it without its results.
+- **The release is not affected.** All 15,971 fits of v2.1 have their 12
+  results, as do those of 2.0 and 2.0.1. The log of the v2.1 run has no such
+  error.
+- The slice of prompt 3 is not affected either: all 50 fits have their 12
+  results.
+
+**The fix**
+
+- **PAB:** the rows of a fit are saved in one transaction, whole or not at
+  all (`Store.transaction`). A write that fails is undone at once.
+- **The job:** `/scratch` is in memory, so the snapshots do not touch the
+  node's disk. The live database is in WAL mode, where a snapshot does not
+  lock out the process that saves the fits.
+- **The gates:** every fit must have its 12 results, at the start of a resume
+  and at the end. The number of failed saves is printed.
+
+**Tested on `profx`**
+
+- **The suite passes:** 606 passed, 1 skipped, with 4 new tests. One repeats
+  the failure: a locked database, then the save of another fit.
+- **The script in the image,** with the fix mounted in, killed and resumed as
+  before, with a checkpoint every 10 s: 8 of 8 fits, all with 12 results, no
+  failed save, 0.1 s or less per write.
+
+**The time per fit**
+
+- After the JAX compilation: 116 s (median of 9 fits, 65–121 s), with 25
+  workers on an AMD EPYC 9375F. With it: 132 s.
+- **Estimate for 2,730 fits on 50 workers:** 1.8 h at that rate, 3.7 h at the
+  244 s of the v2.1 run on an older processor.
+- CephFS took 4.3 and 4.6 MB/s in the write tests. The chain files need about
+  0.5 MB/s. One copy of the database takes about 1 min.
+
+**Next, after your commit:** build `pab:2.1.0-blue3` (on `:2.1.0-blue`, as
+before) and repeat the check as `pab-blue-check2`, in `/data/blue_fits/check2/`.
+Do not use the fits in `/data/blue_fits/check/`.
+
+**Files for you to commit**
+
+- `pab/tests/test_fit_atomic_write.py`
+- `nautilus/blue_check_job.yaml`
+- `papers/bbp/prompts/bbp_fits_600nm.md`
+
+The rest of the fix is already in your commit `49792c8`.
+
 ## Logs
 
 ### 2026-12-25 (Doc created, Next steps prompt 17 of atmospheric_corrections.md)
@@ -1412,3 +1480,19 @@ Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 4.
   changes included. retrieve-or-bust has some now.
 - **Not done:** the image, the check on Nautilus and the full run. They
   wait for the user's commit.
+
+### 2026-12-26 (Check of the blue-fit job on Nautilus, Blue fits prompt 4, second part)
+
+Model: Opus 5.6, on `profx`. Details are in Q&A/Blue fits entry 5.
+
+- **Done:** image `pab:2.1.0-blue2`, and the check on 50 matchups. The resume
+  after a deleted pod works.
+- **Found:** 12 of the 50 fits had no results. A locked database made a save
+  fail halfway, and the next save committed the half. The v2.1 release has no
+  such fit.
+- **Fixed:** a fit is saved whole or not at all; the job works in memory; the
+  gates count the results. Suite: 606 passed, 1 skipped.
+- **Time per fit:** 116 s with 25 workers, so 1.8–3.7 h for the full run.
+- **Learned:** a job can report success with incomplete fits. The gates must
+  check the content of the database, not only the number of fits.
+- **Not done:** the new image, the second check and the full run.
