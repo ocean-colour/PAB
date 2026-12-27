@@ -85,7 +85,7 @@ uses most are repeated.
   and a statement in the paper are the most likely (K9).
 - **Where and who** (K10): everything runs on `profx`. The report is
   `papers/bbp/Analysis/clouds_report.md`. Fable writes the prompts and
-  Opus 5.5 runs them.
+  Opus 5.6 runs them.
 
 ### Decisions (Q&A/Prep entry 2)
 
@@ -427,7 +427,7 @@ called exploratory.
    - **Do not** compare any measure with Rrs, R or Δbb here.
    - **Stop** and report.
 
-   Use Opus 5.5. Log your work
+   Use Opus 5.6. Log your work
 
 2. The new pairs at nearly the same `back` (K5, K12).
 
@@ -463,7 +463,7 @@ called exploratory.
      `fig_f_pairs.png`.
    - **Stop** and report.
 
-   Use Opus 5.5. Log your work
+   Use Opus 5.6. Log your work
 
 3. The two primary tests, the controls, and the granule cloud cover
    (K1, K6, K11, K17).
@@ -518,7 +518,7 @@ called exploratory.
    - **Say** for P1 and P2: holds, fails, or not decided, and why.
    - **Stop** and report.
 
-   Use Opus 5.5. Log your work
+   Use Opus 5.6. Log your work
 
 4. What adjacency and thin cloud should do, computed before the tests
    that separate them (K20).
@@ -572,7 +572,7 @@ called exploratory.
      against that table and nothing else.
    - **Stop** and report.
 
-   Use Opus 5.5. Log your work
+   Use Opus 5.6. Log your work
 
 5. Test of the remote L1B read (K18).
 
@@ -602,7 +602,7 @@ called exploratory.
      driver on the pattern of `f_batch.py`. Do not start it.
    - **Stop** and report.
 
-   Use Opus 5.5. Log your work
+   Use Opus 5.6. Log your work
 
 6. The L1B measures (K2 ii and iii, K13).
 
@@ -649,7 +649,7 @@ called exploratory.
    - **Do not** compare any measure with Rrs, R or Δbb here.
    - **Stop** and report.
 
-   Use Opus 5.5. Log your work
+   Use Opus 5.6. Log your work
 
 7. Adjacency against thin cloud: the four tests (K4, K14, and the
    revised table of Q&A/Prep entry 3).
@@ -714,7 +714,7 @@ called exploratory.
      and Δbb. Do not apply it.
    - **Stop** and report.
 
-   Use Opus 5.5. Log your work
+   Use Opus 5.6. Log your work
 
 8. L1B panels of 24 cycles (K8).
 
@@ -742,7 +742,7 @@ called exploratory.
      that looks cloudier.
    - **Stop** and report.
 
-   Use Opus 5.5. Log your work
+   Use Opus 5.6. Log your work
 
 9. Write the report, `papers/bbp/Analysis/clouds_report.md` (K10).
 
@@ -921,7 +921,7 @@ We can ignore the other mechanisms for now.
     with `f_clouds.csv` and `f_table.csv`) are on `profx` only. So
     `profx` for everything?
   - A new report `papers/bbp/Analysis/clouds_report.md`?
-  - Fable writes the prompts and Opus 5.5 runs them, as in
+  - Fable writes the prompts and Opus 5.6 runs them, as in
     `f_estimates.md`?
 >A.  Yes, plan on all of those.  We will run on `profx`
  
@@ -1212,14 +1212,14 @@ under "Prompts/Analysis". Nothing was run.
 
 | | prompt | new data downloaded | model |
 |---|---|---|---|
-| 1 | flag boxes of 2,730 matchups; cloud measures in km | L2 flags, remote, about 1.5 h | Opus 5.5 |
-| 2 | the `new` pairs at the same `back`; the 140 `f` pairs added | none | Opus 5.5 |
-| 3 | P1, P2, the controls, the granule cloud cover | none | Opus 5.5 |
-| 4 | what adjacency and thin cloud predict, from the `f_nir` runs | none | Opus 5.5 |
-| 5 | test of the remote L1B read | at most three L1B files | Opus 5.5 |
-| 6 | L1B measures and the clear-sky profile | about 60 MB per cycle, by estimate | Opus 5.5 |
-| 7 | adjacency against thin cloud: four tests, three checks | none | Opus 5.5 |
-| 8 | L1B panels of 24 cycles | boxes of a few cycles | Opus 5.5 |
+| 1 | flag boxes of 2,730 matchups; cloud measures in km | L2 flags, remote, about 1.5 h | Opus 5.6 |
+| 2 | the `new` pairs at the same `back`; the 140 `f` pairs added | none | Opus 5.6 |
+| 3 | P1, P2, the controls, the granule cloud cover | none | Opus 5.6 |
+| 4 | what adjacency and thin cloud predict, from the `f_nir` runs | none | Opus 5.6 |
+| 5 | test of the remote L1B read | at most three L1B files | Opus 5.6 |
+| 6 | L1B measures and the clear-sky profile | about 60 MB per cycle, by estimate | Opus 5.6 |
+| 7 | adjacency against thin cloud: four tests, three checks | none | Opus 5.6 |
+| 8 | L1B panels of 24 cycles | boxes of a few cycles | Opus 5.6 |
 | 9 | the report | none | Fable |
 
 **Choices I made in writing them.** Say so if you disagree.
@@ -1263,7 +1263,7 @@ under "Prompts/Analysis". Nothing was run.
   level from a model (Rayleigh plus the retrieved aerosol), which
   brings `l2gen` back. I kept the first and ask prompt 6 to report how
   many cycles drop out. Is that right?
->A.
+>A. Yes, that is fine.
 
 ## Logs
 
