@@ -1444,6 +1444,7 @@ tables are missing: `share/` holds `common`, `oci` and `ocrvc`, and no
   MODIS)? It uses all 834 matchups, where the cut keeps 58 near, and
   gives each sensor's own part of the offset. It would stand beside the
   three numbers and not replace them.
+>A. Yes, that is fine
 
 ## Logs
 
