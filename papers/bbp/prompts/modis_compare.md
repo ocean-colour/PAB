@@ -2193,7 +2193,7 @@ fixed PACE `back`.
   spectral matching. The set-up exists (`l2gen_switches.py`). I propose
   to add it to prompt 12, or as its own prompt before the report of
   prompt 10. Yes, and which?
->A.
+>A. Sure, let us try that on this limited set
 
 ## Logs
 
