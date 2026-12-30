@@ -144,6 +144,14 @@ uses most are repeated.
   0.002 at every band, 16 cycles), done before prompt 7. This is the one
   exception to K7.
 
+### Decisions (Q&A/Analysis entry 6)
+
+- **Clear level** (K29): the strict level is the main one in prompt 7. The
+  relaxed level is given next to it.
+- **A third spectrum** (K30): 16 more `l2gen` runs with Δρ(442) = 0.002 and
+  the exponent −0.35 of the clear-sky profile. Its prediction was written
+  after the profile was seen, and is marked so.
+
 ### What is known about cloud near a clear pixel
 
 Written on 2026-12-26 (Q&A/Prep entry 3). What was read is stated for
@@ -360,6 +368,21 @@ left as it was written. For thin cloud use these numbers:
 | per +100 × 10⁻⁵ sr⁻¹ at 442 nm: `angstrom`, `aot_865` | −1.5, +0.11 | −1.1 (−2.0 to −0.7), +0.09 (+0.05 to +0.20) |
 
 The change is linear in Δρ up to 0.002. No sign changed.
+
+**The spectrum of the clear-sky profile** (K30, added 2026-12-27, **written
+after the profile was seen**). 16 `l2gen` runs, Δρ = 0.002 (λ/442)^−0.35,
+medians of the boxes:
+
+| | value |
+|---|---|
+| ΔRrs at 400, 413, 442, 490 nm (10⁻⁵ sr⁻¹) | +26.2, +22.2, +15.4, +8.8 |
+| ΔRrs at 555, 620, 672 nm | +3.3, +1.5, +1.0 |
+| 555/442 and 672/442 | 0.22 and 0.06 |
+| `angstrom` | −0.086 |
+| `aot_865` | +0.012 |
+
+Halve the changes for Δρ(442) = 0.001. In the aerosol it acts like thin
+cloud. In the shape of Rrs it lies between the two mechanisms.
 
 ### Code and data already in place
 
@@ -2021,6 +2044,173 @@ and the step `pairs` of `cloud_l1b.py`. In
   written after the profile was seen. Agreed?
 >A.  Agreed
 
+#### 7. Adjacency against thin cloud: the four tests (2026-12-27)
+
+K29 and K30 are answered and done (Decisions, in Context). The 16 runs of K30
+are finished; their prediction is in Context. Code: `cloud_mechanism.py`.
+Every number below is in
+`$PAB_DATA_DIR/scrutinize/clouds/cloud_mechanism_report.txt`, unless marked
+as my arithmetic. Figures: `figs/fig_cloud_mech_measure.png`, `_aerosol.png`,
+`_spectrum.png`, `_profile.png`.
+
+**The answer: not decided. Neither mechanism alone passes all four tests.**
+
+- **The added light near cloud is real and nearly white.** Molecular
+  scattering (adjacency as in our table) gives at most a small part of it.
+- **The retrieved aerosol reacts to it as `l2gen` predicts for thin cloud:**
+  lower `angstrom`, higher `aot_865`.
+- **But the change of Rrs(442) follows the cloud around the pixel, not the
+  excess measured at the pixel.** That is what adjacency predicts.
+- So the link from the added light to the Rrs change is not shown. A mixture
+  is possible. Something else that goes with cloudy scenes is possible too.
+
+**Verdicts.**
+
+| test | adjacency predicts | thin cloud predicts | found | favours | sample | new data? |
+|---|---|---|---|---|---|---|
+| 1a. ΔRrs(442), pairs | follows cloud around | follows the pixel | around, pixel held: ρ = +0.30 (0.13 to 0.47); pixel, around held: −0.16 (−0.32 to +0.04) | adjacency | 144 `new` pairs | yes |
+| 1b. Δbb and rings | signal to about 15 km | none beyond the nearest ring | `back` > 20°: ρ = 0.21 to 0.37 in every ring, to 50 km; < 20°: weak | not thin cloud; wider than adjacency | 2,730 matchups | no, seen in prompt 3 |
+| 2a. aerosol, pairs, excess at the pixel | `angstrom` up, `aot_865` flat | down, up | `angstrom` ρ = −0.28, `aot_865` +0.42 | thin cloud | 144 `new` pairs | yes |
+| 2b. aerosol, pairs, fraction within 50 km | same | same | `angstrom` −0.07 (−0.21 to +0.10), `aot_865` +0.33 | neither | 199 `new` pairs | yes |
+| 2c. aerosol, matchups, distance | same | same | `angstrom` lower by 0.28 to 0.43 near cloud, `aot_865` higher by 0.05 | thin cloud, or real aerosol | 2,730 matchups | yes |
+| 3a. shape of ΔRrs(λ) | 555/442 = 0.21, 672/442 = 0.03 | 0.26, 0.08 | 0.26, 0.10; adjacency p = 0.016, thin cloud p = 0.47 | thin cloud | 199 `new` pairs | partly: 555 and 672 nm seen |
+| 3b. shape with the aerosol | – | – | both excluded, p ≤ 10⁻⁴ | neither | 199 `new` pairs | yes |
+| 4. clear-sky profile | Rayleigh: 865/442 = 0.06 | white: 1 | 0.8, gone by 15–25 km | mostly white | 408 cycles | seen in prompt 6 |
+
+**Test 1, which measure.**
+
+- **One at a time,** the measures around the pixel have ρ = +0.23 to +0.35
+  with ΔRrs(442). The best is the weighted flag sum `adj5`: +0.35 (0.18 to
+  0.52, Holm p = 0.0006).
+- **The excess at 865 nm has none:** 0.00 (−0.17 to +0.21). The same holds at
+  1250 and 1620 nm. `rhot`(1378) has −0.12, the wrong sign for cirrus.
+- The 5 × 5 scatter has +0.28, but only through flagged cloud in its box.
+  Without the flagged pixels it has +0.02.
+- **The relaxed level (195 pairs) says the same:** around +0.36 (0.22 to
+  0.50), pixel −0.10 (−0.25 to +0.10).
+- **Rings:** with the inner rings held, the 3–5 and 5–10 km rings still add
+  +0.18 to +0.20 for `back` > 20°. For > 40° so do 10–15 km (+0.16) and
+  15–25 km (+0.11). The profile has no light left there. Cloudy
+  regions and seasons may do this, not scattered light.
+
+**Test 2, the aerosol.**
+
+- **Per 0.001 of excess at 442 nm** (`new` pairs): `angstrom` −0.051 (−0.077
+  to −0.025), `aot_865` +0.009 (0.006 to 0.013). Thin cloud predicts −0.099
+  and +0.008, the K30 spectrum −0.043 and +0.006, adjacency +0.038 and 0.000.
+- **Adjacency has the wrong sign here.** Feng and Hu (2016) found the lower
+  exponent as well.
+- **Limit.** Air near cloud is humid and its aerosol is larger. A real change
+  of the aerosol would give the same sign. It would not have to change Rrs.
+
+**Test 3, the spectrum.**
+
+- On the fraction within 50 km, the seven Rrs bands exclude the adjacency
+  shape (p = 0.016, one test, not corrected) and accept thin cloud (0.47) and
+  the K30 spectrum (0.12). With `adj5`: 0.001, 0.31 and 0.017.
+- **The size does not fit thin cloud.** The shape needs Δρ(442) = 0.022
+  (0.015 to 0.029) per unit of cloud fraction. The L1B excess gives 0.005
+  (relaxed) to 0.010 (strict).
+- **With `angstrom` and `aot_865` added, no shape fits** the change with the
+  fraction. The two together do not either (p = 4 × 10⁻⁵).
+- On the excess at the pixel, thin cloud fits all nine values (p = 0.59) and
+  adjacency does not (0.0004). But there the Rrs change itself is not
+  different from zero.
+- **Added after the first run:** a p-value that includes the error of the
+  predicted shape (16 cycles). It changes no verdict of the table (0.018 and
+  0.61 in row 3a).
+
+**Test 4, the distance.**
+
+- **At 3–5 km** the excess is 2.24, 2.06, 1.78 and 1.77 × 10⁻³ at 442, 555,
+  670 and 865 nm. Split in two shapes: white 1.65 (1.48 to 1.80), Rayleigh
+  0.64 (0.33 to 0.87).
+- **So a Rayleigh part is there, but it is the smaller one.**
+- **In Rrs units** the small part counts as much as the large one, since
+  `l2gen` removes most white light: +20 for the Rayleigh part, +15 for the
+  white part (10⁻⁵ sr⁻¹).
+- **Edge of the swath** against middle: 2.05 against 1.45 at 865 nm, 3–5 km.
+  Sun side and other side are equal (1.76 and 1.80).
+- **Against P1.** From the 442 nm excess, thin cloud predicts a slope of +47
+  (24 to 76, relaxed) or +87 (64 to 114, strict). Found on the same pairs:
+  +137 (47 to 229) and +60 (−103 to +249). The size of the light does not
+  exclude thin cloud as the cause of P1. The ranges are too wide to say more.
+
+**The Mediterranean and elsewhere (K27).**
+
+- **Elsewhere** (32 pairs with the strict level) both families correlate with
+  ΔRrs(442): excess +0.52, around +0.60. **In the Mediterranean** (112 pairs)
+  neither does: −0.19 and +0.11.
+- So "the pixel does not matter" comes from the Mediterranean pairs.
+  Elsewhere the two cannot be told apart with 32 pairs.
+- Elsewhere both shapes fit the Rrs bands (adjacency p = 0.30, thin cloud
+  0.87).
+- `aot_865` rises with the excess in both.
+
+**The pairs that are not new data** (`real` and `control`) agree in
+direction. `real`, relaxed level: around +0.34 (0.15 to 0.51), pixel −0.08.
+`angstrom` with the excess: −0.41.
+
+**The three checks.**
+
+- **The near-backscatter offset stays without cloud.** Median `f` is +1.39 %
+  (1.01 to 1.76) for all 99 `real` pairs and +0.99 to +2.20 % in the clearest
+  thirds. For single matchups, Δbb at < 20° minus > 40° is +4.5 × 10⁻⁴ m⁻¹
+  for all and +5.6 to +6.1 for the clearest thirds. **Cloud is not its cause.**
+- **3902641/33–32 against 44–43:** all four cycles are clear, with no cloud
+  within 37 km. No cloud measure explains 3.9 % against 0.9 %. Open point 2
+  stays open.
+- **The excess scatter stays.** The spread of `f` of the `real` pairs goes
+  from 1.99 to 1.78 % at best (change −0.21, −0.54 to +0.09). Expected from
+  the Rrs uncertainties: 1.11 %. The `control` pairs: 1.72 to 1.36 %, also
+  not different from zero.
+
+**A cut on cloud (not applied).** I would use the **distance to the nearest
+`CLDICE` pixel, > 15 km**. The limit comes from the profile, not from R or
+Δbb. It needs only the flags.
+
+| | kept | < 20° | 20–40° | > 40° |
+|---|---|---|---|---|
+| no cut: matchups | 2,730 | 590 | 1,112 | 1,028 |
+| median R | 1.28 | 1.67 | 1.33 | 1.06 |
+| median Δbb (10⁻⁴ m⁻¹) | +2.31 | +4.93 | +2.63 | +0.48 |
+| > 15 km: matchups | 1,032 (38 %) | 208 (35 %) | 404 (36 %) | 420 (41 %) |
+| median R | 1.04 | 1.57 | 1.06 | 0.89 |
+| median Δbb | +0.39 | +4.45 | +0.70 | −0.87 |
+
+- **> 10 km** keeps 1,279 (47 %), with R = 1.09 and Δbb = +0.71.
+- **The fall is not only a change of region or bbp.** Inside classes of region
+  and Argo bbp, the kept matchups have a Δbb lower by 2.4 to 3.1 × 10⁻⁴ in
+  each group of `back`.
+- **R near 1 does not prove the cut right.** The three groups stay as far
+  apart as before, so the mean of about 1 is a balance between them.
+
+**What was seen before this prompt.** P1 itself, its slope at 555 and 672 nm,
+and the ring correlations of Δbb (prompt 3); the profile (prompt 6). The rules
+were written before the first run, but knowing these. Many tests were run;
+Holm is applied inside each block, not to the shape fits.
+
+**Limits.**
+
+- "Adjacency" here is scattering by air molecules only. Cloud light scattered
+  by aerosol or by the sea surface would be whiter, and reach the pixel from
+  the surroundings. That would fit tests 1, 2 and 4. We have no prediction
+  for it.
+- The excess is noisier than the flag measures. It can lose test 1 for that
+  reason alone.
+
+**Questions.**
+
+- K31. **The cut.** I would carry "distance to `CLDICE` > 15 km" into the
+  report as the proposed cut, with > 10 km next to it, and apply neither to
+  the Matchup Sample. Agreed?
+>A.
+- K32. **The wording for the report.** I would write: "Clear pixels within
+  about 15 km of cloud carry extra, nearly white light. PACE Rrs(442) and
+  Δbb are higher in cloudy scenes. Molecular adjacency alone does not explain
+  this; the mechanism is not decided." Agreed?
+>A.
+
 ## Logs
 
 ### 2026-12-26 (Context read, ten questions on the goals, Prep prompt 1)
@@ -2280,3 +2470,25 @@ and the step `pairs` of `cloud_l1b.py`. In
   - White light in `l2gen` does what the extrapolation of prompt 4 said.
   - `cloud_pairs.py` rewrites `cloud_pairs.csv`. After a re-run of it, run
     `cloud_l1b_measures.py measure` again to add the L1B columns.
+
+### 2026-12-27 (Adjacency against thin cloud, Analysis prompt 7)
+
+- **Read:** the answers to K29 and K30; `cloud_tests.py`, `cloud_predict.py`,
+  `f_blue.py`, `fig_offset.py`.
+- **Changed in the doc:** the section "Decisions (Q&A/Analysis entry 6)" and
+  the K30 prediction in Context; Q&A/Analysis entry 7 with questions K31 and
+  K32.
+- **Written:** `cloud_mechanism.py`, four figures
+  `figs/fig_cloud_mech_*.png`; the runs of K30 in `cloud_white.py`.
+- **Run:** on `profx`, 16 `l2gen` runs in the background.
+- **Checked:** the first run stopped on a coding error before any result was
+  read. After it, only a p-value with the error of the predicted shape was
+  added and two legends were moved; the other numbers did not change.
+- **Learned:**
+  - The light near cloud is mostly white, with a small Rayleigh part.
+  - The aerosol follows the excess at the pixel; Rrs(442) follows the cloud
+    around it. No single mechanism of our table gives both.
+  - The near-backscatter offset stays in the clearest third of the data.
+    Cloud is not its cause.
+  - A cut at 15 km from cloud keeps 38 % of the matchups and lowers the
+    median R from 1.28 to 1.04. It was not applied.
