@@ -152,6 +152,16 @@ uses most are repeated.
   the exponent −0.35 of the clear-sky profile. Its prediction was written
   after the profile was seen, and is marked so.
 
+### Decisions (Q&A/Analysis entry 7)
+
+- **The cut** (K31): the report gives "distance to `CLDICE` > 15 km" as the
+  proposed cut, with > 10 km next to it. Neither is applied to the Matchup
+  Sample.
+- **The wording** (K32): "Clear pixels within about 15 km of cloud carry
+  extra, nearly white light. PACE Rrs(442) and Δbb are higher in cloudy
+  scenes. Molecular adjacency alone does not explain this; the mechanism is
+  not decided."
+
 ### What is known about cloud near a clear pixel
 
 Written on 2026-12-26 (Q&A/Prep entry 3). What was read is stated for
@@ -2211,6 +2221,95 @@ Holm is applied inside each block, not to the shape fits.
   this; the mechanism is not decided." Agreed?
 >A. Agreed
 
+#### 8. The L1B panels of 24 cycles (2026-12-30)
+
+K31 and K32 are agreed (Decisions, in Context). Code: `cloud_panels.py`.
+Every number is in
+`$PAB_DATA_DIR/scrutinize/clouds/cloud_panels_report.txt`. Figures:
+`figs/fig_cloud_panels_1.png` to `_3.png`.
+
+**The answer.**
+
+- **`CLDICE` finds the clear-cut cloud.** It leaves out high thin cirrus,
+  small pale cumuli and the thin ends of clouds.
+- **Where cloud is present, the cloudier cycle by eye has the higher
+  Rrs(442) in 6 of 7 pairs.** In the four pairs with the largest difference
+  of cloud it is 4 of 4. This is an illustration of P1, not new evidence: the
+  same pairs are in P1.
+- **In the four pairs without cloud** Rrs(442) differs by 11 to 119
+  (10⁻⁵ sr⁻¹). In the four with the largest difference: 50 to 186.
+
+**How it was done.**
+
+- **The eight `new` pairs** were chosen by the fraction within 50 km alone.
+  17 pairs have a difference of exactly zero. I drew four of them with a
+  fixed seed, one pair per float.
+- **I read the images blind:** shuffled, under a letter, without float, date
+  or Rrs(442). The readings were saved before the key was opened. The flags
+  were in the last column, so the reading is not blind to them.
+- **One reader, once.** The cover is a rough estimate by eye.
+- **The scale of the earlier galleries (0.03 to 1) shows open sea at 865 nm
+  as black.** Faint cloud cannot be seen on it. I added three pages that you
+  did not ask for, `figs/fig_cloud_panels_faint_1.png` to `_3.png`: a colour
+  composite, and 865 nm on a scale of 0.03 above the dark end. Use these to
+  check me.
+
+**Pair by pair.** ΔRrs(442) is first minus second cycle, in 10⁻⁵ sr⁻¹.
+
+| pair | does `CLDICE` see what the eye sees? | cloudier by eye | cloudier by flag | higher Rrs(442) | ΔRrs(442) |
+|---|---|---|---|---|---|
+| 6990686/24–20 | 24: mostly; the end of a thin cloud line at the pixel is not flagged. 20: it flags too much, a haze along the coast | 24, just | 20 | 24 | +483 |
+| 1902370/1–17 | 1: no, many small cumuli are not flagged, some within 10 km. 17: yes | 17 | 17 | 17 | −449 |
+| 3902641/33–32 | yes, both | 32 | 32 | **33** | +182 |
+| 3902641/44–43 | yes, both clean | equal | equal | 44 | +39 |
+| 1902347/8–53 | 8: no, cirrus touches the pixel. 53: partly, cirrus covers the whole box, the unflagged gaps too | 53 | 53 | 53 | −157 |
+| 7901007/428–429 | yes, both | 428 | 428 | 428 | +186 |
+| 2902912/20–57 | 20: yes. 57: mostly, some small cumuli missed | 20 | 20 | 20 | +50 |
+| 7901124/51–52 | 51: yes. 52: mostly, a thin veil is missed | 51 | 51 | 51 | +95 |
+| 3902641/35–38 | yes; 38 has faint streaks | 38, haze only | equal | 35 | +13 |
+| 2903797/118–120 | yes | equal | equal | 118 | +11 |
+| 6990685/3–6 | mostly; both hazy, 6 has one faint high band | 6, haze only | equal | 3 | +11 |
+| 2902273/181–183 | yes; 181 has pale streaks, haze or the sea surface | 181, haze only | equal | 181 | +119 |
+
+**What stands out.**
+
+- **6990686/24 (`f` = +9.9 %) has thin cloud at the pixel.** The 865 nm
+  excess is 0.006 and `angstrom` is −0.16. Cycle 20 has a lot of haze
+  (`aot_865` = 0.20). So this pair, the largest `f`, should not be read as
+  near-backscatter alone.
+- **1902370/1–17 (`f` = −7.9 %):** cycle 17 has thick cloud 4 km from the
+  pixel, on several sides, and Rrs(442) = 1,561. Cloud is a likely reason for
+  this control pair.
+- **3902641/33–32 and 44–43:** clear by eye too. Cloud does not explain the
+  first (open point 2). 33 and 44 are the near-backscatter cycles.
+- **Glint taken for cloud: none seen.** Four cycles have the glint flags over
+  most of the sea (1902347/53, 3902641/38, 2902273/181 and 183). Three have
+  no `CLDICE` within 50 km. In the fourth it is real cirrus.
+- **Dust: none that I can name.** The haze of 6990686/20 has `angstrom` =
+  1.1, so small particles, not dust.
+
+**Two checks on the 15 km cut (K31).**
+
+- **`CLDICE` also marks coast.** In six of the 24 cycles the "nearest cloud"
+  is a coast pixel. Over all 2,730 matchups this is so for 186. It hardly
+  matters for the cut: 1,042 matchups are kept without the coast pixels,
+  1,032 as defined.
+- **The cut does not see cirrus.** 1902347/8 is 30 km from `CLDICE` and has
+  cirrus next to the pixel. Of the 544 cycles with L1B, 289 pass the cut, and
+  6 of those have `rhot`(1378) > 0.003 at the pixel (2 %). So it is rare.
+
+**Limits.** 12 pairs show cases, they do not test anything. The first four were
+chosen for their `f`. In 6990686, 3902641/33–32 and 44–43 `back` differs by
+about 40°, so the near-backscatter offset is in ΔRrs(442) as well.
+
+**Question.**
+
+- K33. **The two pairs with the largest |`f`|.** The panels show cloud or
+  haze in both 6990686/24–20 and 1902370/1–17. I would say so in the report,
+  give the median `f` of the 99 real pairs with and without the first, and
+  leave the samples as they are. Agreed?
+>A.
+
 ## Logs
 
 ### 2026-12-26 (Context read, ten questions on the goals, Prep prompt 1)
@@ -2492,3 +2591,24 @@ Holm is applied inside each block, not to the shape fits.
     Cloud is not its cause.
   - A cut at 15 km from cloud keeps 38 % of the matchups and lowers the
     median R from 1.28 to 1.04. It was not applied.
+
+### 2026-12-30 (L1B panels of 24 cycles, Analysis prompt 8)
+
+- **Read:** the answers to K31 and K32; `l1b_gallery.py`, `plot_L1B.py`,
+  `cloud_flags.py`, `cloud_l1b.py`, `cloud_l1b_measures.py`.
+- **Changed in the doc:** the section "Decisions (Q&A/Analysis entry 7)" in
+  Context; Q&A/Analysis entry 8 with question K33.
+- **Written:** `cloud_panels.py`; `figs/fig_cloud_panels_1.png` to `_3.png`,
+  and `figs/fig_cloud_panels_faint_1.png` to `_3.png`, which were not asked
+  for.
+- **Run:** on `profx`. All 24 boxes were in the cache, so nothing was
+  downloaded. No `l2gen` run.
+- **Checked:** the cached panel is equal to that of `load_panel` for three
+  other cycles whose L1B file is on disk (none of the 24 is). The images were
+  read before Rrs(442) was put next to them.
+- **Learned:**
+  - `CLDICE` misses thin cirrus, small pale cumuli and thin cloud edges. It
+    also marks coast, which hardly matters for a cut at 15 km.
+  - The scale of the earlier galleries hides thin cloud at 865 nm.
+  - The pairs with the largest `f` of each sign both have cloud or haze near
+    the pixel.
