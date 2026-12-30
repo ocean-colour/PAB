@@ -2308,7 +2308,7 @@ about 40°, so the near-backscatter offset is in ΔRrs(442) as well.
   haze in both 6990686/24–20 and 1902370/1–17. I would say so in the report,
   give the median `f` of the 99 real pairs with and without the first, and
   leave the samples as they are. Agreed?
->A.
+>A. Agreed
 
 ## Logs
 
