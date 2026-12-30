@@ -162,6 +162,12 @@ uses most are repeated.
   scenes. Molecular adjacency alone does not explain this; the mechanism is
   not decided."
 
+### Decisions (Q&A/Analysis entry 8)
+
+- **The two pairs with the largest |`f`|** (K33): the report says that
+  6990686/24–20 and 1902370/1–17 have cloud or haze at the pixel, and gives
+  the median `f` with and without them. The samples stay as they are.
+
 ### What is known about cloud near a clear pixel
 
 Written on 2026-12-26 (Q&A/Prep entry 3). What was read is stated for
@@ -2310,6 +2316,55 @@ about 40°, so the near-backscatter offset is in ΔRrs(442) as well.
   leave the samples as they are. Agreed?
 >A. Agreed
 
+#### 9. The report (2026-12-30)
+
+K33 is agreed (Decisions, in Context). The report is
+`papers/bbp/Analysis/clouds_report.md`. No analysis was added, with one
+exception: the medians of K33, now in `cloud_panels_report.txt`.
+
+**K33.** Without 6990686/24–20 the median `f` of the real pairs is +1.38 %
+(1.00 to 1.73; 98 pairs), against +1.39 % (1.01 to 1.76) with it. Without
+1902370/1–17 the control pairs give −0.04 % (40 pairs), against −0.13 %.
+Neither pair moves the medians.
+
+**What the report says, in short.**
+
+- P1 and P2 hold (P2 not decided at `back` < 20°). The old cloud lead is
+  confirmed on new data.
+- Cloud is not the cause of the near-backscatter offset.
+- Molecular adjacency alone is excluded. The mechanism is not decided
+  (wording of K32).
+- New data and old data are apart in every table, and so are the primary
+  and the exploratory tests (§11).
+
+**Choices I made.**
+
+- **The recommendation for the paper (§14): keep the Matchup Sample, and
+  give the main results twice,** for all matchups and for those more than
+  15 km from `CLDICE`. The cut costs 62 % of the matchups and we cannot say
+  what it removes. But the median R goes from 1.28 to 1.04 with it, which
+  is too much to leave out. This is yours to decide.
+- **The three extra pages of prompt 8** (`fig_cloud_panels_faint_*.png`)
+  are in the report as figures 15–17, since the reading by eye rests on
+  them.
+- **One small difference between sources.** The range of the median `f` is
+  1.01 to 1.76 here and 1.01 to 1.73 in `f_estimates_report.md`. They come
+  from different sets of resamples. The report says so.
+
+**The changes to the earlier reports** are listed in §13 and not made:
+8 places in `f_estimates_report.md`, 6 in
+`atmospheric_corrections_report.md`, 2 in the prompt docs.
+
+**Questions.**
+
+- K34. **The option for the paper.** Is "keep the sample, show the 15 km
+  cut next to it" what you want, or should the cut become the Matchup
+  Sample?
+>A.
+- K35. **The earlier reports.** Shall I make the changes of §13 in
+  `f_estimates_report.md` and `atmospheric_corrections_report.md`?
+>A.
+
 ## Logs
 
 ### 2026-12-26 (Context read, ten questions on the goals, Prep prompt 1)
@@ -2612,3 +2667,20 @@ about 40°, so the near-backscatter offset is in ΔRrs(442) as well.
   - The scale of the earlier galleries hides thin cloud at 865 nm.
   - The pairs with the largest `f` of each sign both have cloud or haze near
     the pixel.
+
+### 2026-12-30 (The report, Analysis prompt 9)
+
+- **Read:** the answer to K33; the whole of this doc; the nine text reports
+  in `$PAB_DATA_DIR/scrutinize/clouds/`; `f_estimates_report.md` (layout,
+  §5, §6, §9, §10) and `atmospheric_corrections_report.md` (§6, §14, §15);
+  the seven figures of prompts 1–6 for their captions.
+- **Changed in the doc:** the section "Decisions (Q&A/Analysis entry 8)" in
+  Context; Q&A/Analysis entry 9 with questions K34 and K35.
+- **Written:** `papers/bbp/Analysis/clouds_report.md`; the step for K33 in
+  `cloud_panels.py`.
+- **Run:** `cloud_panels.py report` only. No read, no `l2gen` run.
+- **Checked:** the headline numbers of P1 and P2 against
+  `cloud_tests_report.txt`; every figure of the report exists.
+- **Learned:**
+  - The two pairs with the largest |`f`| do not move the medians of `f`.
+  - Written by Fable 5.2; prompts 1–8 were run by Opus 5.6.

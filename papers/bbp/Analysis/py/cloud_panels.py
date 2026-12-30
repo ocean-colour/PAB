@@ -298,6 +298,27 @@ def cirrus() -> list[str]:
     return L
 
 
+def without() -> list[str]:
+    """Median ``f`` with and without the two pairs of the largest |f| (K33)."""
+    import cloud_mechanism as mech             # pylint: disable=import-outside-toplevel
+    import f_pairs as fp                       # pylint: disable=import-outside-toplevel
+    f = pd.read_csv(fp.OUT_DIR / "f_table.csv").rename(columns={"matchup_id_near": "matchup_id_1",
+                                                                 "matchup_id_far": "matchup_id_2"})
+    p = pd.read_csv(cp.CSV).merge(f[["matchup_id_1", "matchup_id_2", "f_442"]],
+                                  on=["matchup_id_1", "matchup_id_2"], how="left")
+    L = ["", "MEDIAN f (%) WITH AND WITHOUT THE PAIR OF THE LARGEST |f| (K33); 95 % over floats"]
+    for kind, (wmo, c1, c2) in (("real", NAMED[0]), ("control", NAMED[1])):
+        q = p[p["set"] == kind].reset_index(drop=True)
+        one = (q["wmo"] == wmo) & (q["cycle_1"] == c1) & (q["cycle_2"] == c2)
+        for name, d in (("all", q), (f"without {wmo}/{c1}-{c2} (f = {q.loc[one, 'f_442'].iloc[0]:+.1f})", q[~one])):
+            v, w = d["f_442"].to_numpy(), d["wmo"].to_numpy()
+            m, lo, hi = mech.med_range(v, w)
+            s, slo, shi = mech.med_range(v, w, lambda x: np.diff(np.percentile(x, [16, 84]))[0] / 2)
+            L.append(f"  {kind:8s}{name:40s} n={len(d):3d}: median {m:+.2f} ({lo:+.2f} to {hi:+.2f}); "
+                     f"half 16-84 % {s:.2f} ({slo:.2f} to {shi:.2f})")
+    return L
+
+
 def figure():
     """The three pages."""
     c = cycles()
@@ -415,7 +436,7 @@ def report():
         v = np.array(v)
         L.append(f"  {g:9s} by eye {v[:, 1][v[:, 0]].sum()} of {v[:, 0].sum()}; only pairs with some cloud "
                  f"{v[:, 3][v[:, 2]].sum()} of {v[:, 2].sum()}; by the flag {v[:, 5][v[:, 4]].sum()} of {v[:, 4].sum()}")
-    L += coast() + cirrus()
+    L += coast() + cirrus() + without()
     REPORT.write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
 
