@@ -2204,12 +2204,12 @@ Holm is applied inside each block, not to the shape fits.
 - K31. **The cut.** I would carry "distance to `CLDICE` > 15 km" into the
   report as the proposed cut, with > 10 km next to it, and apply neither to
   the Matchup Sample. Agreed?
->A.
+>A. Agreed
 - K32. **The wording for the report.** I would write: "Clear pixels within
   about 15 km of cloud carry extra, nearly white light. PACE Rrs(442) and
   Δbb are higher in cloudy scenes. Molecular adjacency alone does not explain
   this; the mechanism is not decided." Agreed?
->A.
+>A. Agreed
 
 ## Logs
 
