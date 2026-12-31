@@ -2360,10 +2360,10 @@ Neither pair moves the medians.
 - K34. **The option for the paper.** Is "keep the sample, show the 15 km
   cut next to it" what you want, or should the cut become the Matchup
   Sample?
->A.
+>A. We will consider this before modifying the paper
 - K35. **The earlier reports.** Shall I make the changes of §13 in
   `f_estimates_report.md` and `atmospheric_corrections_report.md`?
->A.
+>A. Yes, go ahead and make those changes.
 
 ## Logs
 
